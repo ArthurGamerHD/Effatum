@@ -76,12 +76,12 @@ namespace BuildersToolkit.Server.Editing
         }
 
         public static IEnumerable<JobStep> Extrude(JobContext context, IMyCubeGrid grid, Vector3I cell,
-            Vector3I face, bool intrude, bool useSymmetry)
+            Vector3I face, bool intrude, bool useSymmetry, int maxBlocks = ExtrudeFace.MAX_BLOCKS_DEFAULT)
         {
             var mirrors = new List<CellTransform>();
             GridSymmetry.GetMirrors(grid, useSymmetry, mirrors);
             var found = new ExtrudeFace();
-            found.Find(grid, cell, face, mirrors);
+            found.Find(grid, cell, face, mirrors, maxBlocks);
             if (found.Targets.Count == 0)
             {
                 context.Outcome = JobOutcome.Nothing("Nothing to " + (intrude ? "intrude" : "extrude") + " here");

@@ -81,6 +81,7 @@ namespace BuildersToolkit.Common.Networking
 
         [ProtoMember(5)] public bool Intrude { get; set; }
         [ProtoMember(6)] public bool UseSymmetry { get; set; }
+        [ProtoMember(7)] public int MaxBlocks { get; set; }
     }
 
     /// <summary>

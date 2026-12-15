@@ -244,7 +244,7 @@ namespace BuildersToolkit.Server
             }
 
             Run(args.SenderId, job.RequestId, grid, context => EraseExtrudeEdits.Extrude(context, grid, job.Cell, face,
-                job.Intrude, job.UseSymmetry));
+                job.Intrude, job.UseSymmetry, job.MaxBlocks));
         }
 
         [NetworkCallback(typeof(ReplaceJobPacket), NetworkCallbackFilter.IsServer)]

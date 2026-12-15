@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using BuildersToolkit.Client.Editing;
 using BuildersToolkit.Client.Networking;
@@ -19,6 +20,8 @@ namespace BuildersToolkit.Client.Tools
     /// </summary>
     public sealed class ExtrudeTool : InGameToolBase
     {
+        public int MaxBlocks = ExtrudeFace.MAX_BLOCKS_DEFAULT;
+
         readonly ExtrudeFace _face = new ExtrudeFace();
         readonly List<CellTransform> _mirrors = new List<CellTransform>();
 
@@ -56,6 +59,15 @@ namespace BuildersToolkit.Client.Tools
                 Send(false);
             else if (input.IsNewLeftMousePressed())
                 Send(true);
+            else if (input.DeltaMouseScrollWheelValue() != 0)
+            {
+                var sign = input.DeltaMouseScrollWheelValue() > 0 ? 1 : -1;
+                var multi = 1 * (input.IsAnyCtrlKeyPressed() ? 10 : 1) * (input.IsAnyShiftKeyPressed() ? 100 : 1);
+                var old = MaxBlocks;
+                MaxBlocks = MathHelper.Clamp(ExtrudeFace.MAX_BLOCKS, 1, MaxBlocks + sign * multi);
+                if(old != MaxBlocks)
+                    Invalidate();
+            }
         }
 
         public override void GetHints(List<ToolHint> hints)
@@ -64,7 +76,10 @@ namespace BuildersToolkit.Client.Tools
             hints.Add(ToolHint.LeftClick("Intrude"));
             if (_face.Targets.Count > 0)
                 hints.Add(ToolHint.Status("Face: " + _face.Targets.Count +
-                                          (_face.Truncated ? "+ blocks (capped)" : " blocks")));
+                                          (_face.Truncated ? "+ blocks (capped)" : " blocks") + "\n" +
+                                          "Max: " + MaxBlocks + "/" + ExtrudeFace.MAX_BLOCKS));
+
+            hints.Add(ToolHint.Scroll("Max blocks"));
         }
 
         void Invalidate()
@@ -97,7 +112,7 @@ namespace BuildersToolkit.Client.Tools
             _cell = Selection.AimCell;
             _side = Selection.AimFace;
             _mirrorCount = _mirrors.Count;
-            _face.Find(_grid, _cell, _side, _mirrors);
+            _face.Find(_grid, _cell, _side, _mirrors, MaxBlocks);
 
             var builders = new List<MyObjectBuilder_CubeBlock>(_face.Targets.Count);
             foreach (var target in _face.Targets)
@@ -113,7 +128,8 @@ namespace BuildersToolkit.Client.Tools
                 Cell = _cell,
                 Face = _side,
                 Intrude = intrude,
-                UseSymmetry = LocalSymmetry.IsOn
+                UseSymmetry = LocalSymmetry.IsOn,
+                MaxBlocks = MaxBlocks
             });
             Selection.Preview.Clear();
             Invalidate();

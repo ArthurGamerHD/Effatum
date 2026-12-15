@@ -18,7 +18,8 @@ namespace BuildersToolkit.Common.Editing
     public sealed class ExtrudeFace
     {
         /// <summary>The most blocks one face (and each of its mirrors) may take; the nearest to the aim are kept.</summary>
-        public const int MAX_BLOCKS = 64;
+        public const int MAX_BLOCKS = 1024;
+        public const int MAX_BLOCKS_DEFAULT = 64;
 
         public struct Target
         {
@@ -41,15 +42,15 @@ namespace BuildersToolkit.Common.Editing
 
         public bool Truncated { get; private set; }
 
-        public void Find(IMyCubeGrid grid, Vector3I cell, Vector3I face, List<CellTransform> mirrors)
+        public void Find(IMyCubeGrid grid, Vector3I cell, Vector3I face, List<CellTransform> mirrors, int maxBlocks = MAX_BLOCKS_DEFAULT)
         {
             _targets.Clear();
             _seen.Clear();
             _groups.Clear();
             Truncated = false;
-            Flood(grid, cell, face);
+            Flood(grid, cell, face, maxBlocks);
             foreach (var mirror in mirrors)
-                Flood(grid, mirror.Transform(cell), mirror.Rotation.Transform(face));
+                Flood(grid, mirror.Transform(cell), mirror.Rotation.Transform(face), maxBlocks);
             _seen.Clear();
         }
 
@@ -73,7 +74,7 @@ namespace BuildersToolkit.Common.Editing
             return builder;
         }
 
-        void Flood(IMyCubeGrid grid, Vector3I start, Vector3I n)
+        void Flood(IMyCubeGrid grid, Vector3I start, Vector3I n, int maxBlocks = MAX_BLOCKS_DEFAULT)
         {
             IMySlimBlock first = grid.GetCubeBlock(start);
             if (first == null || n == Vector3I.Zero || !Extrudable(first, n))
@@ -97,7 +98,7 @@ namespace BuildersToolkit.Common.Editing
 
                 if (_seen.Add(block))
                 {
-                    if (_targets.Count - before >= MAX_BLOCKS)
+                    if (_targets.Count - before >= Math.Min(maxBlocks, MAX_BLOCKS))
                     {
                         Truncated = true;
                         break;
