@@ -1,10 +1,13 @@
 using BuildersToolkit.Common.Grids;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Sandbox.Definitions;
+using Sandbox.Game.Entities;
 using Sandbox.ModAPI;
 using VRage;
 using VRage.Game;
+using VRage.Game.Entity;
 using VRage.ObjectBuilders;
 using VRage.Game.ModAPI;
 using VRage.ModAPI;
@@ -69,14 +72,6 @@ namespace BuildersToolkit.Client.Editing
                 Follow();
                 ApplyConflicts();
             }
-        }
-
-        public void Show(IMyCubeGrid grid, IList<IMySlimBlock> blocks, bool hideOriginals)
-        {
-            var builders = new List<MyObjectBuilder_CubeBlock>(blocks.Count);
-            foreach (var block in blocks)
-                builders.Add(GridBlocks.Capture(block));
-            Show(grid, builders, hideOriginals ? blocks : null);
         }
 
         /// <summary>
@@ -307,6 +302,7 @@ namespace BuildersToolkit.Client.Editing
             foreach (var copy in blocks)
             {
                 // The copies are only for looking at: switched off, so thrusters, scripts, timers and the like do nothing.
+                copy.SetupForProjector();
                 var functional = copy as MyObjectBuilder_FunctionalBlock;
                 if (functional != null)
                     functional.Enabled = false;
@@ -323,7 +319,7 @@ namespace BuildersToolkit.Client.Editing
                 entity.Flags &= ~EntityFlags.Sync;
                 entity.Render.CastShadows = false;
                 MyAPIGateway.Entities.AddEntity(entity);
-                return entity as IMyCubeGrid;
+                return entity as MyCubeGrid;
             }
             catch (Exception e)
             {
@@ -337,7 +333,40 @@ namespace BuildersToolkit.Client.Editing
         internal static void SetDithering(IMySlimBlock block, float dithering)
         {
             block.Dithering = Stored(dithering);
+
+            var entity = block.FatBlock as MyEntity;
+            if (entity != null)
+            {
+                SubpartTransparency(block.FatBlock as MyEntity, dithering); // subparts does not support dithering, instead it needs to be drawn translucent
+                entity.Render.CastShadows = dithering == 0f;
+                entity.Render.RemoveRenderObjects();
+                entity.Render.AddRenderObjects();
+            }
+
+
             block.UpdateVisual();
+        }
+
+        internal static void SubpartTransparency(MyEntity entity, float transparency)
+        {
+            if (entity == null)
+                return;
+
+            foreach (var myEntitySubpart in entity.Subparts)
+            {
+                myEntitySubpart.Value.Render.Transparency = Math.Abs(transparency);
+                myEntitySubpart.Value.Render.CastShadows = transparency <= 0;
+                myEntitySubpart.Value.Render.RemoveRenderObjects();
+                myEntitySubpart.Value.Render.AddRenderObjects();
+                SubpartTransparency(myEntitySubpart.Value, transparency); // recursive
+            }
+        }
+                
+        internal static void SetShadowCasting(MyEntity part, bool castShadows)
+        {
+            part.Render.CastShadows = castShadows;
+            foreach (var subpart in part.Subparts)
+                SetShadowCasting(subpart.Value, castShadows); // recursive
         }
 
         static float Stored(float dithering)

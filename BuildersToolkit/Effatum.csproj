@@ -76,6 +76,18 @@
         </Compile>
     </ItemGroup>
 
+    <!-- -debug: maps the deployed scripts (Data/Scripts/<ProjectName>) back to this folder. Debug builds only. -->
+    <Target Name="WriteDebugSymbolsConfig" BeforeTargets="BeforeBuild">
+        <WriteLinesToFile
+                File="$(MSBuildProjectDirectory)/debug-symbol.local.ini"
+                Lines="[Map];Data/Scripts/$(MSBuildProjectName) = $(MSBuildProjectDirectory)"
+                Overwrite="true" />
+    </Target>
+
+    <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+        <AdditionalFiles Remove="debug-symbol.local.ini"/>
+    </ItemGroup>
+    
     <ItemGroup>
       <EmbeddedResource Remove="Scripts\**" />
     </ItemGroup>
