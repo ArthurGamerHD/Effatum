@@ -1,0 +1,225 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>HighlightLeakFix</RootNamespace>
+        <LangVersion>default</LangVersion>
+        <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+        <Configurations>Release;Debug</Configurations>
+        <Platforms>x64</Platforms>
+    </PropertyGroup>
+
+    <Target Name="CopyDll" AfterTargets="Build">
+        <PropertyGroup>
+            <SourceDll>$(TargetDir)$(TargetName).dll</SourceDll>
+            <DestinationFolder>$(Bin64)/../SpaceEngineers/Plugins/Local/</DestinationFolder>
+        </PropertyGroup>
+
+        <MakeDir Directories="$(DestinationFolder)" />
+        <Copy
+                SourceFiles="$(SourceDll)"
+                DestinationFolder="$(DestinationFolder)"
+                SkipUnchangedFiles="false" />
+    </Target>
+
+    <ItemGroup>
+        <Reference Include="0Harmony">
+            <HintPath>$(Bin64)0Harmony.dll</HintPath>
+        </Reference>
+        <Reference Include="CppNet">
+            <HintPath>$(Bin64)CppNet.dll</HintPath>
+        </Reference>
+        <Reference Include="DirectShowLib">
+            <HintPath>$(Bin64)DirectShowLib.dll</HintPath>
+        </Reference>
+        <Reference Include="EmptyKeys.UserInterface">
+            <HintPath>$(Bin64)EmptyKeys.UserInterface.dll</HintPath>
+        </Reference>
+        <Reference Include="EmptyKeys.UserInterface.Core">
+            <HintPath>$(Bin64)EmptyKeys.UserInterface.Core.dll</HintPath>
+        </Reference>
+        <Reference Include="EOSSDK">
+            <HintPath>$(Bin64)EOSSDK.dll</HintPath>
+        </Reference>
+        <Reference Include="HavokWrapper">
+            <HintPath>$(Bin64)HavokWrapper.dll</HintPath>
+        </Reference>
+        <Reference Include="Microsoft.CodeAnalysis">
+            <HintPath>$(Bin64)Microsoft.CodeAnalysis.dll</HintPath>
+        </Reference>
+        <Reference Include="Microsoft.CodeAnalysis.CSharp">
+            <HintPath>$(Bin64)Microsoft.CodeAnalysis.CSharp.dll</HintPath>
+        </Reference>
+        <Reference Include="netstandard">
+            <HintPath>$(Bin64)netstandard.dll</HintPath>
+        </Reference>
+        <Reference Include="ProtoBuf.Net">
+            <HintPath>$(Bin64)ProtoBuf.Net.dll</HintPath>
+        </Reference>
+        <Reference Include="ProtoBuf.Net.Core">
+            <HintPath>$(Bin64)ProtoBuf.Net.Core.dll</HintPath>
+        </Reference>
+        <Reference Include="RecastDetourWrapper">
+            <HintPath>$(Bin64)RecastDetourWrapper.dll</HintPath>
+        </Reference>
+        <Reference Include="RestSharp">
+            <HintPath>$(Bin64)RestSharp.dll</HintPath>
+        </Reference>
+        <Reference Include="Sandbox.Common">
+            <HintPath>$(Bin64)Sandbox.Common.dll</HintPath>
+        </Reference>
+        <Reference Include="Sandbox.Game">
+            <HintPath>$(Bin64)Sandbox.Game.dll</HintPath>
+        </Reference>
+        <Reference Include="Sandbox.Game.XmlSerializers">
+            <HintPath>$(Bin64)Sandbox.Game.XmlSerializers.dll</HintPath>
+        </Reference>
+        <Reference Include="Sandbox.Graphics">
+            <HintPath>$(Bin64)Sandbox.Graphics.dll</HintPath>
+        </Reference>
+        <Reference Include="Sandbox.RenderDirect">
+            <HintPath>$(Bin64)Sandbox.RenderDirect.dll</HintPath>
+        </Reference>
+        <Reference Include="SharpDX">
+            <HintPath>$(Bin64)SharpDX.dll</HintPath>
+        </Reference>
+        <Reference Include="SharpDX.D3DCompiler">
+            <HintPath>$(Bin64)SharpDX.D3DCompiler.dll</HintPath>
+        </Reference>
+        <Reference Include="SharpDX.Desktop">
+            <HintPath>$(Bin64)SharpDX.Desktop.dll</HintPath>
+        </Reference>
+        <Reference Include="SharpDX.Direct3D11">
+            <HintPath>$(Bin64)SharpDX.Direct3D11.dll</HintPath>
+        </Reference>
+        <Reference Include="SharpDX.DirectInput">
+            <HintPath>$(Bin64)SharpDX.DirectInput.dll</HintPath>
+        </Reference>
+        <Reference Include="SharpDX.DXGI">
+            <HintPath>$(Bin64)SharpDX.DXGI.dll</HintPath>
+        </Reference>
+        <Reference Include="SharpDX.XAudio2">
+            <HintPath>$(Bin64)SharpDX.XAudio2.dll</HintPath>
+        </Reference>
+        <Reference Include="SharpDX.XInput">
+            <HintPath>$(Bin64)SharpDX.XInput.dll</HintPath>
+        </Reference>
+        <Reference Include="SixLabors.Core">
+            <HintPath>$(Bin64)SixLabors.Core.dll</HintPath>
+        </Reference>
+        <Reference Include="SixLabors.ImageSharp">
+            <HintPath>$(Bin64)SixLabors.ImageSharp.dll</HintPath>
+        </Reference>
+        <Reference Include="SpaceEngineers">
+            <HintPath>$(Bin64)SpaceEngineers.exe</HintPath>
+        </Reference>
+        <Reference Include="SpaceEngineers.Game">
+            <HintPath>$(Bin64)SpaceEngineers.Game.dll</HintPath>
+        </Reference>
+        <Reference Include="SpaceEngineers.ObjectBuilders">
+            <HintPath>$(Bin64)SpaceEngineers.ObjectBuilders.dll</HintPath>
+        </Reference>
+        <Reference Include="SpaceEngineers.ObjectBuilders.XmlSerializers">
+            <HintPath>$(Bin64)SpaceEngineers.ObjectBuilders.XmlSerializers.dll</HintPath>
+        </Reference>
+        <Reference Include="Steamworks.NET">
+            <HintPath>$(Bin64)Steamworks.NET.dll</HintPath>
+        </Reference>
+        <Reference Include="System.Buffers">
+            <HintPath>$(Bin64)System.Buffers.dll</HintPath>
+        </Reference>
+        <Reference Include="System.Collections.Immutable">
+            <HintPath>$(Bin64)System.Collections.Immutable.dll</HintPath>
+        </Reference>
+        <Reference Include="System.ComponentModel.Annotations">
+            <HintPath>$(Bin64)System.ComponentModel.Annotations.dll</HintPath>
+        </Reference>
+        <Reference Include="System.Memory">
+            <HintPath>$(Bin64)System.Memory.dll</HintPath>
+        </Reference>
+        <Reference Include="System.Numerics.Vectors">
+            <HintPath>$(Bin64)System.Numerics.Vectors.dll</HintPath>
+        </Reference>
+        <Reference Include="System.Reflection.Metadata">
+            <HintPath>$(Bin64)System.Reflection.Metadata.dll</HintPath>
+        </Reference>
+        <Reference Include="System.Runtime.CompilerServices.Unsafe">
+            <HintPath>$(Bin64)System.Runtime.CompilerServices.Unsafe.dll</HintPath>
+        </Reference>
+        <Reference Include="System.Threading.Tasks.Extensions">
+            <HintPath>$(Bin64)System.Threading.Tasks.Extensions.dll</HintPath>
+        </Reference>
+        <Reference Include="System.ValueTuple">
+            <HintPath>$(Bin64)System.ValueTuple.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage">
+            <HintPath>$(Bin64)VRage.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.Ansel">
+            <HintPath>$(Bin64)VRage.Ansel.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.Audio">
+            <HintPath>$(Bin64)VRage.Audio.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.EOS">
+            <HintPath>$(Bin64)VRage.EOS.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.EOS.XmlSerializers">
+            <HintPath>$(Bin64)VRage.EOS.XmlSerializers.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.Game">
+            <HintPath>$(Bin64)VRage.Game.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.Game.XmlSerializers">
+            <HintPath>$(Bin64)VRage.Game.XmlSerializers.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.Input">
+            <HintPath>$(Bin64)VRage.Input.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.Library">
+            <HintPath>$(Bin64)VRage.Library.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.Math">
+            <HintPath>$(Bin64)VRage.Math.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.Math.XmlSerializers">
+            <HintPath>$(Bin64)VRage.Math.XmlSerializers.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.Mod.Io">
+            <HintPath>$(Bin64)VRage.Mod.Io.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.NativeAftermath">
+            <HintPath>$(Bin64)VRage.NativeAftermath.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.NativeWrapper">
+            <HintPath>$(Bin64)VRage.NativeWrapper.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.Network">
+            <HintPath>$(Bin64)VRage.Network.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.Platform.Windows">
+            <HintPath>$(Bin64)VRage.Platform.Windows.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.Render">
+            <HintPath>$(Bin64)VRage.Render.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.Render11">
+            <HintPath>$(Bin64)VRage.Render11.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.Scripting">
+            <HintPath>$(Bin64)VRage.Scripting.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.Steam">
+            <HintPath>$(Bin64)VRage.Steam.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.UserInterface">
+            <HintPath>$(Bin64)VRage.UserInterface.dll</HintPath>
+        </Reference>
+        <Reference Include="VRage.XmlSerializers">
+            <HintPath>$(Bin64)VRage.XmlSerializers.dll</HintPath>
+        </Reference>
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="Lib.Harmony" Version="2.4.2" />
+    </ItemGroup>
+</Project>

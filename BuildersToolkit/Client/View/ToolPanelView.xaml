@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel"
+             x:Class="BuildersToolkit.Client.View.ToolPanelView"
+             x:DataType="viewModel:ToolHintsViewModel"
+             Design.DataContext="{x:Static viewModel:ToolHintsViewModelPreview.Default}"
+             IsVisible="{Binding IsPanelShown}">
+  <!-- The active tool's panel, laid out like vanilla's MyGuiControlContextHelp (the block info the welder shows):
+       a background and a title band, both faded by the HUD background opacity; the icon top-left; the upper-case
+       name in the Blue font beside it; then one Blue help text: the description and "[key] action" lines.
+       HudOverlay places it where vanilla does and scales every size from 1080p. -->
+  <Grid Width="{Binding PanelWidth}" Height="{Binding PanelHeight}">
+    <Border Background="#FF27343B" Opacity="{Binding BackgroundOpacity}" />
+    <Border Background="#FF35444C" Opacity="{Binding BackgroundOpacity}" Height="{Binding HeaderHeight}"
+            VerticalAlignment="Top" />
+    <Image Source="{Binding Icon}" Width="{Binding IconSize}" Height="{Binding IconSize}" Stretch="Fill"
+           Margin="{Binding IconMargin}" HorizontalAlignment="Left" VerticalAlignment="Top" />
+    <!-- Vanilla centres the name on a line 0.022 below the icon's top. -->
+    <Grid Height="{Binding TitleBand}" Margin="{Binding TitleMargin}" VerticalAlignment="Top">
+      <TextBlock Text="{Binding Title}" FontFamily="{Binding Font}" FontSize="{Binding TitleScale}"
+                 Foreground="White" VerticalAlignment="Center" />
+    </Grid>
+    <TextBlock Text="{Binding HelpText}" FontFamily="{Binding Font}" FontSize="{Binding TextScale}"
+               Foreground="White" TextWrapping="Wrap" Margin="{Binding TextMargin}" VerticalAlignment="Top" />
+  </Grid>
+</UserControl>

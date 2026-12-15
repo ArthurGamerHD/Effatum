@@ -1,0 +1,275 @@
+using System.Collections.Generic;
+using Generated;
+using ProtoBuf;
+using VRage;
+using VRage.Game;
+
+namespace BuildersToolkit.Common.Networking
+{
+    // The jobs a client asks the server for. They carry coordinates and instructions only (which grid, which cells,
+    // which tool and options); the server finds the blocks itself, checks the player may edit the grid and does the
+    // edit. Each job answers with a JobResultPacket of the same RequestId, a random GUID: a client accepts only
+    // answers to its own jobs, so results relayed from other clients cannot be forged.
+
+    /// <summary>Move, Clone, Stack or Smear the blocks inside a box of a grid (<see cref="Editing.PlacementPlan"/>).</summary>
+    [ProtoContract]
+    [NetworkPayload(1)]
+    public partial class PlacementJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public long GridId { get; set; }
+
+        /// <summary>A <see cref="Editing.PlacementKind"/>.</summary>
+        [ProtoMember(3)] public int Kind { get; set; }
+
+        [ProtoMember(4)] public SerializableVector3I SourceMin { get; set; }
+        [ProtoMember(5)] public SerializableVector3I SourceMax { get; set; }
+
+        /// <summary>The turn or flip, as the images of the unit axes (each a signed unit axis).</summary>
+        [ProtoMember(6)] public SerializableVector3I RotationX { get; set; }
+        [ProtoMember(7)] public SerializableVector3I RotationY { get; set; }
+        [ProtoMember(8)] public SerializableVector3I RotationZ { get; set; }
+
+        /// <summary>Each copy's offset, in cells.</summary>
+        [ProtoMember(9)] public List<SerializableVector3I> Offsets { get; set; }
+
+        [ProtoMember(10)] public bool KeepExisting { get; set; }
+        [ProtoMember(11)] public bool AllowPartial { get; set; }
+        [ProtoMember(12)] public bool CopyEntities { get; set; }
+        [ProtoMember(13)] public bool UseSymmetry { get; set; }
+        [ProtoMember(14)] public bool CopyEmpty { get; set; }
+
+        public PlacementJobPacket()
+        {
+            Offsets = new List<SerializableVector3I>();
+        }
+    }
+
+    /// <summary>
+    /// Erase every block with a cell in a box, or (<see cref="Connected"/>) the block at <see cref="Min"/> and the
+    /// blocks of its type connected to it (<see cref="Editing.EraseSets"/>).
+    /// </summary>
+    [ProtoContract]
+    [NetworkPayload(2)]
+    public partial class EraseJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public long GridId { get; set; }
+        [ProtoMember(3)] public bool Connected { get; set; }
+        [ProtoMember(4)] public SerializableVector3I Min { get; set; }
+        [ProtoMember(5)] public SerializableVector3I Max { get; set; }
+        [ProtoMember(6)] public bool UseSymmetry { get; set; }
+
+        /// <summary>
+        /// Remove as the game does, so it tests the grid for parts left disconnected and splits them off; else the
+        /// grid keeps its shape (<see cref="Server.Editing.PlacementEdit"/>'s removal).
+        /// </summary>
+        [ProtoMember(7)] public bool SplitCheck { get; set; }
+    }
+
+    /// <summary>Extrude (or intrude) the face at a cell's side (<see cref="Editing.ExtrudeFace"/>).</summary>
+    [ProtoContract]
+    [NetworkPayload(3)]
+    public partial class ExtrudeJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public long GridId { get; set; }
+        [ProtoMember(3)] public SerializableVector3I Cell { get; set; }
+
+        /// <summary>The aimed side's outward normal, a signed unit axis.</summary>
+        [ProtoMember(4)] public SerializableVector3I Face { get; set; }
+
+        [ProtoMember(5)] public bool Intrude { get; set; }
+        [ProtoMember(6)] public bool UseSymmetry { get; set; }
+    }
+
+    /// <summary>
+    /// Undo the sender's last edit, or (<see cref="Redo"/>) redo their last undo: each player has their own history on
+    /// the server.
+    /// </summary>
+    [ProtoContract]
+    [NetworkPayload(4)]
+    public partial class UndoJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public bool Redo { get; set; }
+    }
+
+    /// <summary>
+    /// Replaces the block at <see cref="Cell"/> (and, by <see cref="Mode"/>, others of its type) with blocks of the
+    /// definition <see cref="TypeId"/>/<see cref="SubtypeId"/>.
+    /// </summary>
+    [ProtoContract]
+    [NetworkPayload(6)]
+    public partial class ReplaceJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public long GridId { get; set; }
+        [ProtoMember(3)] public SerializableVector3I Cell { get; set; }
+        /// <summary>A <see cref="Editing.ReplaceMode"/>.</summary>
+        [ProtoMember(4)] public int Mode { get; set; }
+        [ProtoMember(5)] public string TypeId { get; set; }
+        [ProtoMember(6)] public string SubtypeId { get; set; }
+        [ProtoMember(7)] public bool UseSymmetry { get; set; }
+    }
+
+    /// <summary>
+    /// A station the game made a ship after an edit split blocks off it, made static again by the server: the client
+    /// does the same (Server.Editing.StaticRestore).
+    /// </summary>
+    [ProtoContract]
+    [NetworkPayload(7)]
+    public partial class StaticRestorePacket
+    {
+        [ProtoMember(1)] public long GridId { get; set; }
+    }
+
+    /// <summary>
+    /// Sent every few seconds while a job runs or waits its turn, so the client keeps waiting for its answer.
+    /// </summary>
+    [ProtoContract]
+    [NetworkPayload(8)]
+    public partial class JobStillWorkingPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+    }
+
+    /// <summary>
+    /// Place one block in a grid, touching it or not (Angel): <see cref="Min"/> and the orientation on the grid's
+    /// axes, in the player's build colour.
+    /// </summary>
+    [ProtoContract]
+    [NetworkPayload(9)]
+    public partial class PlaceBlockJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public long GridId { get; set; }
+        [ProtoMember(3)] public SerializableVector3I Min { get; set; }
+        [ProtoMember(4)] public int Forward { get; set; }
+        [ProtoMember(5)] public int Up { get; set; }
+        [ProtoMember(6)] public string TypeId { get; set; }
+        [ProtoMember(7)] public string SubtypeId { get; set; }
+        [ProtoMember(8)] public SerializableVector3 ColorMaskHsv { get; set; }
+        // The block the vanilla placer just built for this click, moved here with its skin; 0 when there is none.
+        [ProtoMember(9)] public long SourceGridId { get; set; }
+        [ProtoMember(10)] public SerializableVector3I SourceCell { get; set; }
+    }
+
+    /// <summary>
+    /// Stop (or let again) the vanilla block placer's place and remove clicks for the sender, while the build modes
+    /// do them instead. Only the server may set a player's input blacklist
+    /// (MyVisualScriptLogicProvider.SetPlayerInputBlacklistState).
+    /// </summary>
+    [ProtoContract]
+    [NetworkPayload(10)]
+    public partial class PlacerInputPacket
+    {
+        [ProtoMember(1)] public bool BlockPlace { get; set; }
+        [ProtoMember(2)] public bool BlockRemove { get; set; }
+    }
+
+    /// <summary>Where the sender's character flies through blocks (NoClip), a few times a second.</summary>
+    [ProtoContract]
+    [NetworkPayload(11)]
+    public partial class PhasePacket
+    {
+        [ProtoMember(1)] public SerializableVector3D Position { get; set; }
+    }
+
+    /// <summary>The aimed block's quick action (Tinker, <see cref="Server.Editing.TinkerEdit"/>).</summary>
+    [ProtoContract]
+    [NetworkPayload(12)]
+    public partial class TinkerJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public long GridId { get; set; }
+        [ProtoMember(3)] public SerializableVector3I Cell { get; set; }
+    }
+
+    /// <summary>Blocks the server's jobs added to a grid, as built (Server.Editing.GridSync).</summary>
+    [ProtoContract]
+    [NetworkPayload(13)]
+    public partial class BlocksAddedPacket
+    {
+        [ProtoMember(1)] public long GridId { get; set; }
+
+        // Derived block builders keep their types through SerializeToBinary, as in OffloadedSnapshot.
+        [ProtoMember(2)] public List<MyObjectBuilder_CubeBlock> Blocks { get; set; }
+
+        public BlocksAddedPacket()
+        {
+            Blocks = new List<MyObjectBuilder_CubeBlock>();
+        }
+    }
+
+    /// <summary>
+    /// Grids the server split blocks off into and closed at once (PlacementEdit.Remove): each client made its own copy
+    /// from the game's split event and is never told it is gone, since the server closed it before replicating it.
+    /// </summary>
+    [ProtoContract]
+    [NetworkPayload(14)]
+    public partial class SplitsClosedPacket
+    {
+        [ProtoMember(1)] public List<long> GridIds { get; set; }
+
+        public SplitsClosedPacket()
+        {
+            GridIds = new List<long>();
+        }
+    }
+
+    /// <summary>
+    /// Copy the blocks lying entirely inside a box of a grid into the sender's clipboard on the server
+    /// (<see cref="Editing.ClipboardContent"/>); the grid does not change.
+    /// </summary>
+    [ProtoContract]
+    [NetworkPayload(18)]
+    public partial class CopyJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public long GridId { get; set; }
+        [ProtoMember(3)] public SerializableVector3I Min { get; set; }
+        [ProtoMember(4)] public SerializableVector3I Max { get; set; }
+    }
+
+    /// <summary>
+    /// Paste the sender's clipboard into a grid of its size: the clipboard's box turned by the rotation, its lowest
+    /// corner at <see cref="Anchor"/>.
+    /// </summary>
+    [ProtoContract]
+    [NetworkPayload(19)]
+    public partial class PasteJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public long GridId { get; set; }
+        [ProtoMember(3)] public SerializableVector3I Anchor { get; set; }
+        [ProtoMember(4)] public SerializableVector3I RotationX { get; set; }
+        [ProtoMember(5)] public SerializableVector3I RotationY { get; set; }
+        [ProtoMember(6)] public SerializableVector3I RotationZ { get; set; }
+        [ProtoMember(7)] public bool KeepExisting { get; set; }
+        [ProtoMember(8)] public bool AllowPartial { get; set; }
+    }
+
+    /// <summary>The server's answer to a job, to the player who sent it.</summary>
+    [ProtoContract]
+    [NetworkPayload(5)]
+    public partial class JobResultPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+
+        /// <summary>The grid changed (in part, for partial edits).</summary>
+        [ProtoMember(2)] public bool Success { get; set; }
+
+        [ProtoMember(3)] public bool IsUndo { get; set; }
+
+        [ProtoMember(4)] public string Message { get; set; }
+
+        [ProtoMember(5)] public bool IsError { get; set; }
+
+        /// <summary>Edits this player can still undo.</summary>
+        [ProtoMember(6)] public int UndoCount { get; set; }
+
+        /// <summary>Undos this player can redo.</summary>
+        [ProtoMember(7)] public int RedoCount { get; set; }
+    }
+}

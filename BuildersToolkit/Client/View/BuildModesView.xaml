@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel"
+             x:Class="BuildersToolkit.Client.View.BuildModesView"
+             x:DataType="viewModel:BuildModesViewModel"
+             Design.DataContext="{x:Static viewModel:BuildModesViewModelPreview.Default}"
+             IsVisible="{Binding IsShown}">
+  <!-- The build modes for the vanilla block placer, a row of eight square icon buttons above the placement options
+       (hold Alt for the cursor), drawn as vanilla's icon buttons: a translucent fill and a border that brightens under
+       the cursor and turns to the selection colour while the mode is on. Resting on one shows its name and what it
+       does. -->
+  <UserControl.Styles>
+    <!-- The HUD tree loads no theme, so the buttons bring their template: the SE theme's, without its texture. -->
+    <Style Selector="Button">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid>
+            <Border Name="PART_Chrome" Background="{TemplateBinding Background}" BorderThickness="0"
+                    CornerRadius="{TemplateBinding CornerRadius}" />
+            <Border Name="PART_Outline" Background="#00000000" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{TemplateBinding CornerRadius}" />
+            <ContentPresenter Name="PART_ContentPresenter"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+      <Setter Property="Background" Value="#99253037" />
+      <Setter Property="BorderBrush" Value="#FF4A5E6B" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button:pointerover">
+      <Setter Property="Background" Value="#B3303E47" />
+      <Setter Property="BorderBrush" Value="#FF8FB0C2" />
+    </Style>
+    <Style Selector="Button.on">
+      <Setter Property="Background" Value="#993B4C58" />
+      <Setter Property="BorderBrush" Value="#FFB2DDF2" />
+    </Style>
+    <Style Selector="Button.on:pointerover">
+      <Setter Property="Background" Value="#B3485C6A" />
+      <Setter Property="BorderBrush" Value="#FFFFFFFF" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="{Binding ButtonSpacing}">
+    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
+            Command="{Binding FastPlaceCommand}" Classes.on="{Binding FastPlace}" ToolTip.Placement="Top" ToolTip.Tip="{Binding FastPlaceTip}">
+      <Image Source="{Binding FastPlaceIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    </Button>
+    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
+            Command="{Binding BulldozeCommand}" Classes.on="{Binding Bulldoze}" ToolTip.Placement="Top" ToolTip.Tip="{Binding BulldozeTip}">
+      <Image Source="{Binding BulldozeIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    </Button>
+    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
+            Command="{Binding NoUpdateCommand}" Classes.on="{Binding NoUpdate}" ToolTip.Placement="Top" ToolTip.Tip="{Binding NoUpdateTip}">
+      <Image Source="{Binding NoUpdateIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    </Button>
+    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
+            Command="{Binding ReplaceCommand}" Classes.on="{Binding Replace}" ToolTip.Placement="Top" ToolTip.Tip="{Binding ReplaceTip}">
+      <Image Source="{Binding ReplaceIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    </Button>
+    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
+            Command="{Binding AngelCommand}" Classes.on="{Binding Angel}" ToolTip.Placement="Top" ToolTip.Tip="{Binding AngelTip}">
+      <Image Source="{Binding AngelIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    </Button>
+    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
+            Command="{Binding PhaseCommand}" Classes.on="{Binding NoClip}" ToolTip.Placement="Top" ToolTip.Tip="{Binding PhaseTip}">
+      <Image Source="{Binding PhaseIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    </Button>
+    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
+            Command="{Binding CancelInertiaCommand}" Classes.on="{Binding CancelInertia}" ToolTip.Placement="Top" ToolTip.Tip="{Binding CancelInertiaTip}">
+      <Image Source="{Binding CancelInertiaIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    </Button>
+    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
+            Command="{Binding TinkerCommand}" Classes.on="{Binding Tinker}" ToolTip.Placement="Top" ToolTip.Tip="{Binding TinkerTip}">
+      <Image Source="{Binding TinkerIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    </Button>
+  </StackPanel>
+</UserControl>

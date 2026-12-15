@@ -1,0 +1,594 @@
+using System;
+using System.Collections.Generic;
+using BuildersToolkit.Common.Editing;
+using BuildersToolkit.Common.Grids;
+using BuildersToolkit.Common.Networking;
+using BuildersToolkit.Server.Editing;
+using BuildersToolkit.Server.Jobs;
+using Generated;
+using Sandbox.Definitions;
+using Sandbox.Game;
+using Sandbox.ModAPI;
+using VRage;
+using VRage.Game;
+using VRage.Game.ModAPI;
+using VRage.ModAPI;
+using VRage.Utils;
+using VRageMath;
+
+namespace BuildersToolkit.Server
+{
+    /// <summary>
+    /// The server's side of the tools: receives the players' jobs, checks them and the sender's rights, runs them and
+    /// answers the sender. Nothing a client sends is trusted beyond the coordinates and options of a job; each player
+    /// has their own undo history.
+    /// </summary>
+    public static class JobServer
+    {
+        const int MAX_COPIES = 512;
+        const int MAX_OFFSET = 2048;
+        const int MAX_SOURCE_EXTENT = 512;
+
+        const int MAINTENANCE_TICKS = 600;
+        const string BUSY = "Too many edits are waiting: try again in a moment";
+
+        static readonly Dictionary<ulong, UndoHistory> Histories = new Dictionary<ulong, UndoHistory>();
+        static int s_tick;
+
+        public static void Load()
+        {
+            if (!MyAPIGateway.Session.IsServer)
+                return;
+            SnapshotFiles.Load();
+            JobRunner.Finished += Reply;
+            JobRunner.StillWorking += ReportStillWorking;
+        }
+
+        public static void Unload()
+        {
+            JobRunner.Clear();
+            GridSync.Clear();
+            StaticRestore.Clear();
+            PasteEdit.Clear();
+            foreach (var history in Histories.Values)
+                history.Dispose();
+            Histories.Clear();
+            if (MyAPIGateway.Session != null && MyAPIGateway.Session.IsServer)
+                SnapshotFiles.Unload();
+        }
+
+        /// <summary>Each simulation frame: drops expired snapshots and the histories of players who left.</summary>
+        public static void Update()
+        {
+            JobRunner.Update();
+            GridSync.Flush();
+            StaticRestore.Update();
+            // A running job may have a history's files open on a worker thread.
+            if (Histories.Count == 0 || ++s_tick < MAINTENANCE_TICKS || JobRunner.IsBusy)
+                return;
+            s_tick = 0;
+
+            var online = new HashSet<ulong>();
+            var players = new List<IMyPlayer>();
+            MyAPIGateway.Players.GetPlayers(players);
+            foreach (var player in players)
+                online.Add(player.SteamUserId);
+
+            DateTime now = DateTime.UtcNow;
+            var gone = new List<ulong>();
+            foreach (var pair in Histories)
+            {
+                if (!online.Contains(pair.Key))
+                    gone.Add(pair.Key);
+                else
+                    pair.Value.Prune(now);
+            }
+
+            foreach (ulong player in gone)
+            {
+                Histories[player].Dispose();
+                Histories.Remove(player);
+                PasteEdit.Forget(player);
+            }
+        }
+
+        // Offline and on a listen host, the local player's jobs arrive flagged as from the server, so the filters only
+        // require running on the server; the sender is checked by its Steam id instead.
+        [NetworkCallback(typeof(PlacementJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnPlacementJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<PlacementJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid grid;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.GridId, out grid, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            GridRotation rotation;
+            var source = new BoundingBoxI(job.SourceMin, job.SourceMax);
+            var offsets = new List<Vector3I>();
+            if (!Enum.IsDefined(typeof(PlacementKind), job.Kind) ||
+                !TryGetRotation(job, out rotation) || !IsValidBox(source) || !TryGetOffsets(job, offsets))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Invalid job"));
+                return;
+            }
+
+            var settings = new PlacementSettings
+            {
+                Kind = (PlacementKind)job.Kind,
+                KeepExisting = job.KeepExisting,
+                AllowPartial = job.AllowPartial,
+                CopyEmpty = job.CopyEmpty
+            };
+            Run(args.SenderId, job.RequestId, grid, context => PlacementEdit.Run(context, grid, source, rotation,
+                offsets, job.UseSymmetry, settings, job.CopyEntities));
+        }
+
+        [NetworkCallback(typeof(EraseJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnEraseJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<EraseJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid grid;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.GridId, out grid, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            var box = new BoundingBoxI(job.Min, job.Connected ? job.Min : job.Max);
+            if (!IsValidBox(box))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Invalid job"));
+                return;
+            }
+
+            Run(args.SenderId, job.RequestId, grid,
+                context => EraseExtrudeEdits.Erase(context, grid, job.Connected, box, job.UseSymmetry,
+                    job.SplitCheck));
+        }
+
+        [NetworkCallback(typeof(CopyJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnCopyJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<CopyJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid grid;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.GridId, out grid, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            var box = new BoundingBoxI(job.Min, job.Max);
+            if (!IsValidBox(box))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Invalid job"));
+                return;
+            }
+
+            ulong sender = args.SenderId;
+            Run(sender, job.RequestId, grid, context => PasteEdit.Copy(context, sender, grid, box));
+        }
+
+        [NetworkCallback(typeof(PasteJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnPasteJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<PasteJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid grid;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.GridId, out grid, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            ClipboardContent content;
+            if (!PasteEdit.TryGet(args.SenderId, out content))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("The clipboard is empty"));
+                return;
+            }
+            if (content.GridSize != grid.GridSizeEnum)
+            {
+                Reply(args.SenderId, job.RequestId, false,
+                    JobOutcome.Failed("The clipboard holds blocks of the other grid size"));
+                return;
+            }
+
+            Vector3I x = job.RotationX, y = job.RotationY, z = job.RotationZ;
+            var rotation = new GridRotation(x, y, z);
+            Vector3I anchor = job.Anchor;
+            if (!IsUnitAxis(x) || !IsUnitAxis(y) || !IsUnitAxis(z) || Math.Abs(rotation.Determinant) != 1 ||
+                !IsNearGrid(grid, anchor))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Invalid job"));
+                return;
+            }
+
+            CellTransform placement = content.Placement(rotation, anchor);
+            Run(args.SenderId, job.RequestId, grid, context => PasteEdit.Paste(context, grid, content, placement,
+                job.KeepExisting, job.AllowPartial));
+        }
+
+        [NetworkCallback(typeof(ExtrudeJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnExtrudeJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<ExtrudeJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid grid;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.GridId, out grid, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            Vector3I face = job.Face;
+            if (!IsUnitAxis(face))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Invalid job"));
+                return;
+            }
+
+            Run(args.SenderId, job.RequestId, grid, context => EraseExtrudeEdits.Extrude(context, grid, job.Cell, face,
+                job.Intrude, job.UseSymmetry));
+        }
+
+        [NetworkCallback(typeof(ReplaceJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnReplaceJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<ReplaceJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid grid;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.GridId, out grid, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            MyCubeBlockDefinition replacement;
+            if (!Enum.IsDefined(typeof(ReplaceMode), job.Mode) ||
+                !TryGetBuildable(args.SenderId, job.TypeId, job.SubtypeId, grid, out replacement, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied ?? "Invalid job"));
+                return;
+            }
+
+            long identity = MyAPIGateway.Players.TryGetIdentityId(args.SenderId);
+            Run(args.SenderId, job.RequestId, grid, context => ReplaceEdit.Run(context, grid, job.Cell,
+                (ReplaceMode)job.Mode, replacement, identity, job.UseSymmetry));
+        }
+
+        // A block the player could build here: public, enabled, theirs to use (DLC) and of the grid's size.
+        static bool TryGetBuildable(ulong sender, string typeId, string subtypeId, IMyCubeGrid grid,
+            out MyCubeBlockDefinition definition, out string denied)
+        {
+            definition = null;
+            denied = null;
+            MyDefinitionId id;
+            if (string.IsNullOrEmpty(typeId) ||
+                !MyDefinitionId.TryParse(typeId + "/" + (subtypeId ?? string.Empty), out id) ||
+                !MyDefinitionManager.Static.TryGetCubeBlockDefinition(id, out definition) ||
+                !definition.Public || !definition.Enabled)
+            {
+                denied = "Unknown block";
+                return false;
+            }
+
+            if (definition.CubeSize != grid.GridSizeEnum)
+            {
+                denied = "That block is for the other grid size";
+                return false;
+            }
+
+            if (!MyAPIGateway.DLC.HasDefinitionDLC(definition, sender))
+            {
+                denied = "That block needs a DLC you do not own";
+                return false;
+            }
+
+            return true;
+        }
+
+        [NetworkCallback(typeof(PlaceBlockJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnPlaceBlockJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<PlaceBlockJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid grid;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.GridId, out grid, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            MyCubeBlockDefinition definition;
+            if (!TryGetBuildable(args.SenderId, job.TypeId, job.SubtypeId, grid, out definition, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            var forward = (Base6Directions.Direction)job.Forward;
+            var up = (Base6Directions.Direction)job.Up;
+            Vector3I min = job.Min;
+            if (!Enum.IsDefined(typeof(Base6Directions.Direction), forward) ||
+                !Enum.IsDefined(typeof(Base6Directions.Direction), up) ||
+                Base6Directions.GetAxis(forward) == Base6Directions.GetAxis(up) ||
+                !IsNearGrid(grid, min))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Invalid job"));
+                return;
+            }
+
+            long identity = MyAPIGateway.Players.TryGetIdentityId(args.SenderId);
+            var orientation = new MyBlockOrientation(forward, up);
+            Vector3 color = job.ColorMaskHsv;
+            IMySlimBlock source = PlacedBlock(job.SourceGridId, job.SourceCell, definition, identity, min, grid);
+            Run(args.SenderId, job.RequestId, grid,
+                context => PlaceBlockEdit.Run(context, grid, definition, min, orientation, color, identity, source));
+        }
+
+        // The block the vanilla placer built for an Angel click: only one the sender built, of the requested type,
+        // near the place it moves to, is taken (and removed) by the job.
+        const double MAX_ANGEL_SOURCE = 200.0;
+
+        static IMySlimBlock PlacedBlock(long gridId, Vector3I cell, MyCubeBlockDefinition definition, long identity,
+            Vector3I target, IMyCubeGrid targetGrid)
+        {
+            if (gridId == 0 || identity == 0)
+                return null;
+            var grid = MyAPIGateway.Entities.GetEntityById(gridId) as IMyCubeGrid;
+            if (grid == null || grid.MarkedForClose)
+                return null;
+            IMySlimBlock block = grid.GetCubeBlock(cell);
+            if (block == null || block.BuiltBy != identity || block.BlockDefinition.Id != definition.Id)
+                return null;
+            Vector3D at = targetGrid.GridIntegerToWorld(target);
+            if (Vector3D.Distance(grid.GridIntegerToWorld(block.Position), at) > MAX_ANGEL_SOURCE)
+                return null;
+            return block;
+        }
+
+        [NetworkCallback(typeof(TinkerJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnTinkerJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<TinkerJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid grid;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.GridId, out grid, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            Vector3I cell = job.Cell;
+            Run(args.SenderId, job.RequestId, grid, context => TinkerEdit.Run(context, grid, cell));
+        }
+
+        // Angel places blocks off the grid, but not across the world.
+        static bool IsNearGrid(IMyCubeGrid grid, Vector3I cell)
+        {
+            Vector3I below = grid.Min - cell;
+            Vector3I above = cell - grid.Max;
+            return Vector3I.Max(below, above).AbsMax() < MAX_SOURCE_EXTENT;
+        }
+
+        [NetworkCallback(typeof(PlacerInputPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnPlacerInput(ReceivedPacketEventArgs args)
+        {
+            var request = args.UnWrap<PlacerInputPacket>();
+            long identity = MyAPIGateway.Players.TryGetIdentityId(args.SenderId);
+            if (request == null || identity == 0)
+                return;
+            string denied;
+            bool allowed = CanUseTools(args.SenderId, out denied);
+            // enabled: the control works; the call raises a broadcast that the sender's game applies to itself.
+            MyVisualScriptLogicProvider.SetPlayerInputBlacklistState(MyControlsSpace.PRIMARY_TOOL_ACTION.String,
+                identity, !(allowed && request.BlockPlace));
+            MyVisualScriptLogicProvider.SetPlayerInputBlacklistState(MyControlsSpace.SECONDARY_TOOL_ACTION.String,
+                identity, !(allowed && request.BlockRemove));
+        }
+
+        // The client moves its character itself (NoClip); the server's copy follows, so it is not pulled back. The
+        // client reports every few frames; at the spectator's top speed (800 km/s) that is far apart, and only
+        // players with creative tools may NoClip, who can go anywhere anyway: this only rejects nonsense.
+        const double MAX_PHASE = 100000.0;
+
+        [NetworkCallback(typeof(PhasePacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnPhase(ReceivedPacketEventArgs args)
+        {
+            var request = args.UnWrap<PhasePacket>();
+            string denied;
+            if (request == null || args.SenderId == MyAPIGateway.Multiplayer.MyId ||
+                !CanUseTools(args.SenderId, out denied))
+                return;
+            var players = new List<IMyPlayer>();
+            MyAPIGateway.Players.GetPlayers(players, p => p.SteamUserId == args.SenderId);
+            var character = players.Count > 0 ? players[0].Character : null;
+            Vector3D position = request.Position;
+            if (character == null || character.IsDead ||
+                Vector3D.Distance(character.GetPosition(), position) > MAX_PHASE)
+                return;
+            MatrixD world = character.WorldMatrix;
+            world.Translation = position;
+            character.Teleport(world);
+        }
+
+        [NetworkCallback(typeof(UndoJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnUndoJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<UndoJobPacket>();
+            if (job == null)
+                return;
+            string denied;
+            if (!CanUseTools(args.SenderId, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, true, JobOutcome.Failed(denied));
+                return;
+            }
+
+            UndoHistory history = GetHistory(args.SenderId);
+            Func<JobContext, IEnumerable<JobStep>> apply = job.Redo
+                ? (Func<JobContext, IEnumerable<JobStep>>)history.Redo
+                : history.Undo;
+            if (!JobRunner.Enqueue(args.SenderId, job.RequestId, true, history, apply))
+                Reply(args.SenderId, job.RequestId, true, JobOutcome.Failed(BUSY));
+        }
+
+        // Jobs wait their turn: the grid is checked again when one starts.
+        static void Run(ulong sender, string requestId, IMyCubeGrid grid, Func<JobContext, IEnumerable<JobStep>> edit)
+        {
+            if (!JobRunner.Enqueue(sender, requestId, false, GetHistory(sender), context =>
+                    grid.MarkedForClose ? GridGone(context) : edit(context)))
+                Reply(sender, requestId, false, JobOutcome.Failed(BUSY));
+        }
+
+        static IEnumerable<JobStep> GridGone(JobContext context)
+        {
+            context.Outcome = JobOutcome.Failed("The grid is gone");
+            yield break;
+        }
+
+        static void ReportStillWorking(ulong sender, string requestId)
+        {
+            NetworkManager.Instance.TransmitToPlayer(new JobStillWorkingPacket { RequestId = requestId }, sender, true);
+        }
+
+        static void Reply(ulong sender, string requestId, bool isUndo, JobOutcome outcome)
+        {
+            UndoHistory history;
+            if (Histories.TryGetValue(sender, out history))
+                history.Prune(DateTime.UtcNow);
+            var result = new JobResultPacket
+            {
+                RequestId = requestId,
+                Success = outcome.Success,
+                IsUndo = isUndo,
+                Message = outcome.Message ?? string.Empty,
+                IsError = outcome.IsError,
+                UndoCount = history != null ? history.Count : 0,
+                RedoCount = history != null ? history.RedoCount : 0
+            };
+            // sendToSender: the local player of an offline game or listen host is the server itself.
+            NetworkManager.Instance.TransmitToPlayer(result, sender, true);
+        }
+
+        static UndoHistory GetHistory(ulong sender)
+        {
+            UndoHistory history;
+            if (!Histories.TryGetValue(sender, out history))
+                Histories[sender] = history = new UndoHistory(sender);
+            return history;
+        }
+
+        // Creative rights as the game grants them: a creative world, or space master and up (creative tools).
+        static bool CanUseTools(ulong sender, out string denied)
+        {
+            denied = null;
+            if (MyAPIGateway.Players.TryGetIdentityId(sender) == 0)
+            {
+                denied = "Unknown player";
+                return false;
+            }
+
+            if (MyAPIGateway.Session.CreativeMode ||
+                MyAPIGateway.Session.GetUserPromoteLevel(sender) >= MyPromoteLevel.SpaceMaster)
+                return true;
+            denied = "The toolkit needs creative mode or creative tools";
+            return false;
+        }
+
+        static bool TryGetEditableGrid(ulong sender, long gridId, out IMyCubeGrid grid, out string denied)
+        {
+            grid = null;
+            if (!CanUseTools(sender, out denied))
+                return false;
+
+            IMyEntity entity;
+            grid = MyAPIGateway.Entities.TryGetEntityById(gridId, out entity) ? entity as IMyCubeGrid : null;
+            // Projections have no physics: they are not real blocks to edit.
+            if (grid == null || grid.MarkedForClose || grid.Physics == null)
+            {
+                denied = "The grid is gone";
+                return false;
+            }
+
+            if (MyAPIGateway.Session.GetUserPromoteLevel(sender) >= MyPromoteLevel.SpaceMaster)
+                return true;
+            if (IsEnemyGrid(sender, grid))
+            {
+                denied = "This grid belongs to an enemy";
+                return false;
+            }
+
+            return true;
+        }
+
+        static bool IsEnemyGrid(ulong sender, IMyCubeGrid grid)
+        {
+            if (grid.BigOwners.Count == 0)
+                return false;
+            var players = new List<IMyPlayer>();
+            MyAPIGateway.Players.GetPlayers(players, p => p.SteamUserId == sender);
+            if (players.Count == 0)
+                return true;
+            foreach (long owner in grid.BigOwners)
+                if (players[0].GetRelationTo(owner) != MyRelationsBetweenPlayerAndBlock.Enemies)
+                    return false;
+            return true;
+        }
+
+        static bool TryGetRotation(PlacementJobPacket job, out GridRotation rotation)
+        {
+            Vector3I x = job.RotationX, y = job.RotationY, z = job.RotationZ;
+            rotation = new GridRotation(x, y, z);
+            return IsUnitAxis(x) && IsUnitAxis(y) && IsUnitAxis(z) && Math.Abs(rotation.Determinant) == 1;
+        }
+
+        static bool TryGetOffsets(PlacementJobPacket job, List<Vector3I> offsets)
+        {
+            if (job.Offsets == null || job.Offsets.Count == 0 || job.Offsets.Count > MAX_COPIES)
+                return false;
+            foreach (SerializableVector3I offset in job.Offsets)
+            {
+                Vector3I value = offset;
+                if (Vector3I.Abs(value).AbsMax() > MAX_OFFSET)
+                    return false;
+                offsets.Add(value);
+            }
+
+            return true;
+        }
+
+        static bool IsValidBox(BoundingBoxI box)
+        {
+            Vector3I size = box.Max - box.Min;
+            return size.X >= 0 && size.Y >= 0 && size.Z >= 0 && size.AbsMax() < MAX_SOURCE_EXTENT;
+        }
+
+        static bool IsUnitAxis(Vector3I v)
+        {
+            return Math.Abs(v.X) + Math.Abs(v.Y) + Math.Abs(v.Z) == 1;
+        }
+    }
+}

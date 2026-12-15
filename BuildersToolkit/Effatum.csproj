@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <!-- No MDK pop-ups or folder opening after a build (-interactive DoNothing). -->
+        <MdkInteractive>no</MdkInteractive>
+        <TargetFramework>netframework48</TargetFramework>
+        <RootNamespace>BuildersToolkit</RootNamespace>
+        <LangVersion>6</LangVersion>
+        <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+        <Configurations>Release;Debug</Configurations>
+        <Platforms>x64</Platforms>
+    </PropertyGroup>
+
+    <!-- Stock MDK2 (NuGet): game references, the mod whitelist analyzer and the packer. -->
+    <ItemGroup>
+        <PackageReference Include="Mal.Mdk2.ModAnalyzers" Version="2.1.16">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Mal.Mdk2.ModPackager" Version="2.2.13">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Mal.Mdk2.References" Version="2.2.9">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <!-- Acrux UI: ClientApi source + the two generators, from packages/ (update with update-acrux.sh / .bat). -->
+    <ItemGroup>
+        <PackageReference Include="Acrux.Sdk" Version="0.0.11" PrivateAssets="all"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <AdditionalFiles Include="Content/*/**/*">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </AdditionalFiles>
+        <AdditionalFiles Include="thumb.png" Condition="Exists('thumb.png')">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </AdditionalFiles>
+        <AdditionalFiles Remove="Content/*/**/*.cs"/>
+        <None Remove="thumb.png"/>
+        <AdditionalFiles Remove="Scripts\**" />
+        <None Remove="Scripts\**" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Folder Include="Content/"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Update="Client/View/ToolbarSlotView.cs">
+            <DependentUpon>ToolbarSlotView.xaml</DependentUpon>
+        </Compile>
+        <Compile Update="Client/View/PickedToolNameView.cs">
+            <DependentUpon>PickedToolNameView.xaml</DependentUpon>
+        </Compile>
+        <Compile Update="Client/View/SimpleHintsView.cs">
+            <DependentUpon>SimpleHintsView.xaml</DependentUpon>
+        </Compile>
+        <Compile Update="Client/View/ToolPanelView.cs">
+            <DependentUpon>ToolPanelView.xaml</DependentUpon>
+        </Compile>
+        <Compile Update="Client/View/ToolOptionsView.cs">
+            <DependentUpon>ToolOptionsView.xaml</DependentUpon>
+        </Compile>
+        <Compile Update="Client/View/BuildModesView.cs">
+            <DependentUpon>BuildModesView.xaml</DependentUpon>
+        </Compile>
+        <Compile Update="Client/View/ToolPickerView.cs">
+            <DependentUpon>ToolPickerView.xaml</DependentUpon>
+        </Compile>
+        <Compile Remove="Scripts\**" />
+        <Compile Update="Client\View\HudView.cs">
+          <DependentUpon>HudView.xaml</DependentUpon>
+        </Compile>
+    </ItemGroup>
+
+    <ItemGroup>
+      <EmbeddedResource Remove="Scripts\**" />
+    </ItemGroup>
+
+    <!-- Rider preview (Debug builds; install tools/acrux-preview.jar): design-time resources (the HUD's GUI textures). -->
+    <PropertyGroup>
+        <AcruxPreviewDesignResources>BuildersToolkit.Client.Resources.DesignTheme</AcruxPreviewDesignResources>
+    </PropertyGroup>
+</Project>

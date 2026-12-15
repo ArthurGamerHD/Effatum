@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel"
+             x:Class="BuildersToolkit.Client.View.ToolPickerView"
+             x:DataType="viewModel:ToolbarSlotViewModel"
+             Design.DataContext="{x:Static viewModel:ToolbarSlotViewModelPreview.Default}"
+             IsVisible="{Binding IsPickerOpen}">
+  <!-- The tool list held open with Alt, opening upwards from the toolkit's slot, icons above it and names to their
+       left (HudOverlay places it). It lists every tool but the slot's own, in a fixed order; the mouse wheel
+       moves only the highlight (over the rows and the slot); releasing Alt picks the highlighted tool. -->
+  <ItemsControl ItemsSource="{Binding Tools}">
+    <ItemsControl.ItemsPanel>
+      <ItemsPanelTemplate>
+        <StackPanel Spacing="{Binding PickerSpacing}" />
+      </ItemsPanelTemplate>
+    </ItemsControl.ItemsPanel>
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="viewModel:ToolPickerItemViewModel">
+        <!-- The name sits left of the icon: to its right is the vanilla toolbar. Rows align on the icon column. -->
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <TextBlock Text="{Binding Name}"
+                     FontFamily="{Binding Font}"
+                     FontSize="{Binding TextScale}"
+                     Foreground="White"
+                     VerticalAlignment="Center" />
+          <Grid Width="{Binding SlotSize}" Height="{Binding SlotSize}">
+            <Image Source="{Binding SlotTexture}" Stretch="Fill" />
+            <Image Source="{Binding Icon}" Stretch="Fill" Margin="4" />
+          </Grid>
+        </StackPanel>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

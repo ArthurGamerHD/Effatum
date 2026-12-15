@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel"
+             x:Class="BuildersToolkit.Client.View.PickedToolNameView"
+             x:DataType="viewModel:ToolbarSlotViewModel"
+             Design.DataContext="{x:Static viewModel:ToolbarSlotViewModelPreview.Default}"
+             IsVisible="{Binding IsPickerOpen}">
+  <!-- While the picker is open, the slot's tool's name, left of the toolkit's slot, like the picker rows' names
+       (HudOverlay places it on the slot's row). -->
+  <Grid Height="{Binding PickedRowHeight}">
+    <TextBlock Text="{Binding PickedName}"
+               FontFamily="{Binding PickedFont}"
+               FontSize="{Binding PickedTextScale}"
+               Foreground="White"
+               HorizontalAlignment="Right"
+               VerticalAlignment="Center" />
+  </Grid>
+</UserControl>

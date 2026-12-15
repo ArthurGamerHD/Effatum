@@ -1,0 +1,61 @@
+using System;
+using System.IO;
+using Sandbox.ModAPI;
+using VRage.Utils;
+
+namespace BuildersToolkit.Client
+{
+    /// <summary>
+    /// Developer settings, with no in-game control: edit Settings.xml in the mod's local storage (written with the
+    /// defaults on the first load) and reload the world.
+    /// </summary>
+    public sealed class UserSettings
+    {
+        const string FILE = "Settings.xml";
+
+        static UserSettings s_current = new UserSettings();
+
+        public static UserSettings Current => s_current;
+
+        /// <summary>
+        /// The selected blocks' highlight cycles between the two corners' colours instead of staying purple. Off by
+        /// default: every colour change turns the highlight on again, which leaks a game event handler unless the
+        /// HighlightLeakFix plugin is loaded (see BlockHighlight.Recolor).
+        /// </summary>
+        public bool MultiColorHighlight { get; set; }
+
+        public static void Load()
+        {
+            s_current = new UserSettings();
+            try
+            {
+                if (!MyAPIGateway.Utilities.FileExistsInLocalStorage(FILE, typeof(UserSettings)))
+                {
+                    Save();
+                    return;
+                }
+                string xml;
+                using (TextReader reader = MyAPIGateway.Utilities.ReadFileInLocalStorage(FILE, typeof(UserSettings)))
+                    xml = reader.ReadToEnd();
+                s_current = MyAPIGateway.Utilities.SerializeFromXML<UserSettings>(xml) ?? new UserSettings();
+            }
+            catch (Exception e)
+            {
+                MyLog.Default.WriteLineAndConsole("BuildersToolkit: could not read " + FILE + ", using defaults: " + e.Message);
+            }
+        }
+
+        static void Save()
+        {
+            try
+            {
+                using (TextWriter writer = MyAPIGateway.Utilities.WriteFileInLocalStorage(FILE, typeof(UserSettings)))
+                    writer.Write(MyAPIGateway.Utilities.SerializeToXML(s_current));
+            }
+            catch (Exception e)
+            {
+                MyLog.Default.WriteLineAndConsole("BuildersToolkit: could not write " + FILE + ": " + e.Message);
+            }
+        }
+    }
+}

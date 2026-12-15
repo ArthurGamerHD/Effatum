@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The toolkit's tool and build mode icons, as LCD textures: screen-space sprites resolve LCD texture names (see Client/Tools).
+     Sources: Assets/Textures/Sprites/<Tools|Modes>, converted to BC7 DDS with premultiplied alpha by tools/sprites-to-dds.sh (mod LCD textures must be .dds). -->
+<Definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <LCDTextures>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Move"/>
+            <SpritePath>Textures/BuildersToolkit/Tools/Move.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Clone"/>
+            <SpritePath>Textures/BuildersToolkit/Tools/Clone.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Stack"/>
+            <SpritePath>Textures/BuildersToolkit/Tools/Stack.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Extrude"/>
+            <SpritePath>Textures/BuildersToolkit/Tools/Extrude.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Smear"/>
+            <SpritePath>Textures/BuildersToolkit/Tools/Smear.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Mode_FastPlace"/>
+            <SpritePath>Textures/BuildersToolkit/Modes/FastPlace.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Mode_Bulldoze"/>
+            <SpritePath>Textures/BuildersToolkit/Modes/Bulldoze.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Mode_NoUpdate"/>
+            <SpritePath>Textures/BuildersToolkit/Modes/NoUpdate.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Mode_Replace"/>
+            <SpritePath>Textures/BuildersToolkit/Modes/Replace.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Mode_Angel"/>
+            <SpritePath>Textures/BuildersToolkit/Modes/Angel.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Mode_Ghost"/>
+            <SpritePath>Textures/BuildersToolkit/Modes/Ghost.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Mode_Dampeners"/>
+            <SpritePath>Textures/BuildersToolkit/Modes/Dampeners.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Mode_Tinker"/>
+            <SpritePath>Textures/BuildersToolkit/Modes/Tinker.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+    </LCDTextures>
+</Definitions>

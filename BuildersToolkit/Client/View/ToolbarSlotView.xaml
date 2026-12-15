@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel"
+             x:Class="BuildersToolkit.Client.View.ToolbarSlotView"
+             x:DataType="viewModel:ToolbarSlotViewModel"
+             Design.DataContext="{x:Static viewModel:ToolbarSlotViewModelPreview.Default}"
+             Width="{Binding SlotWidth}" Height="{Binding SlotHeight}">
+  <!-- Size and position are set by HudOverlay from the vanilla toolbar's layout; 54x54 is slot "1" at 1080p. -->
+  <Grid>
+    <!-- The background alone blinks, as in vanilla: the key hint keeps full opacity. -->
+    <Border Opacity="{Binding SlotOpacity}">
+      <Image Source="{Binding SlotTexture}" Stretch="Fill" />
+    </Border>
+    <!-- The current tool, over the slot like a vanilla item icon. -->
+    <Image Source="{Binding ToolIcon}" Stretch="Fill" Margin="4" />
+    <!-- The key hint, where the vanilla slots draw their number: the item's top-left corner. -->
+    <TextBlock Text="{Binding KeyLabel}"
+               FontFamily="{Binding KeyFont}"
+               FontSize="{Binding KeyTextScale}"
+               Foreground="White"
+               HorizontalAlignment="Left"
+               VerticalAlignment="Top" />
+  </Grid>
+</UserControl>
