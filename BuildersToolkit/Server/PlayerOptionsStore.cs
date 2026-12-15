@@ -1,4 +1,5 @@
 using System;
+using Adk.Utils;
 using BuildersToolkit.Common.Networking;
 using Generated;
 using Sandbox.Game;
@@ -85,7 +86,7 @@ namespace BuildersToolkit.Server
             }
             catch (Exception e)
             {
-                MyLog.Default.WriteLineAndConsole("BuildersToolkit: saved options '" + key + "' unreadable: " + e.Message);
+                LogHelper.Log(MyLogSeverity.Error,"BuildersToolkit: saved options '" + key + "' unreadable: " + e.Message);
                 return null;
             }
         }

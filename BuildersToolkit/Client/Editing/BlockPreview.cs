@@ -2,6 +2,7 @@ using BuildersToolkit.Common.Grids;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Adk.Utils;
 using Sandbox.Definitions;
 using Sandbox.Game.Entities;
 using Sandbox.ModAPI;
@@ -323,7 +324,7 @@ namespace BuildersToolkit.Client.Editing
             }
             catch (Exception e)
             {
-                MyLog.Default.WriteLineAndConsole("BuildersToolkit: could not create block impostors: " + e);
+                LogHelper.Log(MyLogSeverity.Warning,"BuildersToolkit: could not create block impostors: " + e);
                 return null;
             }
         }

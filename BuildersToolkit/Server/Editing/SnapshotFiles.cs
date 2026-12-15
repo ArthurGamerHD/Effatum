@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using Adk.Utils;
 using Sandbox.ModAPI;
 using VRage.Utils;
 
@@ -17,7 +18,7 @@ namespace BuildersToolkit.Server.Editing
 
         static readonly HashSet<string> Live = new HashSet<string>();
         static readonly string SessionTag = Guid.NewGuid().ToString("N").Substring(0, 8);
-        static int s_next;
+        static int _next;
 
         public static void Load()
         {
@@ -46,7 +47,7 @@ namespace BuildersToolkit.Server.Editing
 
         public static string Write(ulong owner, byte[] data)
         {
-            string name = "undo-" + owner + "-" + SessionTag + "-" + ++s_next + ".bin";
+            string name = "undo-" + owner + "-" + SessionTag + "-" + ++_next + ".bin";
             using (BinaryWriter writer = MyAPIGateway.Utilities.WriteBinaryFileInLocalStorage(name, typeof(SnapshotFiles)))
             {
                 writer.Write(data.Length);
@@ -71,7 +72,7 @@ namespace BuildersToolkit.Server.Editing
             }
             catch (Exception e)
             {
-                MyLog.Default.WriteLineAndConsole("BuildersToolkit: undo snapshot '" + name + "' unreadable: " + e.Message);
+                LogHelper.Log(MyLogSeverity.Error,"BuildersToolkit: undo snapshot '" + name + "' unreadable: " + e.Message);
             }
 
             Delete(name);

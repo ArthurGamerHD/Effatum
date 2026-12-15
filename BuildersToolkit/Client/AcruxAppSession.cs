@@ -3,6 +3,7 @@ using BuildersToolkit.Client.Building;
 using System;
 using System.IO;
 using Acrux.Styling;
+using Adk.Utils;
 using Acrux.Toolkit;
 using BuildersToolkit.Client.Hud;
 using BuildersToolkit.Client.Networking;
@@ -45,6 +46,8 @@ namespace BuildersToolkit
 
         public override void LoadData()
         {
+            LogHelper.LogInfo("Init - Version " + Constants.VersionName);
+            
             Instance = this;
             Mod = ModContext.ModItem;
             _network = new NetworkManager(new NetworkParameters(NETWORK_CHANNEL, 48 * 1024, 4 * 1024 * 1024, 128));
@@ -64,7 +67,7 @@ namespace BuildersToolkit
             // Style sources are read from this mod first, then from the toolkit (its Fluent theme lives there).
             StyleSheet.SourceLoader = LoadModFile;
             StyleSheet.SourceLoadFailed = (source, error) =>
-                MyLog.Default.WriteLineAndConsole("BuildersToolkit: skipped style '" + source + "': " + error.Message);
+                LogHelper.Log(MyLogSeverity.Warning,"BuildersToolkit: skipped style '" + source + "': " + error.Message);
 
             IsUiReady = true;
             Tools = CreateTools();

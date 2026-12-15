@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Adk.Utils;
 using Sandbox.Game.Entities;
 using VRage;
 using VRage.Utils;
@@ -227,9 +228,9 @@ namespace BuildersToolkit.Server.Editing
             Blocked.Clear();
             groupsLost = grouped > 0;
             if (groupsLost)
-                MyLog.Default.WriteLineAndConsole("BuildersToolkit: " + grouped + " block(s) added to grid " +
-                                                  grid.EntityId + " ('" + grid.DisplayName +
-                                                  "') without their terminal groups: " + reason);
+                LogHelper.Log(MyLogSeverity.Warning,"BuildersToolkit: " + grouped + " block(s) added to grid " +
+                                                    grid.EntityId + " ('" + grid.DisplayName +
+                                                    "') without their terminal groups: " + reason);
             return count;
         }
     }

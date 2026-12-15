@@ -18,20 +18,20 @@ namespace BuildersToolkit.Client.Networking
         // Clicking through the buttons sends one update, not one per click.
         static readonly TimeSpan SendDelay = TimeSpan.FromSeconds(1);
 
-        static ToolRegistry s_tools;
-        static bool s_loaded;
-        static bool s_requested;
-        static PlayerOptions s_sent;
-        static PlayerOptions s_pending;
-        static DateTime s_changedAt;
+        static ToolRegistry _tools;
+        static bool _loaded;
+        static bool _requested;
+        static PlayerOptions _sent;
+        static PlayerOptions _pending;
+        static DateTime _changedAt;
 
         public static void Start(ToolRegistry tools)
         {
-            s_tools = tools;
-            s_loaded = false;
-            s_sent = null;
-            s_pending = null;
-            s_requested = false;
+            _tools = tools;
+            _loaded = false;
+            _sent = null;
+            _pending = null;
+            _requested = false;
         }
 
         /// <summary>Each frame: sends the options a moment after they last changed.</summary>
@@ -39,47 +39,47 @@ namespace BuildersToolkit.Client.Networking
         {
             // Start can run inside LoadData (Acrux calls back at once when it is already loaded), where a message to
             // the server is handled locally before the mods' handlers exist, and the game's loading fails.
-            if (!s_requested && s_tools != null)
+            if (!_requested && _tools != null)
             {
-                s_requested = true;
+                _requested = true;
                 JobClient.Notify(new PlayerOptionsRequestPacket());
             }
-            if (!s_loaded)
+            if (!_loaded)
                 return;
             PlayerOptions current = Capture();
             DateTime now = MyAPIGateway.Session.GameDateTime;
-            if (s_pending == null || !current.SameAs(s_pending))
+            if (_pending == null || !current.SameAs(_pending))
             {
-                s_pending = current;
-                s_changedAt = now;
+                _pending = current;
+                _changedAt = now;
             }
 
-            if (s_pending.SameAs(s_sent) || now - s_changedAt < SendDelay)
+            if (_pending.SameAs(_sent) || now - _changedAt < SendDelay)
                 return;
-            s_sent = s_pending;
-            JobClient.Notify(new PlayerOptionsPacket { Options = s_sent });
+            _sent = _pending;
+            JobClient.Notify(new PlayerOptionsPacket { Options = _sent });
         }
 
         public static void Unload()
         {
-            s_tools = null;
-            s_loaded = false;
-            s_requested = false;
-            s_sent = null;
-            s_pending = null;
+            _tools = null;
+            _loaded = false;
+            _requested = false;
+            _sent = null;
+            _pending = null;
         }
 
         [NetworkCallback(typeof(PlayerOptionsPacket), NetworkCallbackFilter.FromServer | NetworkCallbackFilter.IsClient)]
         internal static void OnLoaded(ReceivedPacketEventArgs args)
         {
             var packet = args.UnWrap<PlayerOptionsPacket>();
-            if (packet == null || s_tools == null || s_loaded)
+            if (packet == null || _tools == null || _loaded)
                 return;
             if (packet.Options != null)
                 Apply(packet.Options);
-            s_loaded = true;
-            s_sent = Capture();
-            s_pending = s_sent;
+            _loaded = true;
+            _sent = Capture();
+            _pending = _sent;
         }
 
         static void Apply(PlayerOptions options)
@@ -96,14 +96,14 @@ namespace BuildersToolkit.Client.Networking
             BuildModes.NoClip = options.NoClip;
             BuildModes.CancelInertia = options.CancelInertia;
             BuildModes.Tinker = options.Tinker;
-            for (int i = 0; i < s_tools.Tools.Count; i++)
-                if (s_tools.Tools[i].Name == options.Tool)
-                    s_tools.Select(i);
+            for (int i = 0; i < _tools.Tools.Count; i++)
+                if (_tools.Tools[i].Name == options.Tool)
+                    _tools.Select(i);
         }
 
         static PlayerOptions Capture()
         {
-            var current = s_tools.Current;
+            var current = _tools.Current;
             return new PlayerOptions
             {
                 KeepExisting = PlacementOptions.KeepExisting,

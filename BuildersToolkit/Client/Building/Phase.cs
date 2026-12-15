@@ -52,13 +52,13 @@ namespace BuildersToolkit.Client.Building
         const float DEFAULT_HEIGHT = 1.8f;
         const int SLIDES = 2;
 
-        static IMyCharacter s_character;
-        static Vector3D s_position;
-        static Vector3D s_velocity;
-        static float s_maxSpeed;
-        static int s_syncTicks;
-        static Vector3D s_halfExtents;
-        static bool s_teleportRequested;
+        static IMyCharacter _character;
+        static Vector3D _position;
+        static Vector3D _velocity;
+        static float _maxSpeed;
+        static int _syncTicks;
+        static Vector3D _halfExtents;
+        static bool _teleportRequested;
 
         /// <summary>After each simulation frame.</summary>
         public static void UpdateAfterSimulation()
@@ -71,32 +71,32 @@ namespace BuildersToolkit.Client.Building
                           character.Physics != null;
             if (!active)
             {
-                if (s_character != null)
+                if (_character != null)
                     Stop();
                 return;
             }
-            if (character != s_character)
+            if (character != _character)
             {
-                s_character = character;
-                s_position = character.GetPosition();
-                s_velocity = character.Physics.LinearVelocity;
-                s_maxSpeed = FlyingMaxSpeed(character);
-                s_halfExtents = HalfExtents(character);
-                s_syncTicks = 0;
+                _character = character;
+                _position = character.GetPosition();
+                _velocity = character.Physics.LinearVelocity;
+                _maxSpeed = FlyingMaxSpeed(character);
+                _halfExtents = HalfExtents(character);
+                _syncTicks = 0;
             }
 
-            if (s_teleportRequested)
+            if (_teleportRequested)
             {
                 // Vanilla's Ctrl+Space moves the character on the server, which this would undo every frame.
-                s_teleportRequested = false;
-                s_position = MySpectator.Static.Position;
-                s_velocity = Vector3D.Zero;
-                s_syncTicks = SYNC_TICKS;
+                _teleportRequested = false;
+                _position = MySpectator.Static.Position;
+                _velocity = Vector3D.Zero;
+                _syncTicks = SYNC_TICKS;
             }
             else if (session.IsCameraUserControlledSpectator)
             {
                 // The keys and the wheel fly the spectator camera; the character waits.
-                s_velocity = Vector3D.Zero;
+                _velocity = Vector3D.Zero;
             }
             else
             {
@@ -104,28 +104,28 @@ namespace BuildersToolkit.Client.Building
                 float factor;
                 ReadKeys(character, out direction, out factor);
                 if (BuildModes.CancelInertia)
-                    s_velocity = direction * SpectatorSpeed();
+                    _velocity = direction * SpectatorSpeed();
                 else
                     Accelerate(character, direction, factor);
                 if (BuildModes.NoClip)
-                    s_position += s_velocity * TICK_SECONDS;
+                    _position += _velocity * TICK_SECONDS;
                 else
-                    s_position = Sweep(character.WorldMatrix, s_position, s_velocity * TICK_SECONDS);
+                    _position = Sweep(character.WorldMatrix, _position, _velocity * TICK_SECONDS);
             }
             MatrixD world = character.WorldMatrix;
-            Vector3D shift = s_position - world.Translation;
-            world.Translation = s_position;
+            Vector3D shift = _position - world.Translation;
+            world.Translation = _position;
             character.Teleport(world);
             MoveTool(character, shift);
             // Between frames the velocity is NoClip's, so the HUD's speed (MyStatControlledEntitySpeed reads the
             // controlled entity's velocity) shows it; UpdateBeforeSimulation clears it before anything simulates.
-            character.Physics.LinearVelocity = s_velocity;
+            character.Physics.LinearVelocity = _velocity;
             character.Physics.AngularVelocity = Vector3.Zero;
 
-            if (++s_syncTicks >= SYNC_TICKS)
+            if (++_syncTicks >= SYNC_TICKS)
             {
-                s_syncTicks = 0;
-                JobClient.Notify(new PhasePacket { Position = s_position });
+                _syncTicks = 0;
+                JobClient.Notify(new PhasePacket { Position = _position });
             }
         }
 
@@ -156,13 +156,13 @@ namespace BuildersToolkit.Client.Building
         {
             normal = Vector3D.Zero;
             double free = length;
-            Vector3D center = position + orientation.Up * s_halfExtents.Y;
+            Vector3D center = position + orientation.Up * _halfExtents.Y;
             Vector3D local = Vector3D.TransformNormal(direction, MatrixD.Transpose(orientation));
             for (int x = -1; x <= 1; x++)
             for (int y = -1; y <= 1; y++)
             for (int z = -1; z <= 1; z++)
             {
-                var offset = new Vector3D(x * s_halfExtents.X, y * s_halfExtents.Y, z * s_halfExtents.Z);
+                var offset = new Vector3D(x * _halfExtents.X, y * _halfExtents.Y, z * _halfExtents.Z);
                 if (Vector3D.Dot(offset, local) <= 0.0)
                     continue;
                 Vector3D from = center + Vector3D.TransformNormal(offset, orientation) - direction * BACK;
@@ -210,8 +210,8 @@ namespace BuildersToolkit.Client.Building
         /// </summary>
         public static void UpdateBeforeSimulation()
         {
-            if (s_character != null && !s_character.MarkedForClose && s_character.Physics != null)
-                s_character.Physics.LinearVelocity = Vector3.Zero;
+            if (_character != null && !_character.MarkedForClose && _character.Physics != null)
+                _character.Physics.LinearVelocity = Vector3.Zero;
         }
 
         /// <summary>
@@ -222,30 +222,30 @@ namespace BuildersToolkit.Client.Building
         {
             var session = MyAPIGateway.Session;
             var input = MyAPIGateway.Input;
-            if (s_character == null || session == null || input == null || MySpectator.Static == null)
+            if (_character == null || session == null || input == null || MySpectator.Static == null)
                 return;
             if (input.IsNewKeyPressed(VRage.Input.MyKeys.Space) && input.IsAnyCtrlKeyPressed() &&
                 session.IsCameraUserControlledSpectator && session.PromoteLevel >= MyPromoteLevel.SpaceMaster)
-                s_teleportRequested = true;
+                _teleportRequested = true;
         }
 
         public static void Unload()
         {
-            s_character = null;
-            s_teleportRequested = false;
+            _character = null;
+            _teleportRequested = false;
         }
 
         // The last position goes to the server; physics takes the character back from here, with its momentum (none
         // with Cancel Inertia, which only moves while a key is held).
         static void Stop()
         {
-            if (!s_character.MarkedForClose)
+            if (!_character.MarkedForClose)
             {
-                JobClient.Notify(new PhasePacket { Position = s_position });
-                if (s_character.Physics != null)
-                    s_character.Physics.LinearVelocity = BuildModes.CancelInertia ? Vector3D.Zero : s_velocity;
+                JobClient.Notify(new PhasePacket { Position = _position });
+                if (_character.Physics != null)
+                    _character.Physics.LinearVelocity = BuildModes.CancelInertia ? Vector3D.Zero : _velocity;
             }
-            s_character = null;
+            _character = null;
         }
 
         // The keys push along their direction; the dampeners, as the jetpack's, slow every motion the keys do not
@@ -256,16 +256,16 @@ namespace BuildersToolkit.Client.Building
             bool dampers = controllable != null && controllable.EnabledDamping;
             if (dampers)
             {
-                Vector3D along = direction * Vector3D.Dot(s_velocity, direction);
-                Vector3D drift = s_velocity - along;
+                Vector3D along = direction * Vector3D.Dot(_velocity, direction);
+                Vector3D drift = _velocity - along;
                 double length = drift.Length();
                 double slowed = System.Math.Max(0.0, length - DAMPING * factor * TICK_SECONDS);
-                s_velocity = along + (length > 0.0 ? drift * (slowed / length) : Vector3D.Zero);
+                _velocity = along + (length > 0.0 ? drift * (slowed / length) : Vector3D.Zero);
             }
-            s_velocity += direction * (ACCELERATION * factor * TICK_SECONDS);
-            double speed = s_velocity.Length();
-            if (speed > s_maxSpeed)
-                s_velocity *= s_maxSpeed / speed;
+            _velocity += direction * (ACCELERATION * factor * TICK_SECONDS);
+            double speed = _velocity.Length();
+            if (speed > _maxSpeed)
+                _velocity *= _maxSpeed / speed;
         }
 
         // The game's own limit for a flying character (MyCharacterProxy.CharacterFlyingMaxLinearVelocity): the

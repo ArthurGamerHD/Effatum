@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Adk.Utils;
 using BuildersToolkit.Common.Grids;
 using BuildersToolkit.Common.Networking;
 using Generated;
@@ -100,8 +101,8 @@ namespace BuildersToolkit.Client.Networking
                 else if (--waiting.Ticks <= 0)
                 {
                     // Usually already there: the grid reached this client whole, after the block was added.
-                    MyLog.Default.WriteLineAndConsole("BuildersToolkit: the server's " + waiting.Builder.SubtypeName +
-                                                      " at " + (Vector3I)waiting.Builder.Min + " did not fit");
+                    LogHelper.Log(MyLogSeverity.Warning,"BuildersToolkit: the server's " + waiting.Builder.SubtypeName +
+                                                         " at " + (Vector3I)waiting.Builder.Min + " did not fit");
                     Pending.RemoveAt(i);
                 }
             }

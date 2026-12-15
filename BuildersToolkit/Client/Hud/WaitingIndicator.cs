@@ -21,13 +21,13 @@ namespace BuildersToolkit.Client.Hud
         const float SCALE = 0.36f;
         const float RADIANS_PER_SECOND = 1.5f;
 
-        static Vector2 s_textureSize;
+        static Vector2 _textureSize;
 
         public static void Draw()
         {
-            if (s_textureSize == Vector2.Zero)
-                s_textureSize = MyScreenSpaceSprite.GetTextureSize(Wheel);
-            if (s_textureSize == Vector2.Zero)
+            if (_textureSize == Vector2.Zero)
+                _textureSize = MyScreenSpaceSprite.GetTextureSize(Wheel);
+            if (_textureSize == Vector2.Zero)
                 return;
 
             // MyGuiManager.GetNormalizedSize keeps texture pixels at any resolution: the wheel is texture size * scale.
@@ -45,7 +45,7 @@ namespace BuildersToolkit.Client.Hud
 
         static void DrawWheel(Vector2 center, float scale, float angle)
         {
-            Vector2 size = s_textureSize * scale;
+            Vector2 size = _textureSize * scale;
             var destination = new Rectangle((int)Math.Round(center.X - size.X / 2f), (int)Math.Round(center.Y - size.Y / 2f),
                 (int)Math.Round(size.X), (int)Math.Round(size.Y));
             MyScreenSpaceSprite.DrawPixels(Wheel, destination, null, Color.White, angle);

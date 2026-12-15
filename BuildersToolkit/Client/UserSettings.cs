@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Adk.Utils;
 using Sandbox.ModAPI;
 using VRage.Utils;
 
@@ -13,9 +14,9 @@ namespace BuildersToolkit.Client
     {
         const string FILE = "Settings.xml";
 
-        static UserSettings s_current = new UserSettings();
+        static UserSettings _current = new UserSettings();
 
-        public static UserSettings Current => s_current;
+        public static UserSettings Current => _current;
 
         /// <summary>
         /// The selected blocks' highlight cycles between the two corners' colours instead of staying purple. Off by
@@ -26,7 +27,7 @@ namespace BuildersToolkit.Client
 
         public static void Load()
         {
-            s_current = new UserSettings();
+            _current = new UserSettings();
             try
             {
                 if (!MyAPIGateway.Utilities.FileExistsInLocalStorage(FILE, typeof(UserSettings)))
@@ -37,11 +38,11 @@ namespace BuildersToolkit.Client
                 string xml;
                 using (TextReader reader = MyAPIGateway.Utilities.ReadFileInLocalStorage(FILE, typeof(UserSettings)))
                     xml = reader.ReadToEnd();
-                s_current = MyAPIGateway.Utilities.SerializeFromXML<UserSettings>(xml) ?? new UserSettings();
+                _current = MyAPIGateway.Utilities.SerializeFromXML<UserSettings>(xml) ?? new UserSettings();
             }
             catch (Exception e)
             {
-                MyLog.Default.WriteLineAndConsole("BuildersToolkit: could not read " + FILE + ", using defaults: " + e.Message);
+                LogHelper.Log(MyLogSeverity.Error,"BuildersToolkit: could not read " + FILE + ", using defaults: " + e.Message);
             }
         }
 
@@ -50,11 +51,11 @@ namespace BuildersToolkit.Client
             try
             {
                 using (TextWriter writer = MyAPIGateway.Utilities.WriteFileInLocalStorage(FILE, typeof(UserSettings)))
-                    writer.Write(MyAPIGateway.Utilities.SerializeToXML(s_current));
+                    writer.Write(MyAPIGateway.Utilities.SerializeToXML(_current));
             }
             catch (Exception e)
             {
-                MyLog.Default.WriteLineAndConsole("BuildersToolkit: could not write " + FILE + ": " + e.Message);
+                LogHelper.Log(MyLogSeverity.Error,"BuildersToolkit: could not write " + FILE + ": " + e.Message);
             }
         }
     }

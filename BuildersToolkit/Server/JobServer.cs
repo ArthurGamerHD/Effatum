@@ -33,7 +33,7 @@ namespace BuildersToolkit.Server
         const string BUSY = "Too many edits are waiting: try again in a moment";
 
         static readonly Dictionary<ulong, UndoHistory> Histories = new Dictionary<ulong, UndoHistory>();
-        static int s_tick;
+        static int _tick;
 
         public static void Load()
         {
@@ -64,9 +64,9 @@ namespace BuildersToolkit.Server
             GridSync.Flush();
             StaticRestore.Update();
             // A running job may have a history's files open on a worker thread.
-            if (Histories.Count == 0 || ++s_tick < MAINTENANCE_TICKS || JobRunner.IsBusy)
+            if (Histories.Count == 0 || ++_tick < MAINTENANCE_TICKS || JobRunner.IsBusy)
                 return;
-            s_tick = 0;
+            _tick = 0;
 
             var online = new HashSet<ulong>();
             var players = new List<IMyPlayer>();

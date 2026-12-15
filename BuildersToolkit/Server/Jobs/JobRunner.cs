@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using Adk.Utils;
 using BuildersToolkit.Server.Editing;
 using ParallelTasks;
 using Sandbox.ModAPI;
@@ -34,8 +35,8 @@ namespace BuildersToolkit.Server.Jobs
 
         static readonly Queue<QueuedJob> Queue = new Queue<QueuedJob>();
         static readonly Stopwatch Clock = new Stopwatch();
-        static QueuedJob s_current;
-        static DateTime s_lastStillWorking;
+        static QueuedJob _current;
+        static DateTime _lastStillWorking;
 
         /// <summary>A job ended: answer its sender.</summary>
         public static event Action<ulong, string, bool, JobOutcome> Finished;
@@ -43,13 +44,13 @@ namespace BuildersToolkit.Server.Jobs
         /// <summary>Every few seconds, for each job running or waiting: tell its sender it is not lost.</summary>
         public static event Action<ulong, string> StillWorking;
 
-        public static bool IsBusy => s_current != null || Queue.Count > 0;
+        public static bool IsBusy => _current != null || Queue.Count > 0;
 
         /// <returns>False when the player already has too many jobs waiting.</returns>
         public static bool Enqueue(ulong sender, string requestId, bool isUndo, UndoHistory history,
             Func<JobContext, IEnumerable<JobStep>> job)
         {
-            int queued = s_current != null && s_current.Sender == sender ? 1 : 0;
+            int queued = _current != null && _current.Sender == sender ? 1 : 0;
             foreach (var waiting in Queue)
                 if (waiting.Sender == sender)
                     queued++;
@@ -67,7 +68,7 @@ namespace BuildersToolkit.Server.Jobs
         public static void Clear()
         {
             Queue.Clear();
-            s_current = null;
+            _current = null;
             Finished = null;
             StillWorking = null;
         }
@@ -78,14 +79,14 @@ namespace BuildersToolkit.Server.Jobs
             Clock.Restart();
             while (Clock.Elapsed.TotalMilliseconds < BUDGET_MS)
             {
-                if (s_current == null)
+                if (_current == null)
                 {
                     if (Queue.Count == 0)
                         return;
-                    s_current = Queue.Dequeue();
+                    _current = Queue.Dequeue();
                 }
 
-                if (!Step(s_current))
+                if (!Step(_current))
                     return;
             }
         }
@@ -95,17 +96,17 @@ namespace BuildersToolkit.Server.Jobs
             DateTime now = MyAPIGateway.Session.GameDateTime;
             if (!IsBusy)
             {
-                s_lastStillWorking = now;
+                _lastStillWorking = now;
                 return;
             }
-            if (now - s_lastStillWorking < StillWorkingEvery)
+            if (now - _lastStillWorking < StillWorkingEvery)
                 return;
-            s_lastStillWorking = now;
+            _lastStillWorking = now;
             var stillWorking = StillWorking;
             if (stillWorking == null)
                 return;
-            if (s_current != null)
-                stillWorking(s_current.Sender, s_current.RequestId);
+            if (_current != null)
+                stillWorking(_current.Sender, _current.RequestId);
             foreach (var waiting in Queue)
                 stillWorking(waiting.Sender, waiting.RequestId);
         }
@@ -141,7 +142,7 @@ namespace BuildersToolkit.Server.Jobs
             }
             catch (Exception e)
             {
-                MyLog.Default.WriteLineAndConsole("BuildersToolkit: job from " + job.Sender + " failed: " + e);
+                LogHelper.Log(MyLogSeverity.Warning,"BuildersToolkit: job from " + job.Sender + " failed: " + e);
                 job.Context.Outcome = JobOutcome.Failed("The edit failed on the server");
             }
 
@@ -153,7 +154,7 @@ namespace BuildersToolkit.Server.Jobs
         {
             if (job.Steps != null)
                 job.Steps.Dispose();
-            s_current = null;
+            _current = null;
             var finished = Finished;
             if (finished != null)
                 finished(job.Sender, job.RequestId, job.IsUndo, job.Context.Outcome);

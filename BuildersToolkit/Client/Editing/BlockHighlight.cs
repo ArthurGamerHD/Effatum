@@ -28,8 +28,8 @@ namespace BuildersToolkit.Client.Editing
         // Frames between creating the impostor and highlighting it, so its render object exists by then.
         const int APPLY_DELAY_FRAMES = 2;
 
-        static int s_next;
-        static readonly List<BlockHighlight> s_on = new List<BlockHighlight>();
+        static int _next;
+        static readonly List<BlockHighlight> _on = new List<BlockHighlight>();
 
         // The highlighted grid's name; each grid gets its own, as closing a grid unregisters its name whichever grid
         // holds it now (MyEntities.RemoveName), so a reused name would be lost when the previous grid closes.
@@ -151,7 +151,7 @@ namespace BuildersToolkit.Client.Editing
 
         void Name(IMyCubeGrid grid)
         {
-            string name = "BuildersToolkit_Highlight_" + s_next++;
+            string name = "BuildersToolkit_Highlight_" + _next++;
             _names.Add(name);
             grid.Name = name;
             MyAPIGateway.Entities.SetEntityName(grid, true);
@@ -164,13 +164,13 @@ namespace BuildersToolkit.Client.Editing
         /// </summary>
         public static void SuspendAll()
         {
-            foreach (var highlight in s_on)
+            foreach (var highlight in _on)
                 highlight.TurnOff();
         }
 
         public static void ResumeAll()
         {
-            foreach (var highlight in s_on)
+            foreach (var highlight in _on)
                 highlight.Apply();
         }
 
@@ -183,7 +183,7 @@ namespace BuildersToolkit.Client.Editing
         public void Clear()
         {
             TurnOff();
-            s_on.Remove(this);
+            _on.Remove(this);
             if (!_attached)
                 foreach (var impostor in _impostors)
                     impostor.Close();
@@ -217,7 +217,7 @@ namespace BuildersToolkit.Client.Editing
                     Apply();
             }
             else if (_selected && UserSettings.Current.MultiColorHighlight && ++_frames % CYCLE_FRAMES == 0
-                     && s_on.Contains(this))
+                     && _on.Contains(this))
                 Recolor(SelectionColors.Cycle());
         }
 
@@ -241,8 +241,8 @@ namespace BuildersToolkit.Client.Editing
             Color color = CurrentColor();
             foreach (string name in _names)
                 SetOn(name, color, NO_PULSE);
-            if (!s_on.Contains(this))
-                s_on.Add(this);
+            if (!_on.Contains(this))
+                _on.Add(this);
         }
 
         Color CurrentColor()

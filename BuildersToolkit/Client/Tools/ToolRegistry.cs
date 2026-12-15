@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Adk.Utils;
 using BuildersToolkit.Client.Networking;
+using Sandbox.Game.SessionComponents;
 using Sandbox.ModAPI;
 using VRage.Input;
 using VRage.Utils;
@@ -135,7 +137,7 @@ namespace BuildersToolkit.Client.Tools
             }
             catch (Exception e)
             {
-                MyLog.Default.WriteLineAndConsole("BuildersToolkit: tool '" + tool.Name + "' failed in " + what + ": " + e);
+                LogHelper.Log(MyLogSeverity.Warning,"BuildersToolkit: tool '" + tool.Name + "' failed in " + what + ": " + e);
             }
         }
     }

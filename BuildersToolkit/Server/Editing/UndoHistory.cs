@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Adk.Utils;
 using BuildersToolkit.Common.Grids;
 using BuildersToolkit.Server.Jobs;
 using Sandbox.ModAPI;
@@ -384,8 +385,8 @@ namespace BuildersToolkit.Server.Editing
         static void Add(IMyCubeGrid grid, Saved saved)
         {
             if (GridSync.AddBlock(grid, saved.Builder) == null)
-                MyLog.Default.WriteLineAndConsole("BuildersToolkit: undo could not restore a " +
-                                                  saved.Builder.SubtypeName + " at " + saved.Min);
+                LogHelper.Log(MyLogSeverity.Warning,"BuildersToolkit: undo could not restore a " +
+                                                    saved.Builder.SubtypeName + " at " + saved.Min);
         }
     }
 }
