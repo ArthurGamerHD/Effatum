@@ -1,3 +1,4 @@
+using Sandbox.Game;
 using BuildersToolkit.Client.Keybinding;
 using BuildersToolkit.Client.Building;
 using System;
@@ -141,6 +142,7 @@ namespace BuildersToolkit.Client.Hud
             if (CreativeState.IsCreative && IsToolbarVisible() && !MyAPIGateway.Gui.ChatEntryVisible &&
                 MyAPIGateway.Gui.ActiveGamePlayScreen == null && !MyAPIGateway.Gui.IsCursorVisible)
                 KeybindActions.HandleInput();
+            HandleSymmetrySwitch();
             if (HandleUndo())
                 return;
             if (IsToolbarVisible() && !MyAPIGateway.Gui.ChatEntryVisible && !MyAPIGateway.Gui.IsCursorVisible &&
@@ -163,6 +165,24 @@ namespace BuildersToolkit.Client.Hud
                         _tools.SetSlotSelected(true);
                     });
             }
+        }
+
+        // The game's USE_SYMMETRY control (N), which MyCubeBuilder.HandleCurrentGridInput only reads with the block
+        // placer out over a grid: with our slot selected it toggles the same setting (IMyCubeBuilder.UseSymmetry, saved
+        // to the game's config), which the tools mirror their edits by. Not from a seat, as in the game.
+        void HandleSymmetrySwitch()
+        {
+            var input = MyAPIGateway.Input;
+            if (input == null || !_selection.IsSelected || MyAPIGateway.CubeBuilder == null ||
+                MyAPIGateway.CubeBuilder.IsActivated || !CreativeState.IsCreative || MyAPIGateway.Gui.ChatEntryVisible ||
+                MyAPIGateway.Gui.ActiveGamePlayScreen != null || MyAPIGateway.Gui.IsCursorVisible)
+                return;
+            if (!input.IsNewGameControlPressed(MyControlsSpace.USE_SYMMETRY) ||
+                input.IsGameControlPressed(MyControlsSpace.SYMMETRY_SWITCH_MODE) ||
+                MyAPIGateway.Session?.ControlledObject is Sandbox.ModAPI.Ingame.IMyShipController)
+                return;
+            HudSounds.Click();
+            MyAPIGateway.CubeBuilder.UseSymmetry = !MyAPIGateway.CubeBuilder.UseSymmetry;
         }
 
         // Undo takes back this player's last edit, whatever made it: the slot's tools, the drag replace or the build

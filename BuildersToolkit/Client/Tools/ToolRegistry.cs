@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Editing;
 using BuildersToolkit.Client.Keybinding;
 using System;
 using System.Collections.Generic;
@@ -79,6 +80,7 @@ namespace BuildersToolkit.Client.Tools
             if (_active == null)
                 return;
             Run(_active, "selection draw", _selection.Draw);
+            Run(_active, "symmetry planes", () => SymmetryPlanes.Draw(_selection.Grid ?? _selection.AimGrid));
             Run(_active, "Draw", _active.Handler.Draw);
             Run(_active, "clipboard draw", _clipboard.Draw);
         }
