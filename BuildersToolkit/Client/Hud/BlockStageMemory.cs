@@ -61,6 +61,16 @@ namespace BuildersToolkit.Client.Hud
                     stages.Add(other);
         }
 
+        /// <summary>
+        /// The block a toolbar slot should hold to give <paramref name="block"/>: its group's main block of its size,
+        /// whose slot cycles through the group (see <see cref="GetStages"/>), or the block itself.
+        /// </summary>
+        public static MyCubeBlockDefinition SlotBlock(MyCubeBlockDefinition block)
+        {
+            MyBlockVariantGroup group = block.BlockVariantsGroup;
+            return group != null && group.Blocks != null ? FirstPublic(group, block.CubeSize) ?? block : block;
+        }
+
         static MyCubeBlockDefinition FirstPublic(MyBlockVariantGroup group, MyCubeSize size)
         {
             foreach (MyCubeBlockDefinition block in group.Blocks)

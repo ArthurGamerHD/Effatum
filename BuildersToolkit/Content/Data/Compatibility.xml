@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Compatibility>
+  <!-- Workshop ids of mods with their own block picker: ours turns off when the session loads any of them. -->
+  <KnownBlockPickerMods>
+    <unsignedLong>2965172919</unsignedLong>
+    <unsignedLong>3835308489</unsignedLong>
+  </KnownBlockPickerMods>
+</Compatibility>

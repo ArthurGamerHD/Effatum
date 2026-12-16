@@ -97,8 +97,9 @@
         <AcruxPreviewDesignResources>BuildersToolkit.Client.Resources.DesignTheme</AcruxPreviewDesignResources>
     </PropertyGroup>
 
-    <!-- From the Adk submodule: only LogHelper, not the whole Adk.Utils shared project. -->
+    <!-- From the Adk submodule: only these helpers, not the whole Adk.Utils shared project. -->
     <ItemGroup>
         <Compile Include="..\Adk\Adk.Utils\LogHelper.cs" Link="Adk\LogHelper.cs" />
+        <Compile Include="..\Adk\Adk.Utils\SessionHelper.cs" Link="Adk\SessionHelper.cs" />
     </ItemGroup>
 </Project>

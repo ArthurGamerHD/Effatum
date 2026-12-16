@@ -4,3 +4,4 @@ obj/
 .idea/
 acrux-ui.local
 *.local.ini
+/.claude

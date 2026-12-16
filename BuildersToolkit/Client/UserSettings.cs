@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Adk.Utils;
 using Sandbox.ModAPI;
+using VRage.Input;
 using VRage.Utils;
 
 namespace BuildersToolkit.Client
@@ -24,6 +25,9 @@ namespace BuildersToolkit.Client
         /// HighlightLeakFix plugin is loaded (see BlockHighlight.Recolor).
         /// </summary>
         public bool MultiColorHighlight { get; set; }
+
+        /// <summary>With Ctrl, takes the block under the crosshair into the cube builder (BlockPicker).</summary>
+        public MyKeys BlockPickerKey { get; set; } = MyKeys.G;
 
         public static void Load()
         {

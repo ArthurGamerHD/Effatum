@@ -122,7 +122,10 @@ namespace BuildersToolkit.Client.Hud
 
             _tools.SetSlotSelected(_selection.IsSelected);
             if (MyAPIGateway.Gui.ActiveGamePlayScreen == null && !MyAPIGateway.Gui.ChatEntryVisible)
+            {
                 ToolbarPages.HandleInput();
+                BlockPicker.HandleInput();
+            }
             UpdateCursor();
             _replaceDrag.HandleInput(_cursorHeld, _cursorHeld && _view.IsPointerOver);
             _paintDrag.HandleInput(CreativeState.IsCreative && !MyAPIGateway.Gui.ChatEntryVisible);

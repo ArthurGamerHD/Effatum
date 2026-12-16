@@ -60,6 +60,8 @@ namespace BuildersToolkit
             AcruxUiToolkitClient.Connect(TOOLKIT_REPLY_CHANNEL, OnUiReady);
 
             UserSettings.Load();
+            Compatibility.Load(Mod);
+            BlockPicker.Load();
         }
 
         void OnUiReady()
@@ -152,6 +154,7 @@ namespace BuildersToolkit
             HudSounds.Unload();
             ToolbarPages.Unload();
             BlockStageMemory.Unload();
+            BlockPicker.Unload();
             BuildModes.Unload();
 
             IsUiReady = false;
