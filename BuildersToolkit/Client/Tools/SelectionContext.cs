@@ -169,6 +169,51 @@ namespace BuildersToolkit.Client.Tools
             return true;
         }
 
+        /// <summary>
+        /// Moves the box's face on the <paramref name="axis"/> side (a unit grid axis) out by <paramref name="cells"/>,
+        /// or back in when negative, never thinner than one cell. The corners move to the box's ends. False when the
+        /// selection is not complete or the box did not change.
+        /// </summary>
+        public bool Resize(Vector3I axis, int cells)
+        {
+            if (_disposed || !IsComplete || cells == 0)
+                return false;
+            Vector3I min = Min, max = Max;
+            Vector3I size = max - min;
+            if (axis.X + axis.Y + axis.Z > 0)
+                max += axis * Math.Max(cells, -Vector3I.Dot(size, axis));
+            else
+                min += axis * Math.Max(cells, Vector3I.Dot(size, axis));
+            if (min == Min && max == Max)
+                return false;
+
+            _first = new Corner(min, min);
+            _second = new Corner(max, max);
+            RaiseChanged();
+            return true;
+        }
+
+        /// <summary>
+        /// Moves every face of the box out by <paramref name="cells"/>, or back in when negative. Shrinking stops once
+        /// the thinnest axis is down to one or two cells, so the box keeps its proportions and stays centred. False
+        /// when the selection is not complete or the box did not change.
+        /// </summary>
+        public bool Inflate(int cells)
+        {
+            if (_disposed || !IsComplete || cells == 0)
+                return false;
+            Vector3I min = Min, max = Max;
+            Vector3I size = max - min;
+            int step = Math.Max(cells, -Math.Min(size.X, Math.Min(size.Y, size.Z)) / 2);
+            if (step == 0)
+                return false;
+
+            _first = new Corner(min - step * Vector3I.One, min - step * Vector3I.One);
+            _second = new Corner(max + step * Vector3I.One, max + step * Vector3I.One);
+            RaiseChanged();
+            return true;
+        }
+
         public void Offset(Vector3I cells)
         {
             if (!_first.IsSet && !_second.IsSet)

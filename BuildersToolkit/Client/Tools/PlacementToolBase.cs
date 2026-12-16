@@ -222,10 +222,30 @@ namespace BuildersToolkit.Client.Tools
             if (notches != 0)
             {
                 _wheel -= notches * WHEEL_NOTCH;
-                Scroll(CameraAxis(), notches);
+                bool ctrl = input.IsAnyCtrlKeyPressed(), shift = input.IsAnyShiftKeyPressed();
+                if (ctrl && shift)
+                    SelectionChanged(Selection.Inflate(notches));
+                else if (shift)
+                    SelectionChanged(Selection.Resize(CameraAxis(), notches));
+                else if (ctrl)
+                {
+                    Selection.Offset(CameraAxis() * notches);
+                    SelectionChanged(true);
+                }
+                else
+                    Scroll(CameraAxis(), notches);
             }
 
             RefreshPreview();
+        }
+
+        // The plan's blocks and the shown impostors come from the old box: rebuild both.
+        void SelectionChanged(bool changed)
+        {
+            if (!changed)
+                return;
+            _actionsValid = false;
+            _shownMirrors = -1;
         }
 
         BoundingBoxI Source => new BoundingBoxI(Selection.Min, Selection.Max);
@@ -451,6 +471,9 @@ namespace BuildersToolkit.Client.Tools
             hints.Add(ToolHint.LeftClick("Cancel"));
             hints.Add(ToolHint.RightClick("Confirm"));
             AddPlacingHints(hints);
+            hints.Add(ToolHint.Press("Shift+Scroll", "Resize Selection"));
+            hints.Add(ToolHint.Press("Ctrl+Shift+Scroll", "Grow Selection"));
+            hints.Add(ToolHint.Press("Ctrl+Scroll", "Move Selection"));
             if (CanTurnAndAim)
             {
                 hints.Add(ToolHint.Press("Ctrl+R", "Rotate"));
