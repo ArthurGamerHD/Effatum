@@ -70,6 +70,7 @@ namespace BuildersToolkit.Client.Hud
         readonly GuiHost _gui = GuiHost.PrepareRender(new ScreenSpaceRenderer(MyScreenSpaceLayer.BelowHud));
         readonly ToolRegistry _tools;
         readonly ToolbarReplaceDrag _replaceDrag = new ToolbarReplaceDrag();
+        readonly ColorPickerPaintDrag _paintDrag = new ColorPickerPaintDrag();
         readonly ToolbarSlotSelection _selection;
         readonly List<ToolPickerItemViewModel> _items = new List<ToolPickerItemViewModel>();
         readonly ToolbarSlotViewModel _model;
@@ -123,7 +124,8 @@ namespace BuildersToolkit.Client.Hud
             if (MyAPIGateway.Gui.ActiveGamePlayScreen == null && !MyAPIGateway.Gui.ChatEntryVisible)
                 ToolbarPages.HandleInput();
             UpdateCursor();
-            _replaceDrag.HandleInput(_cursorHeld);
+            _replaceDrag.HandleInput(_cursorHeld, _cursorHeld && _view.IsPointerOver);
+            _paintDrag.HandleInput(CreativeState.IsCreative && !MyAPIGateway.Gui.ChatEntryVisible);
             _builderAssist.HandleInput(_cursorHeld);
             if (HandleUndo())
                 return;
@@ -138,8 +140,11 @@ namespace BuildersToolkit.Client.Hud
         bool HandleUndo()
         {
             var input = MyAPIGateway.Input;
-            if (input == null || !CreativeState.IsCreative || MyAPIGateway.Gui.ActiveGamePlayScreen != null ||
-                MyAPIGateway.Gui.ChatEntryVisible || MyAPIGateway.Gui.IsCursorVisible || !input.IsAnyCtrlKeyPressed())
+            // The colour picker is the one screen that still undoes: a paint dragged from it is undone where it was made.
+            bool screenFree = VanillaColorPickerLayout.IsOpen ||
+                              MyAPIGateway.Gui.ActiveGamePlayScreen == null && !MyAPIGateway.Gui.IsCursorVisible;
+            if (input == null || !CreativeState.IsCreative || !screenFree || MyAPIGateway.Gui.ChatEntryVisible ||
+                !input.IsAnyCtrlKeyPressed())
                 return false;
             bool z = input.IsNewKeyPressed(VRage.Input.MyKeys.Z);
             bool redo = input.IsNewKeyPressed(VRage.Input.MyKeys.Y) || (z && input.IsAnyShiftKeyPressed());
@@ -184,6 +189,7 @@ namespace BuildersToolkit.Client.Hud
             JobClient.Update();
             _tools.Draw();
             _replaceDrag.Draw();
+            _paintDrag.Draw();
             _builderAssist.Draw();
             if (JobClient.IsWaiting && IsToolbarVisible())
                 WaitingIndicator.Draw();
@@ -443,6 +449,7 @@ namespace BuildersToolkit.Client.Hud
                 OverlayCursor.Release(CURSOR_OWNER);
             _cursorHeld = false;
             _replaceDrag.Dispose();
+            _paintDrag.Dispose();
             _builderAssist.Unload();
             _tools.Shutdown();
             _view.Dispose();

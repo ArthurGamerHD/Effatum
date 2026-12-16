@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using BuildersToolkit.Common.Grids;
 using VRage.Game.ModAPI;
@@ -26,16 +27,27 @@ namespace BuildersToolkit.Common.Editing
         public static HashSet<IMySlimBlock> Connected(IMyCubeGrid grid, Vector3I cell, List<CellTransform> mirrors,
             int limit = MAX_CONNECTED)
         {
+            return Connected(grid, cell, mirrors, limit,
+                (start, next) => next.BlockDefinition.Id == start.BlockDefinition.Id);
+        }
+
+        /// <summary>
+        /// As <see cref="Connected(IMyCubeGrid, Vector3I, List{CellTransform}, int)"/>, with the blocks taken
+        /// being those <paramref name="alike"/> accepts (given the block the flood started from, then the candidate).
+        /// </summary>
+        public static HashSet<IMySlimBlock> Connected(IMyCubeGrid grid, Vector3I cell, List<CellTransform> mirrors,
+            int limit, Func<IMySlimBlock, IMySlimBlock, bool> alike)
+        {
             var blocks = new HashSet<IMySlimBlock>();
             IMySlimBlock start = grid.GetCubeBlock(cell);
             if (start == null)
                 return blocks;
-            Flood(grid, start, blocks, limit);
+            Flood(grid, start, blocks, limit, alike);
             foreach (var mirror in mirrors)
             {
                 IMySlimBlock mirrored = grid.GetCubeBlock(mirror.Transform(cell));
                 if (mirrored != null && !blocks.Contains(mirrored))
-                    Flood(grid, mirrored, blocks, limit);
+                    Flood(grid, mirrored, blocks, limit, alike);
             }
 
             return blocks;
@@ -52,9 +64,9 @@ namespace BuildersToolkit.Common.Editing
             return new HashSet<IMySlimBlock>(found);
         }
 
-        static void Flood(IMyCubeGrid grid, IMySlimBlock start, HashSet<IMySlimBlock> blocks, int limit)
+        static void Flood(IMyCubeGrid grid, IMySlimBlock start, HashSet<IMySlimBlock> blocks, int limit,
+            Func<IMySlimBlock, IMySlimBlock, bool> alike)
         {
-            var type = start.BlockDefinition.Id;
             var queue = new Queue<IMySlimBlock>();
             queue.Enqueue(start);
             blocks.Add(start);
@@ -69,7 +81,7 @@ namespace BuildersToolkit.Common.Editing
                     foreach (var direction in Directions)
                     {
                         IMySlimBlock next = grid.GetCubeBlock(new Vector3I(x, y, z) + direction);
-                        if (next == null || next == block || next.BlockDefinition.Id != type || !blocks.Add(next))
+                        if (next == null || next == block || !alike(start, next) || !blocks.Add(next))
                             continue;
                         queue.Enqueue(next);
                         if (++taken >= limit)

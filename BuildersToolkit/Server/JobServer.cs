@@ -274,6 +274,32 @@ namespace BuildersToolkit.Server
                 (ReplaceMode)job.Mode, replacement, identity, job.UseSymmetry));
         }
 
+        [NetworkCallback(typeof(PaintJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnPaintJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<PaintJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid grid;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.GridId, out grid, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            Vector3 color = job.ColorMaskHsv;
+            if (!Enum.IsDefined(typeof(PaintMode), job.Mode) || !color.IsValid() ||
+                color.X < 0f || color.X > 1f || Math.Abs(color.Y) > 1f || Math.Abs(color.Z) > 1f)
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Invalid job"));
+                return;
+            }
+
+            Run(args.SenderId, job.RequestId, grid, context => PaintEdit.Run(context, grid, job.Cell,
+                (PaintMode)job.Mode, color, job.UseSymmetry));
+        }
+
         // A block the player could build here: public, enabled, theirs to use (DLC) and of the grid's size.
         static bool TryGetBuildable(ulong sender, string typeId, string subtypeId, IMyCubeGrid grid,
             out MyCubeBlockDefinition definition, out string denied)

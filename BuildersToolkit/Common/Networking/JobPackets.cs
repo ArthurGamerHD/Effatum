@@ -115,6 +115,23 @@ namespace BuildersToolkit.Common.Networking
     }
 
     /// <summary>
+    /// Paints the block at <see cref="Cell"/> (and, by <see cref="Mode"/>, others) in <see cref="ColorMaskHsv"/>, a
+    /// colour in the game's HSV offset form (as build colour slots and blocks keep it).
+    /// </summary>
+    [ProtoContract]
+    [NetworkPayload(20)]
+    public partial class PaintJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public long GridId { get; set; }
+        [ProtoMember(3)] public SerializableVector3I Cell { get; set; }
+        /// <summary>A <see cref="Editing.PaintMode"/>.</summary>
+        [ProtoMember(4)] public int Mode { get; set; }
+        [ProtoMember(5)] public SerializableVector3 ColorMaskHsv { get; set; }
+        [ProtoMember(6)] public bool UseSymmetry { get; set; }
+    }
+
+    /// <summary>
     /// A station the game made a ship after an edit split blocks off it, made static again by the server: the client
     /// does the same (Server.Editing.StaticRestore).
     /// </summary>

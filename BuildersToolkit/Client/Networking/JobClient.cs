@@ -96,6 +96,12 @@ namespace BuildersToolkit.Client.Networking
             Transmit(job);
         }
 
+        public static void Send(PaintJobPacket job, Action<JobResultPacket> onResult = null)
+        {
+            job.RequestId = Expect(onResult);
+            Transmit(job);
+        }
+
         public static void Send(PlaceBlockJobPacket job, Action<JobResultPacket> onResult = null)
         {
             job.RequestId = Expect(onResult);

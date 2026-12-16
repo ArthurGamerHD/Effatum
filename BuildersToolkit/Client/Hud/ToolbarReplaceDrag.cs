@@ -9,6 +9,7 @@ using BuildersToolkit.Common.Grids;
 using BuildersToolkit.Common.Networking;
 using Sandbox.Definitions;
 using Sandbox.ModAPI;
+using VRage.Game;
 using VRage.Game.ModAPI;
 using VRage.Utils;
 using VRageMath;
@@ -19,7 +20,8 @@ namespace BuildersToolkit.Client.Hud
     /// Drag a block from the vanilla toolbar onto a grid, with the overlay cursor out: on release the block under the
     /// cursor becomes it; with Ctrl, the blocks of its type connected to it too; with Ctrl+Shift, every block of its
     /// type on the grid. A slot holding a group of blocks starts on the one last built with, and the mouse wheel
-    /// changes it mid-drag, as it does in the cube builder. Esc or a right click drops the drag.
+    /// changes it mid-drag, as it does in the cube builder. The other way, drag a block from a grid onto a slot of the
+    /// character toolbar: the slot takes that block. Esc or a right click drops the drag.
     /// </summary>
     public sealed class ToolbarReplaceDrag : IDisposable
     {
@@ -35,16 +37,24 @@ namespace BuildersToolkit.Client.Hud
         MyCubeBlockDefinition _block;
         MyStringId _icon;
         Vector2 _iconSize;
+        // Pressed but not yet moved far enough to be a drag (DragThreshold).
+        bool _pending;
+        Vector2 _pressedAt;
+        // Dragging from a grid to the toolbar rather than from the toolbar to a grid.
+        bool _picking;
+        IMyCubeGrid _pickGrid;
+        IMySlimBlock _pickBlock;
 
         IMyCubeGrid _targetGrid;
         Vector3I _targetCell;
         ReplaceMode _targetMode;
         int _targetMirrors = -1;
 
-        public bool IsDragging => _block != null;
+        public bool IsDragging => _block != null && !_pending;
 
         /// <param name="cursorOut">The overlay cursor is out (Alt with the toolkit's slot), so the mouse is free.</param>
-        public void HandleInput(bool cursorOut)
+        /// <param name="pointerOnHud">The cursor is over the toolkit's own HUD, whose clicks are its buttons'.</param>
+        public void HandleInput(bool cursorOut, bool pointerOnHud)
         {
             BlockStageMemory.Update();
             var input = MyAPIGateway.Input;
@@ -61,16 +71,40 @@ namespace BuildersToolkit.Client.Hud
                 return;
             }
 
-            if (!IsDragging)
+            if (_block == null)
             {
-                if (input.IsNewLeftMousePressed())
-                    TryStart(cursor);
+                if (input.IsNewLeftMousePressed() && !TryStart(cursor) && !pointerOnHud)
+                    TryPick(cursor);
                 return;
+            }
+
+            if (_pending)
+            {
+                if (!input.IsLeftMousePressed())
+                {
+                    Cancel();
+                    return;
+                }
+                if (!DragThreshold.Passed(_pressedAt, cursor))
+                    return;
+                _pending = false;
+                if (_picking && !_pickGrid.MarkedForClose)
+                    _highlight.Show(_pickGrid, new HashSet<IMySlimBlock> { _pickBlock });
             }
 
             if (input.IsNewRightMousePressed() || input.IsNewKeyPressed(VRage.Input.MyKeys.Escape))
             {
                 Cancel();
+                return;
+            }
+
+            if (_picking)
+            {
+                if (!input.IsLeftMousePressed())
+                {
+                    DropOnSlot(cursor);
+                    Cancel();
+                }
                 return;
             }
 
@@ -92,10 +126,11 @@ namespace BuildersToolkit.Client.Hud
                 MyScreenSpaceLayer.AboveHud);
         }
 
-        void TryStart(Vector2 cursor)
+        // True when the press was on a toolbar slot, whatever it holds.
+        bool TryStart(Vector2 cursor)
         {
             if (!VanillaToolbarLayout.TryGetSlots(_slots))
-                return;
+                return false;
             for (int i = 0; i < _slots.Length; i++)
             {
                 if (!_slots[i].Contains(cursor))
@@ -104,10 +139,65 @@ namespace BuildersToolkit.Client.Hud
                 MyCubeBlockDefinition block;
                 if (!ToolbarPages.TryGetItem(i, out item) || item.Kind != MyToolbarItemKind.Definition ||
                     !MyDefinitionManager.Static.TryGetCubeBlockDefinition(item.DefinitionId, out block))
-                    return;
+                    return true;
                 BlockStageMemory.GetStages(block, _stages);
                 _iconSize = _slots[i].Size * ICON_SIZE_OF_SLOT;
                 SetStage(BlockStageMemory.GetSelected(block, _stages));
+                Press(cursor);
+                return true;
+            }
+            return false;
+        }
+
+        void TryPick(Vector2 cursor)
+        {
+            IMyCubeGrid grid;
+            Vector3I cell;
+            IMySlimBlock block;
+            if (!VanillaToolbarLayout.TryGetSlots(_slots) || !TryGetBlockUnder(cursor, out grid, out cell) ||
+                (block = grid.GetCubeBlock(cell)) == null)
+                return;
+            var definition = block.BlockDefinition as MyCubeBlockDefinition;
+            if (definition == null || !definition.Public)
+                return;
+            _stages.Clear();
+            _stages.Add(definition);
+            _iconSize = _slots[0].Size * ICON_SIZE_OF_SLOT;
+            SetStage(0);
+            _picking = true;
+            _pickGrid = grid;
+            _pickBlock = block;
+            Press(cursor);
+        }
+
+        void Press(Vector2 cursor)
+        {
+            _pending = true;
+            _pressedAt = cursor;
+        }
+
+        // The character toolbar is this machine's to write; a seat's belongs to the server.
+        void DropOnSlot(Vector2 cursor)
+        {
+            var player = MyAPIGateway.Session != null ? MyAPIGateway.Session.Player : null;
+            var current = player != null ? player.CurrentToolbar : null;
+            if (current == null || !VanillaToolbarLayout.TryGetSlots(_slots))
+                return;
+            // The last column is the "0" key, which holds nothing.
+            for (int i = 0; i < _slots.Length - 1; i++)
+            {
+                if (!_slots[i].Contains(cursor))
+                    continue;
+                var toolbar = player.CharacterToolbar;
+                if (current.Type != MyToolbarType.Character || toolbar == null)
+                {
+                    MyAPIGateway.Utilities.ShowNotification("Only the character toolbar can take a block", 2000,
+                        "Red");
+                    return;
+                }
+                int index = ToolbarPages.CurrentPage * toolbar.SlotCount + i;
+                if (toolbar.BeginChanges().Set(index, MyToolbarItemInfo.Definition(_block.Id)).Apply())
+                    HudSounds.Click();
                 return;
             }
         }
@@ -183,6 +273,10 @@ namespace BuildersToolkit.Client.Hud
         void Cancel()
         {
             _block = null;
+            _pending = false;
+            _picking = false;
+            _pickGrid = null;
+            _pickBlock = null;
             _stages.Clear();
             _targetGrid = null;
             _targetMirrors = -1;
@@ -191,7 +285,7 @@ namespace BuildersToolkit.Client.Hud
 
         // As Acrux's pointer (ScreenSpaceInputSource): in gameplay the overlay cursor moves on its own, while the
         // game's hidden cursor stays where it was left.
-        static bool TryGetCursor(out Vector2 position)
+        internal static bool TryGetCursor(out Vector2 position)
         {
             if (OverlayCursor.IsActive && !MyAPIGateway.Gui.IsCursorVisible)
             {
@@ -202,7 +296,7 @@ namespace BuildersToolkit.Client.Hud
         }
 
         // The block the cursor points at, as the tools' aim finds it from the crosshair (SelectionContext.UpdateAim).
-        static bool TryGetBlockUnder(Vector2 cursor, out IMyCubeGrid grid, out Vector3I cell)
+        internal static bool TryGetBlockUnder(Vector2 cursor, out IMyCubeGrid grid, out Vector3I cell)
         {
             grid = null;
             cell = Vector3I.Zero;
