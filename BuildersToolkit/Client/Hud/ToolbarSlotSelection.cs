@@ -12,8 +12,8 @@ namespace BuildersToolkit.Client.Hud
     /// <summary>
     /// Whether the toolkit's slot is the selected one, and its activation blink. Pressing the slot's key
     /// (<see cref="Keybinds.Toolbar.SelectSlot"/>, by default the one left of "1") selects it and blinks it, as a
-    /// vanilla slot does when activated; selecting anything on the vanilla toolbar deselects it. The default key is also
-    /// vanilla's SLOT0 (unequip), so selecting our slot puts the hand tool away on its own.
+    /// vanilla slot does when activated; selecting anything on the vanilla toolbar deselects it. Selecting it puts away
+    /// what is in hand, as vanilla's SLOT0 does, whether or not the player left that key on SLOT0.
     /// Holding <see cref="Keybinds.Toolbar.ToolPicker"/> (Alt) while selected opens the tool picker: the mouse wheel
     /// moves its highlight, releasing it picks. <see cref="Keybinds.Toolbar.SettingsMenu"/> (Ctrl+Alt) opens the menu
     /// with the slot not selected, for its settings alone; Ctrl may then be let go.
@@ -161,9 +161,10 @@ namespace BuildersToolkit.Client.Hud
             return position < PickerSlotIndex ? position : position + 1;
         }
 
-        /// <summary>Selects the slot as its key does: blinks and clicks.</summary>
+        /// <summary>Selects the slot as its key does: puts away what is in hand, blinks and clicks.</summary>
         public void Select()
         {
+            Holster();
             IsSelected = true;
             _blinkStart = DateTime.UtcNow;
             HudSounds.Click();
@@ -189,6 +190,29 @@ namespace BuildersToolkit.Client.Hud
                 if (input.IsNewGameControlPressed(control))
                     return true;
             return false;
+        }
+
+        // The game's SLOT0, which the player may have moved off our key: MyToolbar.Unselect puts away the block or
+        // hand tool (SwitchToWeapon(null)). Mods cannot reach the holster slot, but activating an empty slot of the
+        // page runs the same Unselect (MyToolbar.ActivateItemAtIndex). With the page full, only the block placer can
+        // be put away.
+        static void Holster()
+        {
+            var toolbar = ToolbarPages.Current;
+            if (toolbar != null)
+            {
+                int first = ToolbarPages.CurrentPage * toolbar.SlotCount;
+                for (int slot = 0; slot < toolbar.SlotCount; slot++)
+                {
+                    MyToolbarItemInfo item;
+                    if (toolbar.TryGetItem(first + slot, out item))
+                        continue;
+                    MyVisualScriptLogicProvider.SwitchToolbarToSlotLocal(slot);
+                    break;
+                }
+            }
+            if (MyAPIGateway.CubeBuilder != null && MyAPIGateway.CubeBuilder.IsActivated)
+                MyAPIGateway.CubeBuilder.Deactivate();
         }
 
         static bool IsVanillaSelectionActive()
