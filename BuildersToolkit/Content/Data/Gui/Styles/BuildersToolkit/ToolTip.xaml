@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tooltips as the game's (MyToolTips.Draw): Textures\GUI\TooltipBackground.dds, a solid white square, tinted with
+     MyGuiConstants.THEMED_GUI_BACKGROUND_COLOR (73, 86, 94) and opaque, no border or rounding; the text in the Blue
+     font (the white font under the (220, 244, 252) mask) at 0.7, padded (0.005, 0.002) of the GUI. The view that
+     includes this sets the resources at its screen's scale: tipTextScale (0.7), tipPadding (7.2 x 2.16 px),
+     tipMaxWidth. Tips at the pointer stand off it by TOOL_TIP_RELATIVE_DEFAULT_POSITION (36 x 32.4 px at 1080p), set
+     on each control as ToolTip offsets. Sizes are 1080p pixels. -->
+<Styles xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="ToolTip">
+    <Setter Property="MaxWidth" Value="{DynamicResource tipMaxWidth}" />
+  </Style>
+  <Style Selector="ToolTip Border.tooltip-chrome">
+    <Setter Property="Background" Value="#FF49565E" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Padding" Value="{DynamicResource tipPadding}" />
+  </Style>
+  <Style Selector="ToolTip TextBlock.tooltip-text">
+    <Setter Property="FontFamily" Value="White" />
+    <Setter Property="Foreground" Value="#FFDCF4FC" />
+    <Setter Property="FontSize" Value="{DynamicResource tipTextScale}" />
+  </Style>
+</Styles>

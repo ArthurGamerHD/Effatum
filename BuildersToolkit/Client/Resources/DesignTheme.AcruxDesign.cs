@@ -23,17 +23,14 @@ namespace BuildersToolkit.Client.Resources
             object found;
             switch (key)
             {
-                case "hudTipTextScale":
-                    found = 0.6f;
+                case "tipTextScale":
+                    found = 0.7f;
                     break;
-                case "hudTipPadding":
-                    found = new Vector4(8f, 5f, 8f, 5f);
+                case "tipPadding":
+                    found = new Vector4(7.2f, 2.16f, 7.2f, 2.16f);
                     break;
-                case "hudTipBorder":
-                    found = new Vector4(1f);
-                    break;
-                case "hudTipMaxWidth":
-                    found = 340f;
+                case "tipMaxWidth":
+                    found = 400f;
                     break;
                 case "configText":
                     found = 0.8f;

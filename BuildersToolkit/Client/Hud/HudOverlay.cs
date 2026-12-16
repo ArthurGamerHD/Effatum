@@ -63,10 +63,11 @@ namespace BuildersToolkit.Client.Hud
         const float OPTIONS_TEXT_SCALE = 0.55f;
         const float MODES_BUTTON_PX = 32f;
         const float MODES_ICON_INSET_PX = 4f;
-        const float TIP_TEXT_SCALE = 0.6f;
-        const float TIP_PADDING_X_PX = 8f;
-        const float TIP_PADDING_Y_PX = 5f;
-        const float TIP_MAX_WIDTH_PX = 340f;
+        // MyToolTips: text at 0.7, padded (0.005, 0.002) of the 1440 x 1080 GUI.
+        const float TIP_TEXT_SCALE = 0.7f;
+        const float TIP_PADDING_X_PX = 7.2f;
+        const float TIP_PADDING_Y_PX = 2.16f;
+        const float TIP_MAX_WIDTH_PX = 400f;
         const string CURSOR_OWNER = "BuildersToolkit.HudOverlay";
 
         readonly GuiHost _gui = GuiHost.PrepareRender(new ScreenSpaceRenderer(MyScreenSpaceLayer.BelowHud));
@@ -364,22 +365,21 @@ namespace BuildersToolkit.Client.Hud
             _hud.ToolbarRowsSpacing = gap;
             _hud.ToolbarRowsMargin = new Vector4((float)Math.Floor(bar.X), 0f, 0f,
                 viewport.Height - ((float)Math.Floor(plate.Y) - gap));
-            UpdateTipResources(screenScale, border);
+            UpdateTipResources(screenScale);
         }
 
         // Every tooltip reads these from the HUD view through its control. Setting a resource re-styles whatever
         // uses it, so only on a change of scale.
-        void UpdateTipResources(float screenScale, float border)
+        void UpdateTipResources(float screenScale)
         {
             if (screenScale == _tipScale)
                 return;
             _tipScale = screenScale;
-            float padX = (float)Math.Floor(TIP_PADDING_X_PX * screenScale);
-            float padY = (float)Math.Floor(TIP_PADDING_Y_PX * screenScale);
-            _view.Resources.Add("hudTipTextScale", TIP_TEXT_SCALE * screenScale);
-            _view.Resources.Add("hudTipPadding", new Vector4(padX, padY, padX, padY));
-            _view.Resources.Add("hudTipBorder", new Vector4(border));
-            _view.Resources.Add("hudTipMaxWidth", (float)Math.Floor(TIP_MAX_WIDTH_PX * screenScale));
+            float padX = TIP_PADDING_X_PX * screenScale;
+            float padY = TIP_PADDING_Y_PX * screenScale;
+            _view.Resources.Add("tipTextScale", TIP_TEXT_SCALE * screenScale);
+            _view.Resources.Add("tipPadding", new Vector4(padX, padY, padX, padY));
+            _view.Resources.Add("tipMaxWidth", (float)Math.Floor(TIP_MAX_WIDTH_PX * screenScale));
         }
 
         void UpdateHints(ToolbarSlotStyle style, float screenScale)

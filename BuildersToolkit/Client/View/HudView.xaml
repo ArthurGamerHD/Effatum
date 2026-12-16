@@ -8,24 +8,9 @@
   <!-- The toolkit's HUD over the whole viewport (the tree's root is arranged over it whatever its size). Each part
        is placed by its margin, which HudOverlay sets from the vanilla toolbar's layout. -->
   <UserControl.Styles>
-    <!-- Tooltips are drawn over the whole tree but styled from the control they belong to, so these reach every
-         part's tooltips. As the game's: square, a dark translucent fill and a thin border. HudOverlay sets the
-         resources to the screen's scale. -->
-    <Style Selector="ToolTip">
-      <Setter Property="MaxWidth" Value="{DynamicResource hudTipMaxWidth}" />
-    </Style>
-    <Style Selector="ToolTip Border.tooltip-chrome">
-      <Setter Property="Background" Value="#E6253037" />
-      <Setter Property="BorderBrush" Value="#FF4A5E6B" />
-      <Setter Property="BorderThickness" Value="{DynamicResource hudTipBorder}" />
-      <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Padding" Value="{DynamicResource hudTipPadding}" />
-    </Style>
-    <Style Selector="ToolTip TextBlock.tooltip-text">
-      <Setter Property="FontFamily" Value="White" />
-      <Setter Property="Foreground" Value="White" />
-      <Setter Property="FontSize" Value="{DynamicResource hudTipTextScale}" />
-    </Style>
+    <!-- Tooltips are drawn over the whole tree but styled from the control they belong to, so this reaches every
+         part's tooltips: the game's look; HudOverlay sets the resources to the screen's scale. -->
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/ToolTip.xaml" />
   </UserControl.Styles>
 
   <Grid>
