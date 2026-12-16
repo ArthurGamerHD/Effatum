@@ -107,10 +107,13 @@
     </Context>
   </ModOverride>
 
-  <!-- Block pickers that take the aimed block on Ctrl+G (Ctrl with the build screen key), whatever else is held. -->
+  <!--
+    Block pickers that take the aimed block on Ctrl+G (Ctrl with the build screen key), whatever else is held. Ours
+    leaves G (the game opens the G screen on G with anything but Ctrl held) and the middle button (painting).
+  -->
   <ModOverride Mods="2965172919, 3835308489">
     <Context Name="Global">
-      <Bind Action="BlockPicker" Keys="Shift+G" />
+      <Bind Action="BlockPicker" Keys="Ctrl+F" />
     </Context>
   </ModOverride>
 </Keybinds>

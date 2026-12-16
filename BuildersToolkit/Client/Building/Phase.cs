@@ -56,6 +56,7 @@ namespace BuildersToolkit.Client.Building
         static Vector3D _position;
         static Vector3D _velocity;
         static float _maxSpeed;
+        static IMyHudNotification _speedNotice;
         static int _syncTicks;
         static Vector3D _halfExtents;
         static bool _teleportRequested;
@@ -233,6 +234,7 @@ namespace BuildersToolkit.Client.Building
         {
             _character = null;
             _teleportRequested = false;
+            _speedNotice = null;
         }
 
         // The last position goes to the server; physics takes the character back from here, with its momentum (none
@@ -297,13 +299,22 @@ namespace BuildersToolkit.Client.Building
                 spectator.SpeedModeLinear = MathHelper.Clamp(wheel > 0
                     ? spectator.SpeedModeLinear * SPECTATOR_SCALE
                     : spectator.SpeedModeLinear / SPECTATOR_SCALE, SPECTATOR_MIN, SPECTATOR_MAX);
-                MyAPIGateway.Utilities.ShowNotification(
-                    "Fly speed: " + (SPECTATOR_STEP * spectator.SpeedModeLinear).ToString("0.##") + " m/s", 1000);
+                ShowSpeed("Fly speed: " + (SPECTATOR_STEP * spectator.SpeedModeLinear).ToString("0.##") + " m/s");
             }
             float boost = input.IsAnyShiftKeyPressed() ? 1f : SPECTATOR_SLOW;
             if (input.IsAnyCtrlKeyPressed())
                 boost *= SPECTATOR_FINE;
             return SPECTATOR_STEP * spectator.SpeedModeLinear * boost;
+        }
+
+        // One notice, shown again with the new text, so a run of wheel steps does not stack them.
+        static void ShowSpeed(string text)
+        {
+            if (_speedNotice == null)
+                _speedNotice = MyAPIGateway.Utilities.CreateNotification(text, 1000);
+            _speedNotice.Hide();
+            _speedNotice.Text = text;
+            _speedNotice.Show();
         }
 
         // A unit direction (zero without keys) and the sprint factor. The keys move along the character's own axes, as

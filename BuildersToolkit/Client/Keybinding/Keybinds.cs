@@ -25,6 +25,7 @@ namespace BuildersToolkit.Client.Keybinding
         static readonly List<KeybindContext> Layout = new List<KeybindContext>();
         static readonly List<KeybindContext> Dynamic = new List<KeybindContext>();
         static KeybindFile _file;
+        static readonly List<string> Notices = new List<string>();
         static bool _loaded;
 
         /// <summary>Raised by each <see cref="Load"/>: a <see cref="Keybind"/> reads its chords again when it changes.</summary>
@@ -34,12 +35,17 @@ namespace BuildersToolkit.Client.Keybinding
         {
             _loaded = true;
             _file = ReadModFile(mod);
+            Notices.Clear();
             if (_file != null)
                 foreach (KeybindModOverride modOverride in _file.ModOverrides)
                 {
                     ulong[] ids = ParseIds(modOverride.Mods);
                     if (ids.Length > 0 && SessionHelper.HasMods(ModMatch.Any, ids))
-                        LogHelper.Log(MyLogSeverity.Info, "BuildersToolkit: keybinds changed for mod " + modOverride.Mods);
+                    {
+                        string notice = OverrideNotice(ids, modOverride);
+                        LogHelper.Log(MyLogSeverity.Warning, "BuildersToolkit: " + notice);
+                        Notices.Add(notice);
+                    }
                 }
             Rebuild();
         }
@@ -115,8 +121,35 @@ namespace BuildersToolkit.Client.Keybinding
             }
         }
 
+        /// <summary>
+        /// Takes the messages of the ModOverrides that matched on load, one per mod, for the HUD to show once.
+        /// </summary>
+        public static List<string> TakeNotices()
+        {
+            var notices = new List<string>(Notices);
+            Notices.Clear();
+            return notices;
+        }
+
+        // "Undo is loaded: Undo moved to Shift+Z, Redo to Shift+Y", with the mods' names as the session lists them.
+        static string OverrideNotice(ulong[] ids, KeybindModOverride modOverride)
+        {
+            var names = new List<string>();
+            foreach (var mod in MyAPIGateway.Session.Mods)
+                if (Array.IndexOf(ids, mod.PublishedFileId) >= 0)
+                    names.Add(string.IsNullOrEmpty(mod.FriendlyName) ? mod.PublishedFileId.ToString() : mod.FriendlyName);
+            var moves = new List<string>();
+            foreach (KeybindContext context in modOverride.Contexts)
+                foreach (KeybindEntry entry in context.Binds)
+                    moves.Add(ViewModel.KeybindRowViewModel.Words(entry.Action) + (moves.Count == 0 ? " moved to " : " to ")
+                        + (string.IsNullOrEmpty(entry.Keys) ? "none" : entry.Keys));
+            return string.Join(", ", names) + (names.Count > 1 ? " are" : " is") + " loaded: "
+                + string.Join(", ", moves);
+        }
+
         public static void Unload()
         {
+            Notices.Clear();
             Bindings.Clear();
             DefaultChords.Clear();
             Layout.Clear();

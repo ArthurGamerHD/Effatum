@@ -44,6 +44,7 @@ namespace BuildersToolkit
         public static ToolRegistry Tools { get; private set; }
 
         HudOverlay _hud;
+        static bool _noticesShown;
 
         public override void LoadData()
         {
@@ -57,7 +58,7 @@ namespace BuildersToolkit
             if (MyAPIGateway.Utilities.IsDedicated)
                 return;
 
-            Ui.ClientName = "BuildersToolkit";
+            Ui.ClientName = "Effatum";
             AcruxUiToolkitClient.Connect(TOOLKIT_REPLY_CHANNEL, OnUiReady);
 
             UserSettings.Load();
@@ -108,9 +109,21 @@ namespace BuildersToolkit
 
         public override void HandleInput()
         {
+            ShowNotices();
             if (_hud != null)
                 _hud.HandleInput();
             OptionsSync.Update();
+        }
+
+        // Notices made while loading wait for the player: chat written on the loading screen is never seen. Written to
+        // this client's chat only.
+        static void ShowNotices()
+        {
+            if (_noticesShown || MyAPIGateway.Session?.Player?.Character == null)
+                return;
+            _noticesShown = true;
+            foreach (string notice in Keybinds.TakeNotices())
+                MyAPIGateway.Utilities.ShowMessage("Effatum", notice);
         }
 
         public override void Draw()
@@ -130,6 +143,7 @@ namespace BuildersToolkit
 
         protected override void UnloadData()
         {
+            _noticesShown = false;
             if (!MyAPIGateway.Utilities.IsDedicated)
             {
                 if (IsUiReady)

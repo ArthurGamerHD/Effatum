@@ -15,7 +15,7 @@ namespace BuildersToolkit.Client.Hud
     /// <summary>
     /// <see cref="Keybinds.Global.BlockPicker"/> takes the block under the crosshair into the cube builder, as
     /// dragging it onto the toolbar would, without the cursor, and onto the toolbar's current page if it is not there
-    /// yet and a slot is free. Mods that pick blocks on Ctrl+G move it to Shift+G (a ModOverride of Data/Keybinds.xml).
+    /// yet and a slot is free. Mods that pick blocks on Ctrl+G move it to Ctrl+F (a ModOverride of Data/Keybinds.xml).
     /// </summary>
     public static class BlockPicker
     {
