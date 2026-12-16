@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The config screen (ConfigView), as the game's Keyboard & Mouse options (MyGuiScreenOptionsMouseKeyboard): the
+     toolkit's Space Engineers theme with the screen's own parts on top. Every size is a resource ConfigScreen.Layout
+     sets at the screen's scale, from 1080p pixels worked out of the game's code. Text follows the game's fonts:
+     "Blue" is the white font under the (220, 244, 252) mask, "ScreenCaption" unmasked; HIGHLIGHT_TEXT_COLOR
+     (33, 40, 45) is a pressed button's text. -->
+<Styles xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <StyleInclude Source="/Data/Gui/Styles/Acrux/SpaceEngineers/SpaceEngineersStyle.xaml" />
+  <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/ToolTip.xaml" />
+
+  <!-- Keen-style dialog: square and frameless; the caption and close button are the screen's own. -->
+  <Style Selector="Window.config-window">
+    <Setter Property="WindowDecorations" Value="BorderOnly" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+
+  <!-- AddCaption: ScreenCaption at 0.8, white. -->
+  <Style Selector="TextBlock.config-caption">
+    <Setter Property="FontFamily" Value="White" />
+    <Setter Property="FontSize" Value="{DynamicResource configText}" />
+    <Setter Property="Foreground" Value="#FFFFFFFF" />
+  </Style>
+  <!-- MyGuiControlSeparatorList: one screen pixel of THEMED_GUI_LINE_COLOR. -->
+  <Style Selector="Border.config-separator">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Background" Value="#FF4D6371" />
+  </Style>
+
+  <Style Selector="ComboBox.config-category">
+    <Setter Property="MaxDropDownHeight" Value="480" />
+  </Style>
+  <Style Selector="TextBlock.config-defaults-text">
+    <Setter Property="FontSize" Value="{DynamicResource configSmallText}" />
+  </Style>
+
+  <!-- Button text: Blue at 0.8, White under the cursor, HIGHLIGHT_TEXT_COLOR when pressed. -->
+  <Style Selector="TextBlock.config-button-text">
+    <Setter Property="FontFamily" Value="White" />
+    <Setter Property="FontSize" Value="{DynamicResource configText}" />
+    <Setter Property="Foreground" Value="#FFDCF4FC" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button:pointerover TextBlock.config-button-text">
+    <Setter Property="Foreground" Value="#FFFFFFFF" />
+  </Style>
+  <Style Selector="Button:pressed TextBlock.config-button-text">
+    <Setter Property="Foreground" Value="#FF21282D" />
+  </Style>
+
+  <!-- Column headings: Blue at 0.8, centred over their column (num3, 199.2 px) and top-aligned. -->
+  <Style Selector="Border.keybind-column-cell">
+    <Setter Property="Width" Value="{DynamicResource configColumnWidth}" />
+  </Style>
+  <Style Selector="TextBlock.keybind-column">
+    <Setter Property="FontFamily" Value="White" />
+    <Setter Property="FontSize" Value="{DynamicResource configText}" />
+    <Setter Property="Foreground" Value="#FFDCF4FC" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+
+  <!-- One row per CONTROLS_DELTA x 0.85 (48.2 px). The label is Blue at 0.8 and sits 0.005 (5.4 px) above the
+       buttons' centre. -->
+  <Style Selector="Grid.keybind-row">
+    <Setter Property="Height" Value="{DynamicResource configRowHeight}" />
+  </Style>
+  <Style Selector="TextBlock.keybind-label">
+    <Setter Property="FontFamily" Value="White" />
+    <Setter Property="FontSize" Value="{DynamicResource configText}" />
+    <Setter Property="Foreground" Value="#FFDCF4FC" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="{DynamicResource configLabelMargin}" />
+  </Style>
+  <!-- ControlSetting style: button_default.dds x (0.75, 0.8), 189.7 x 44.6 px, centred in its column. -->
+  <Style Selector="Button.keybind">
+    <Setter Property="Width" Value="{DynamicResource configCellWidth}" />
+    <Setter Property="Height" Value="{DynamicResource configCellHeight}" />
+    <Setter Property="Margin" Value="{DynamicResource configCellMargin}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- SELECT CONTROL: MyGuiScreenMessageBox (Error style, the same as Info): message_background_blue.dds behind the
+       game's fade (SCREEN_BACKGROUND_FADE_BLANK_DARK), the caption in InfoMessageBoxCaption (white) at 0.8, the text
+       in InfoMessageBoxText (the Blue mask) at 0.8, the action's name at 0.9. -->
+  <Style Selector="Grid.select-overlay">
+    <Setter Property="Background" Value="#B3080A0D" />
+  </Style>
+  <Style Selector="Border.select-box">
+    <Setter Property="Background">
+      <ImageBrush Source="Acrux_SE_MessageBox_Background" Opacity="{DynamicResource uiBackgroundOpacity}" />
+    </Setter>
+  </Style>
+  <Style Selector="Grid.select-content">
+    <Setter Property="Opacity" Value="{DynamicResource uiOpacity}" />
+  </Style>
+  <Style Selector="TextBlock.select-caption">
+    <Setter Property="FontFamily" Value="White" />
+    <Setter Property="FontSize" Value="{DynamicResource configText}" />
+    <Setter Property="Foreground" Value="#FFFFFFFF" />
+  </Style>
+  <Style Selector="TextBlock.select-text">
+    <Setter Property="FontFamily" Value="White" />
+    <Setter Property="FontSize" Value="{DynamicResource configText}" />
+    <Setter Property="Foreground" Value="#FFDCF4FC" />
+  </Style>
+  <Style Selector="TextBlock.select-name">
+    <Setter Property="FontSize" Value="{DynamicResource selectNameText}" />
+  </Style>
+</Styles>

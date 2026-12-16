@@ -30,15 +30,6 @@ namespace BuildersToolkit.Common.Editing
         // save and load.
         const float COLOR_TOLERANCE = 0.001f;
 
-        public static PaintMode ModeFor(bool ctrl, bool shift)
-        {
-            if (ctrl && shift)
-                return PaintMode.Grid;
-            if (shift)
-                return PaintMode.SameColor;
-            return ctrl ? PaintMode.Connected : PaintMode.Single;
-        }
-
         public static bool SameColor(Vector3 a, Vector3 b)
         {
             return Vector3.IsZero(a - b, COLOR_TOLERANCE);

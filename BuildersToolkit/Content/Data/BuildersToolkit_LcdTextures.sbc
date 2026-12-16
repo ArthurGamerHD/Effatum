@@ -69,5 +69,10 @@
             <SpritePath>Textures/BuildersToolkit/Modes/Tinker.dds</SpritePath>
             <Selectable>false</Selectable>
         </LCDTextureDefinition>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Config"/>
+            <SpritePath>Textures/BuildersToolkit/Modes/Config.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
     </LCDTextures>
 </Definitions>

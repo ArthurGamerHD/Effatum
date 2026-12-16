@@ -1,5 +1,5 @@
-using Adk.Utils;
 using BuildersToolkit.Client.Building;
+using BuildersToolkit.Client.Keybinding;
 using Sandbox.Definitions;
 using Sandbox.Game.Entities;
 using Sandbox.ModAPI;
@@ -13,33 +13,20 @@ using VRageMath;
 namespace BuildersToolkit.Client.Hud
 {
     /// <summary>
-    /// Ctrl+<see cref="UserSettings.BlockPickerKey"/> takes the block under the crosshair into the cube builder, as
+    /// <see cref="Keybinds.Global.BlockPicker"/> takes the block under the crosshair into the cube builder, as
     /// dragging it onto the toolbar would, without the cursor, and onto the toolbar's current page if it is not there
-    /// yet and a slot is free. Off when the session loads a mod listed in Data/Compatibility.xml as doing the same.
+    /// yet and a slot is free. Mods that pick blocks on Ctrl+G move it to Shift+G (a ModOverride of Data/Keybinds.xml).
     /// </summary>
     public static class BlockPicker
     {
         const double REACH = 100.0;
 
-        public static bool Enabled { get; private set; }
-
-        public static void Load()
-        {
-            Enabled = !SessionHelper.HasMods(ModMatch.Any, Compatibility.Current.KnownBlockPickerMods.ToArray());
-            if (!Enabled)
-                LogHelper.Log(MyLogSeverity.Warning, "BuildersToolkit: Block picker feature is disabled due to a conflicting mod");
-        }
-
         /// <summary>Each frame, while the game (not a screen or the chat) has the keyboard.</summary>
         public static void HandleInput()
         {
-            if (!Enabled)
-                return;
-
             var input = MyAPIGateway.Input;
             var session = MyAPIGateway.Session;
-            if (input == null || session == null || session.Player == null || !input.IsAnyCtrlKeyPressed() ||
-                input.IsAnyShiftKeyPressed() || !input.IsNewKeyPressed(UserSettings.Current.BlockPickerKey) ||
+            if (input == null || session == null || session.Player == null || !Keybinds.Global.BlockPicker.IsNewPressed() ||
                 session.Player.Controller?.ControlledEntity is IMyShipController)
                 return;
 
@@ -116,11 +103,6 @@ namespace BuildersToolkit.Client.Hud
             if (empty >= 0)
                 toolbar.BeginChanges().Set(empty, MyToolbarItemInfo.Definition(BlockStageMemory.SlotBlock(definition).Id))
                     .Apply();
-        }
-
-        public static void Unload()
-        {
-            Enabled = false;
         }
 
         static IMySlimBlock GetAimedBlock()

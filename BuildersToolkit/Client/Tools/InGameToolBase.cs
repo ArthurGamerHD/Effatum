@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Keybinding;
 using System.Collections.Generic;
 
 namespace BuildersToolkit.Client.Tools
@@ -45,8 +46,8 @@ namespace BuildersToolkit.Client.Tools
 
         protected static void AddSelectionHints(List<ToolHint> hints)
         {
-            hints.Add(ToolHint.LeftClick("First Corner"));
-            hints.Add(ToolHint.RightClick("Second Corner"));
+            Keybinds.Selection.FirstCorner.AddHint(hints, "First Corner");
+            Keybinds.Selection.SecondCorner.AddHint(hints, "Second Corner");
         }
     }
 }

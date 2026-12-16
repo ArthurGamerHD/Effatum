@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Keybinding;
 using BuildersToolkit.Client.Building;
 using System;
 using System.Collections.Generic;
@@ -95,6 +96,7 @@ namespace BuildersToolkit.Client.Hud
         {
             _tools = tools;
             _selection = new ToolbarSlotSelection(tools);
+            RegisterToolKeybinds();
             for (int i = 1; i < tools.Tools.Count; i++)
                 _items.Add(new ToolPickerItemViewModel());
             _model = new ToolbarSlotViewModel(_items);
@@ -113,6 +115,12 @@ namespace BuildersToolkit.Client.Hud
         {
             if (_disposed)
                 return;
+            if (ConfigScreen.IsShown)
+            {
+                _selection.CancelPicker();
+                UpdateCursor();
+                return;
+            }
             if (!CreativeState.IsCreative)
                 _selection.Clear();
             else if (IsToolbarVisible() && !MyAPIGateway.Gui.ChatEntryVisible)
@@ -130,6 +138,9 @@ namespace BuildersToolkit.Client.Hud
             _replaceDrag.HandleInput(_cursorHeld, _cursorHeld && _view.IsPointerOver);
             _paintDrag.HandleInput(CreativeState.IsCreative && !MyAPIGateway.Gui.ChatEntryVisible);
             _builderAssist.HandleInput(_cursorHeld);
+            if (CreativeState.IsCreative && IsToolbarVisible() && !MyAPIGateway.Gui.ChatEntryVisible &&
+                MyAPIGateway.Gui.ActiveGamePlayScreen == null && !MyAPIGateway.Gui.IsCursorVisible)
+                KeybindActions.HandleInput();
             if (HandleUndo())
                 return;
             if (IsToolbarVisible() && !MyAPIGateway.Gui.ChatEntryVisible && !MyAPIGateway.Gui.IsCursorVisible &&
@@ -137,28 +148,41 @@ namespace BuildersToolkit.Client.Hud
                 _tools.HandleInput();
         }
 
-        // Ctrl+Z undoes this player's last edit, whatever made it: the slot's tools, the drag replace or the build
-        // modes, which work with the vanilla placer out; Ctrl+Y or Ctrl+Shift+Z redoes. Without a tool out, only when
-        // there is something to undo or redo.
+        // A "Switch to Tool" keybind per registered tool: selects the toolkit's slot with that tool, as its key does.
+        void RegisterToolKeybinds()
+        {
+            for (int i = 0; i < _tools.Tools.Count; i++)
+            {
+                int index = i;
+                string name = _tools.Tools[i].Name;
+                KeybindActions.Register("Tools", "SwitchTo" + name.Replace(" ", ""), "Switch to Tool \"" + name + "\"",
+                    () =>
+                    {
+                        _tools.Select(index);
+                        _selection.Select();
+                        _tools.SetSlotSelected(true);
+                    });
+            }
+        }
+
+        // Undo takes back this player's last edit, whatever made it: the slot's tools, the drag replace or the build
+        // modes, which work with the vanilla placer out. Without a tool out, only when there is something to undo or
+        // redo.
         bool HandleUndo()
         {
-            var input = MyAPIGateway.Input;
             // The colour picker is the one screen that still undoes: a paint dragged from it is undone where it was made.
             bool screenFree = VanillaColorPickerLayout.IsOpen ||
                               MyAPIGateway.Gui.ActiveGamePlayScreen == null && !MyAPIGateway.Gui.IsCursorVisible;
-            if (input == null || !CreativeState.IsCreative || !screenFree || MyAPIGateway.Gui.ChatEntryVisible ||
-                !input.IsAnyCtrlKeyPressed())
+            if (!CreativeState.IsCreative || !screenFree || MyAPIGateway.Gui.ChatEntryVisible)
                 return false;
-            bool z = input.IsNewKeyPressed(VRage.Input.MyKeys.Z);
-            bool redo = input.IsNewKeyPressed(VRage.Input.MyKeys.Y) || (z && input.IsAnyShiftKeyPressed());
-            if (redo)
+            if (Keybinds.Global.Redo.IsNewPressed())
             {
                 if (_tools.Active == null && JobClient.RedoCount == 0)
                     return false;
                 JobClient.Redo();
                 return true;
             }
-            if (!z || (_tools.Active == null && JobClient.UndoCount == 0))
+            if (!Keybinds.Global.Undo.IsNewPressed() || (_tools.Active == null && JobClient.UndoCount == 0))
                 return false;
             JobClient.Undo();
             return true;

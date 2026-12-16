@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Default keybinds, by context. Keys lists chords, comma separated: modifiers (Ctrl, Shift, Alt) then one key
+  (a VRage.Input.MyKeys name: Z, Delete, OemTilde...), mouse button (LeftButton, RightButton, MiddleButton,
+  ExtraButton1, ExtraButton2; or LMB, RMB, MMB) or Wheel, joined with "+". Modifiers alone ("Ctrl+Alt") are held.
+  The modifiers must match exactly: Shift+Z does not fire with Ctrl also held.
+
+  An action has at most two keyboard chords and one mouse chord (a button or the wheel), as the game's controls.
+
+  Players override any action in the mod's Settings.xml (local storage), under <Keybinds>, with the same
+  <Context Name="..."><Bind Action="..." Keys="..." /></Context> shape; Keys="" unbinds it.
+-->
+<Keybinds>
+  <Context Name="Global">
+    <Bind Action="Undo" Keys="Ctrl+Z" />
+    <Bind Action="Redo" Keys="Ctrl+Y, Ctrl+Shift+Z" />
+    <Bind Action="BlockPicker" Keys="Ctrl+G" />
+  </Context>
+
+  <Context Name="Toolbar">
+    <Bind Action="SelectSlot" Keys="OemTilde" />
+    <Bind Action="ToolPicker" Keys="Alt" />
+    <Bind Action="SettingsMenu" Keys="Ctrl+Alt" />
+  </Context>
+
+  <Context Name="Selection">
+    <Bind Action="FirstCorner" Keys="LeftButton" />
+    <Bind Action="SecondCorner" Keys="RightButton" />
+  </Context>
+
+  <!-- Move, Clone, Stack and Smear, once the selection is complete. -->
+  <Context Name="Placement">
+    <Bind Action="Cancel" Keys="LeftButton" />
+    <Bind Action="Confirm" Keys="RightButton" />
+    <Bind Action="MoveTo" Keys="MiddleButton" />
+    <Bind Action="Nudge" Keys="Wheel" />
+    <Bind Action="ResizeSelection" Keys="Shift+Wheel" />
+    <Bind Action="GrowSelection" Keys="Ctrl+Shift+Wheel" />
+    <Bind Action="MoveSelection" Keys="Ctrl+Wheel" />
+    <Bind Action="Rotate" Keys="Ctrl+R" />
+    <Bind Action="Flip" Keys="Ctrl+F" />
+    <Bind Action="KeepExisting" Keys="Ctrl+O" />
+  </Context>
+
+  <!-- Every tool, while not pasting. -->
+  <Context Name="Clipboard">
+    <Bind Action="Copy" Keys="Ctrl+C" />
+    <Bind Action="Paste" Keys="Ctrl+V" />
+    <Bind Action="EraseSelection" Keys="Delete" />
+  </Context>
+
+  <Context Name="Paste">
+    <Bind Action="Cancel" Keys="LeftButton, Escape" />
+    <Bind Action="Confirm" Keys="RightButton" />
+    <Bind Action="MoveTo" Keys="MiddleButton, Ctrl+V" />
+    <Bind Action="Nudge" Keys="Wheel" />
+    <Bind Action="Rotate" Keys="Ctrl+R" />
+    <Bind Action="Flip" Keys="Ctrl+F" />
+    <Bind Action="KeepExisting" Keys="Ctrl+O" />
+  </Context>
+
+  <Context Name="Erase">
+    <Bind Action="FirstCorner" Keys="LeftButton" />
+    <Bind Action="SecondCorner" Keys="RightButton" />
+    <Bind Action="EraseConnected" Keys="RightButton" />
+    <Bind Action="GrowSelection" Keys="MiddleButton" />
+  </Context>
+
+  <Context Name="Extrude">
+    <Bind Action="Extrude" Keys="RightButton" />
+    <Bind Action="Intrude" Keys="LeftButton" />
+    <Bind Action="MaxBlocks" Keys="Wheel" />
+    <Bind Action="MaxBlocksBy10" Keys="Ctrl+Wheel" />
+    <Bind Action="MaxBlocksBy100" Keys="Shift+Wheel" />
+    <Bind Action="MaxBlocksBy1000" Keys="Ctrl+Shift+Wheel" />
+  </Context>
+
+  <!-- Dragging a block from the toolbar onto a grid, or a grid's block onto the toolbar. -->
+  <Context Name="ReplaceDrag">
+    <Bind Action="Cancel" Keys="RightButton, Escape" />
+    <Bind Action="CycleVariant" Keys="Wheel" />
+    <Bind Action="Connected" Keys="Ctrl" />
+    <Bind Action="WholeGrid" Keys="Ctrl+Shift" />
+  </Context>
+
+  <!-- Dragging a colour in the vanilla colour picker. -->
+  <Context Name="PaintDrag">
+    <Bind Action="Cancel" Keys="RightButton" />
+    <Bind Action="Connected" Keys="Ctrl" />
+    <Bind Action="SameColor" Keys="Shift" />
+    <Bind Action="WholeGrid" Keys="Ctrl+Shift" />
+  </Context>
+
+  <!-- The cube builder with the build modes. -->
+  <Context Name="BuilderAssist">
+    <Bind Action="Tinker" Keys="RightButton" />
+    <Bind Action="AngelDistance" Keys="Ctrl+Wheel" />
+  </Context>
+
+  <!--
+    Undo (2817339481) undoes on any chord with Ctrl and Z, and redoes on any with Ctrl and Y, so ours moves off Ctrl.
+  -->
+  <ModOverride Mods="2817339481">
+    <Context Name="Global">
+      <Bind Action="Undo" Keys="Shift+Z" />
+      <Bind Action="Redo" Keys="Shift+Y" />
+    </Context>
+  </ModOverride>
+
+  <!-- Block pickers that take the aimed block on Ctrl+G (Ctrl with the build screen key), whatever else is held. -->
+  <ModOverride Mods="2965172919, 3835308489">
+    <Context Name="Global">
+      <Bind Action="BlockPicker" Keys="Shift+G" />
+    </Context>
+  </ModOverride>
+</Keybinds>

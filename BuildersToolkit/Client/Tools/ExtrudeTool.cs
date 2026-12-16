@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Keybinding;
 using System;
 using System.Collections.Generic;
 using BuildersToolkit.Client.Editing;
@@ -55,16 +56,20 @@ namespace BuildersToolkit.Client.Tools
             if (_grid == null || _face.Targets.Count == 0)
                 return;
 
-            if (input.IsNewRightMousePressed())
+            if (Keybinds.Extrude.ExtrudeFace.IsNewPressed())
                 Send(false);
-            else if (input.IsNewLeftMousePressed())
+            else if (Keybinds.Extrude.IntrudeFace.IsNewPressed())
                 Send(true);
             else if (input.DeltaMouseScrollWheelValue() != 0)
             {
                 var sign = input.DeltaMouseScrollWheelValue() > 0 ? 1 : -1;
-                var multi = 1 * (input.IsAnyCtrlKeyPressed() ? 10 : 1) * (input.IsAnyShiftKeyPressed() ? 100 : 1);
+                int multi = Keybinds.Extrude.MaxBlocks.IsWheelHeld() ? 1
+                    : Keybinds.Extrude.MaxBlocksBy10.IsWheelHeld() ? 10
+                    : Keybinds.Extrude.MaxBlocksBy100.IsWheelHeld() ? 100
+                    : Keybinds.Extrude.MaxBlocksBy1000.IsWheelHeld() ? 1000
+                    : 0;
                 var old = MaxBlocks;
-                MaxBlocks = MathHelper.Clamp(ExtrudeFace.MAX_BLOCKS, 1, MaxBlocks + sign * multi);
+                MaxBlocks = MathHelper.Clamp(MaxBlocks + sign * multi, 1, ExtrudeFace.MAX_BLOCKS);
                 if(old != MaxBlocks)
                     Invalidate();
             }
@@ -72,14 +77,14 @@ namespace BuildersToolkit.Client.Tools
 
         public override void GetHints(List<ToolHint> hints)
         {
-            hints.Add(ToolHint.RightClick("Extrude"));
-            hints.Add(ToolHint.LeftClick("Intrude"));
+            Keybinds.Extrude.ExtrudeFace.AddHint(hints, "Extrude");
+            Keybinds.Extrude.IntrudeFace.AddHint(hints, "Intrude");
             if (_face.Targets.Count > 0)
                 hints.Add(ToolHint.Status("Face: " + _face.Targets.Count +
                                           (_face.Truncated ? "+ blocks (capped)" : " blocks") + "\n" +
                                           "Max: " + MaxBlocks + "/" + ExtrudeFace.MAX_BLOCKS));
 
-            hints.Add(ToolHint.Scroll("Max blocks"));
+            Keybinds.Extrude.MaxBlocks.AddHint(hints, "Max blocks");
         }
 
         void Invalidate()

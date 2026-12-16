@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Keybinding;
 using BuildersToolkit.Common.Editing;
 using BuildersToolkit.Client.Editing;
 using System;
@@ -62,7 +63,7 @@ namespace BuildersToolkit.Client.Tools
 
         protected override void AddPlacingHints(List<ToolHint> hints)
         {
-            hints.Add(ToolHint.Scroll("Stack"));
+            Keybinds.Placement.Nudge.AddHint(hints, "Stack");
             if (_steps == Vector3I.Zero)
                 return;
             int x = Math.Abs(_steps.X) + 1, y = Math.Abs(_steps.Y) + 1, z = Math.Abs(_steps.Z) + 1;

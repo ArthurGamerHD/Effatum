@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Keybinding;
 using System.Collections.Generic;
 using BuildersToolkit.Client.Editing;
 using BuildersToolkit.Client.Hud;
@@ -82,7 +83,7 @@ namespace BuildersToolkit.Client.Building
 
             _angelGrid = null;
             UpdateAngelClicks();
-            if (tinker && !cursorOut && input.IsNewRightMousePressed())
+            if (tinker && !cursorOut && Keybinds.BuilderAssist.Tinker.IsNewPressed())
                 Tinker();
             if (!active)
                 return;
@@ -303,12 +304,12 @@ namespace BuildersToolkit.Client.Building
             return true;
         }
 
-        // Ctrl+wheel sets the distance (the wheel alone is the placer's block variants). The block takes the
+        // The distance has its own wheel chord: the wheel alone is the placer's block variants. The block takes the
         // placer's rotation, turned to the nearest of the grid's axes.
         void UpdateAngel(MyCubeBuilder builder, MyCubeBlockDefinition block, VRage.ModAPI.IMyInput input)
         {
-            int wheel = input.DeltaMouseScrollWheelValue();
-            if (wheel != 0 && input.IsAnyCtrlKeyPressed())
+            int wheel = Keybinds.BuilderAssist.AngelDistance.Wheel();
+            if (wheel != 0)
                 _angelCells = MathHelper.Clamp(_angelCells + (wheel > 0 ? 1 : -1), ANGEL_MIN_CELLS, ANGEL_MAX_CELLS);
 
             IMyCubeGrid aimedGrid;

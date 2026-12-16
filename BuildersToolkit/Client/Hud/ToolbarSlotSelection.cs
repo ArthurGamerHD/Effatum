@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Keybinding;
 using System;
 using BuildersToolkit.Client.Tools;
 using Sandbox.Game;
@@ -9,17 +10,16 @@ using VRage.Utils;
 namespace BuildersToolkit.Client.Hud
 {
     /// <summary>
-    /// Whether the toolkit's slot is the selected one, and its activation blink. Pressing the slot's key selects it
-    /// and blinks it, as a vanilla slot does when activated; selecting anything on the vanilla toolbar deselects it.
-    /// The key is also vanilla's SLOT0 (unequip), so selecting our slot puts the hand tool away on its own.
-    /// Holding Alt while selected opens the tool picker: the mouse wheel moves its highlight, releasing Alt picks it.
-    /// Ctrl+Alt opens the menu with the slot not selected, for its settings alone; Ctrl may then be let go.
+    /// Whether the toolkit's slot is the selected one, and its activation blink. Pressing the slot's key
+    /// (<see cref="Keybinds.Toolbar.SelectSlot"/>, by default the one left of "1") selects it and blinks it, as a
+    /// vanilla slot does when activated; selecting anything on the vanilla toolbar deselects it. The default key is also
+    /// vanilla's SLOT0 (unequip), so selecting our slot puts the hand tool away on its own.
+    /// Holding <see cref="Keybinds.Toolbar.ToolPicker"/> (Alt) while selected opens the tool picker: the mouse wheel
+    /// moves its highlight, releasing it picks. <see cref="Keybinds.Toolbar.SettingsMenu"/> (Ctrl+Alt) opens the menu
+    /// with the slot not selected, for its settings alone; Ctrl may then be let go.
     /// </summary>
     public sealed class ToolbarSlotSelection
     {
-        /// <summary>The key left of "1": ` on US layouts, ' on ABNT2.</summary>
-        public const MyKeys SLOT_KEY = MyKeys.OemTilde;
-
         // MyGuiGridItem.MILISSECONDS_TO_BLINK.
         const double BLINK_MS = 400.0;
 
@@ -80,12 +80,8 @@ namespace BuildersToolkit.Client.Hud
                 return;
 
             bool vanillaActive = IsVanillaSelectionActive();
-            if (input.IsNewKeyPressed(SLOT_KEY))
-            {
-                IsSelected = true;
-                _blinkStart = DateTime.UtcNow;
-                HudSounds.Click();
-            }
+            if (Keybinds.Toolbar.SelectSlot.IsNewPressed())
+                Select();
             else if (input.IsNewGameControlPressed(MyControlsSpace.SLOT0))
             {
                 // SLOT0 from another key (0) empties the hands, our slot included (our key is handled above); the
@@ -106,8 +102,12 @@ namespace BuildersToolkit.Client.Hud
 
         void HandlePicker(VRage.ModAPI.IMyInput input)
         {
-            bool alt = input.IsAnyAltKeyPressed() && _tools.Tools.Count > 0;
-            if (alt && !IsPickerOpen && !IsSelected && input.IsAnyCtrlKeyPressed())
+            if (_tools.Tools.Count == 0)
+            {
+                CancelPicker();
+                return;
+            }
+            if (!IsPickerOpen && !IsSelected && Keybinds.Toolbar.SettingsMenu.IsHeld())
             {
                 IsPickerOpen = true;
                 IsSettingsOnly = true;
@@ -115,7 +115,8 @@ namespace BuildersToolkit.Client.Hud
             }
             if (IsSettingsOnly)
             {
-                if (!alt)
+                // Held loosely, the settings stay open as the menu's chord is let go down to the picker's.
+                if (!Keybinds.Toolbar.SettingsMenu.IsHeld(false) && !Keybinds.Toolbar.ToolPicker.IsHeld(false))
                 {
                     IsPickerOpen = false;
                     IsSettingsOnly = false;
@@ -123,15 +124,17 @@ namespace BuildersToolkit.Client.Hud
                 return;
             }
 
-            bool altHeld = IsSelected && alt;
-            if (altHeld && !IsPickerOpen)
+            bool pickerHeld = IsSelected && (IsPickerOpen
+                ? Keybinds.Toolbar.ToolPicker.IsHeld(false)
+                : Keybinds.Toolbar.ToolPicker.IsHeld());
+            if (pickerHeld && !IsPickerOpen)
             {
                 IsPickerOpen = true;
                 PickerSlotIndex = _tools.CurrentIndex;
                 PickerIndex = PickerSlotIndex;
                 _pickerPosition = _tools.Tools.Count - 1;
             }
-            else if (!altHeld && IsPickerOpen)
+            else if (!pickerHeld && IsPickerOpen)
             {
                 IsPickerOpen = false;
                 if (IsSelected && PickerIndex != _tools.CurrentIndex)
@@ -156,6 +159,14 @@ namespace BuildersToolkit.Client.Hud
             if (position >= _tools.Tools.Count - 1)
                 return PickerSlotIndex;
             return position < PickerSlotIndex ? position : position + 1;
+        }
+
+        /// <summary>Selects the slot as its key does: blinks and clicks.</summary>
+        public void Select()
+        {
+            IsSelected = true;
+            _blinkStart = DateTime.UtcNow;
+            HudSounds.Click();
         }
 
         public void CancelPicker()

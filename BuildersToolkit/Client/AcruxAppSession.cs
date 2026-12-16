@@ -6,6 +6,7 @@ using Acrux.Styling;
 using Adk.Utils;
 using Acrux.Toolkit;
 using BuildersToolkit.Client.Hud;
+using BuildersToolkit.Client.Keybinding;
 using BuildersToolkit.Client.Networking;
 using BuildersToolkit.Server;
 using Generated;
@@ -60,8 +61,7 @@ namespace BuildersToolkit
             AcruxUiToolkitClient.Connect(TOOLKIT_REPLY_CHANNEL, OnUiReady);
 
             UserSettings.Load();
-            Compatibility.Load(Mod);
-            BlockPicker.Load();
+            Keybinds.Load(Mod);
         }
 
         void OnUiReady()
@@ -121,6 +121,7 @@ namespace BuildersToolkit
 
         string LoadModFile(string path)
         {
+            path = path.TrimStart('/');
             if (!MyAPIGateway.Utilities.FileExistsInModLocation(path, Mod))
                 return null;
             using (TextReader reader = MyAPIGateway.Utilities.ReadFileInModLocation(path, Mod))
@@ -133,6 +134,7 @@ namespace BuildersToolkit
             {
                 if (IsUiReady)
                 {
+                    ConfigScreen.Unload();
                     if (_hud != null)
                         _hud.Dispose();
                     _hud = null;
@@ -154,7 +156,8 @@ namespace BuildersToolkit
             HudSounds.Unload();
             ToolbarPages.Unload();
             BlockStageMemory.Unload();
-            BlockPicker.Unload();
+            KeybindActions.Clear();
+            Keybinds.Unload();
             BuildModes.Unload();
 
             IsUiReady = false;

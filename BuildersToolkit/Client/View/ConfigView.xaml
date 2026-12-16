@@ -1,0 +1,124 @@
+<Window xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:viewModel="using:BuildersToolkit.Client.ViewModel"
+        x:Class="BuildersToolkit.Client.View.ConfigView"
+        x:DataType="viewModel:ConfigViewModel"
+        Design.DataContext="{x:Static viewModel:ConfigViewModelPreview.Default}"
+        Classes="config-window"
+        Title="Keyboard &amp; Mouse Options"
+        CanMaximize="False"
+        CanMinimize="False"
+        Width="1028.6"
+        Height="1022.3"
+        Padding="0">
+  <!-- The keybinds as the game's Keyboard & Mouse options (MyGuiScreenOptionsMouseKeyboard): the caption, a combo box
+       picking the context with Defaults beside it, that context's actions in the game's columns, then OK and Cancel.
+       Each part is placed by its margin where the game's code puts it (ConfigScreen.Layout); the rows' sizes are
+       resources it sets at the screen's scale (Data/Gui/Styles/BuildersToolkit/Config.xaml). -->
+  <Grid x:Name="Layout">
+    <TextBlock x:Name="Caption" Classes="config-caption" Text="Keyboard &amp; Mouse Options"
+               HorizontalAlignment="Center" VerticalAlignment="Top" />
+    <Button x:Name="CloseX" Classes="close-button" Command="{Binding CancelCommand}" HorizontalAlignment="Right"
+            VerticalAlignment="Top" />
+    <Border x:Name="TopSeparator" Classes="config-separator" HorizontalAlignment="Left" VerticalAlignment="Top" />
+    <ComboBox x:Name="Category" Classes="config-category" ItemsSource="{Binding CategoryOptions}"
+              SelectedIndex="{Binding CategoryIndex, Mode=TwoWay}" HorizontalAlignment="Left" VerticalAlignment="Top"
+              ToolTip.Tip="Choose controls category" ToolTip.ShowDelay="333"
+              ToolTip.HorizontalOffset="36"
+              ToolTip.VerticalOffset="32.4" />
+    <Button x:Name="Defaults" Classes="config-defaults" Command="{Binding DefaultsCommand}" HorizontalAlignment="Left"
+            VerticalAlignment="Top" ToolTip.Tip="Set controls to default values" ToolTip.ShowDelay="333"
+            ToolTip.HorizontalOffset="36"
+            ToolTip.VerticalOffset="32.4">
+      <TextBlock Classes="config-button-text config-defaults-text" Text="Defaults" />
+    </Button>
+    <Border x:Name="MiddleSeparator" Classes="config-separator" HorizontalAlignment="Left" VerticalAlignment="Top" />
+    <Grid x:Name="Columns" ColumnDefinitions="*,Auto,Auto,Auto" HorizontalAlignment="Left" VerticalAlignment="Top">
+      <Border Grid.Column="1" Classes="keybind-column-cell">
+        <TextBlock Classes="keybind-column" Text="Keyboard 1" />
+      </Border>
+      <Border Grid.Column="2" Classes="keybind-column-cell">
+        <TextBlock Classes="keybind-column" Text="Keyboard 2" />
+      </Border>
+      <Border Grid.Column="3" Classes="keybind-column-cell">
+        <TextBlock Classes="keybind-column" Text="Mouse" />
+      </Border>
+    </Grid>
+    <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                  HorizontalAlignment="Left" VerticalAlignment="Top">
+      <ItemsControl ItemsSource="{Binding Groups}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="viewModel:KeybindGroupViewModel">
+            <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding IsSelected}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="viewModel:KeybindRowViewModel">
+                  <Grid Classes="keybind-row" ColumnDefinitions="*,Auto,Auto,Auto">
+                    <TextBlock Classes="keybind-label" Text="{Binding Label}" ToolTip.Tip="{Binding DefaultTip}"
+                               ToolTip.ShowDelay="333" ToolTip.HorizontalOffset="36"
+                               ToolTip.VerticalOffset="32.4" />
+                    <Button Grid.Column="1" Classes="keybind"
+                            Command="{Binding CaptureKeyboard1Command}" ToolTip.Tip="Click to edit&#10;Right click to remove binding"
+                            ToolTip.ShowDelay="333" ToolTip.HorizontalOffset="36"
+                            ToolTip.VerticalOffset="32.4">
+                      <TextBlock Classes="config-button-text" Text="{Binding Keyboard1Text}" />
+                    </Button>
+                    <Button Grid.Column="2" Classes="keybind"
+                            Command="{Binding CaptureKeyboard2Command}" ToolTip.Tip="Click to edit&#10;Right click to remove binding"
+                            ToolTip.ShowDelay="333" ToolTip.HorizontalOffset="36"
+                            ToolTip.VerticalOffset="32.4">
+                      <TextBlock Classes="config-button-text" Text="{Binding Keyboard2Text}" />
+                    </Button>
+                    <Button Grid.Column="3" Classes="keybind"
+                            Command="{Binding CaptureMouseCommand}" ToolTip.Tip="Click to edit&#10;Right click to remove binding"
+                            ToolTip.ShowDelay="333" ToolTip.HorizontalOffset="36"
+                            ToolTip.VerticalOffset="32.4">
+                      <TextBlock Classes="config-button-text" Text="{Binding MouseText}" />
+                    </Button>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <Border x:Name="BottomSeparator" Classes="config-separator" HorizontalAlignment="Left" VerticalAlignment="Top" />
+    <Button x:Name="OkButton" Classes="config-dialog-button" Command="{Binding OkCommand}" HorizontalAlignment="Left"
+            VerticalAlignment="Top" ToolTip.Tip="Apply changes" ToolTip.ShowDelay="333"
+            ToolTip.HorizontalOffset="36"
+            ToolTip.VerticalOffset="32.4">
+      <TextBlock Classes="config-button-text" Text="OK" />
+    </Button>
+    <Button x:Name="CancelButton" Classes="config-dialog-button" Command="{Binding CancelCommand}"
+            HorizontalAlignment="Left" VerticalAlignment="Top" ToolTip.Tip="Return to previous menu"
+            ToolTip.ShowDelay="333" ToolTip.HorizontalOffset="36"
+            ToolTip.VerticalOffset="32.4">
+      <TextBlock Classes="config-button-text" Text="Cancel" />
+    </Button>
+    <!-- The game's SELECT CONTROL box (MyGuiControlAssignKeyMessageBox): a message box without buttons, over a fade,
+         naming the action and showing the chord held so far. ConfigScreen.Layout places its parts. -->
+    <Grid x:Name="SelectOverlay" Classes="select-overlay" IsVisible="{Binding IsSelecting}">
+      <Border x:Name="SelectBox" Classes="select-box" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Grid x:Name="SelectContent" Classes="select-content">
+          <TextBlock x:Name="SelectCaption" Classes="select-caption" Text="SELECT CONTROL"
+                     HorizontalAlignment="Center" VerticalAlignment="Top" />
+          <Border x:Name="SelectTopSeparator" Classes="config-separator" HorizontalAlignment="Center"
+                  VerticalAlignment="Top" />
+          <TextBlock x:Name="SelectMessage" Classes="select-text" Text="{Binding SelectText}"
+                     HorizontalAlignment="Center" />
+          <TextBlock x:Name="SelectName" Classes="select-text select-name" Text="{Binding SelectControl}"
+                     HorizontalAlignment="Center" />
+          <TextBlock x:Name="SelectKeys" Classes="select-text" Text="{Binding SelectKeys}"
+                     HorizontalAlignment="Center" />
+          <Border x:Name="SelectBottomSeparator" Classes="config-separator" HorizontalAlignment="Center"
+                  VerticalAlignment="Top" />
+          <TextBlock x:Name="SelectEscape" Classes="select-text" Text="Press Escape to Cancel"
+                     HorizontalAlignment="Center" />
+        </Grid>
+      </Border>
+    </Grid>
+    <!-- Holds the game's confirmations (removing a binding, Defaults): a MessageBox, which markup cannot create
+         (ConfigView.cs). It draws in the tree's overlay pass, over the whole screen. -->
+    <Border x:Name="ConfirmHost" />
+  </Grid>
+</Window>

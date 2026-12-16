@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Keybinding;
 using BuildersToolkit.Client.Building;
 using BuildersToolkit.Common.Grids;
 using System;
@@ -117,9 +118,9 @@ namespace BuildersToolkit.Client.Tools
             var input = MyAPIGateway.Input;
             if (input == null || !_aim.IsSet || IsLocked)
                 return;
-            if (input.IsNewLeftMousePressed())
+            if (Keybinds.Selection.FirstCorner.IsNewPressed())
                 SetCorner(ref _first, ref _second);
-            else if (input.IsNewRightMousePressed())
+            else if (Keybinds.Selection.SecondCorner.IsNewPressed())
                 SetCorner(ref _second, ref _first);
         }
 

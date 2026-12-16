@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Keybinding;
 using Acrux.ScreenSpace;
 using System;
 using System.Collections.Generic;
@@ -21,7 +22,7 @@ namespace BuildersToolkit.Client.Hud
     /// cursor becomes it; with Ctrl, the blocks of its type connected to it too; with Ctrl+Shift, every block of its
     /// type on the grid. A slot holding a group of blocks starts on the one last built with, and the mouse wheel
     /// changes it mid-drag, as it does in the cube builder. The other way, drag a block from a grid onto a slot of the
-    /// character toolbar: the slot takes that block. Esc or a right click drops the drag.
+    /// character toolbar: the slot takes that block. Esc or a right click drops the drag (the defaults of Keybinds.ReplaceDrag).
     /// </summary>
     public sealed class ToolbarReplaceDrag : IDisposable
     {
@@ -92,7 +93,7 @@ namespace BuildersToolkit.Client.Hud
                     _highlight.Show(_pickGrid, new HashSet<IMySlimBlock> { _pickBlock });
             }
 
-            if (input.IsNewRightMousePressed() || input.IsNewKeyPressed(VRage.Input.MyKeys.Escape))
+            if (Keybinds.ReplaceDrag.Cancel.IsNewPressed(CursorHold))
             {
                 Cancel();
                 return;
@@ -108,7 +109,9 @@ namespace BuildersToolkit.Client.Hud
                 return;
             }
 
-            Scroll(input.DeltaMouseScrollWheelValue());
+            // The wheel turns with the drop mode's modifiers held too.
+            Scroll(Keybinds.ReplaceDrag.CycleVariant.Wheel(CursorHold | Keybinds.ReplaceDrag.Connected.Modifiers |
+                                                           Keybinds.ReplaceDrag.WholeGrid.Modifiers));
             UpdateTarget(cursor, input);
             if (!input.IsLeftMousePressed())
                 Drop();
@@ -125,6 +128,9 @@ namespace BuildersToolkit.Client.Hud
             MyScreenSpaceSprite.DrawPixels(_icon, destination, null, Color.White * ICON_ALPHA, 0f,
                 MyScreenSpaceLayer.AboveHud);
         }
+
+        // The drag runs with the overlay cursor out, which the tool picker's chord holds: its modifiers are not the drag's.
+        static Modifiers CursorHold => Keybinds.Toolbar.ToolPicker.Modifiers;
 
         // True when the press was on a toolbar slot, whatever it holds.
         bool TryStart(Vector2 cursor)
@@ -229,9 +235,9 @@ namespace BuildersToolkit.Client.Hud
             if (!TryGetBlockUnder(cursor, out grid, out cell) || grid.GridSizeEnum != _block.CubeSize)
                 grid = null;
 
-            ReplaceMode mode = !input.IsAnyCtrlKeyPressed() ? ReplaceMode.Single
-                : input.IsAnyShiftKeyPressed() ? ReplaceMode.Grid
-                : ReplaceMode.Connected;
+            ReplaceMode mode = Keybinds.ReplaceDrag.WholeGrid.IsHeld(true, CursorHold) ? ReplaceMode.Grid
+                : Keybinds.ReplaceDrag.Connected.IsHeld(true, CursorHold) ? ReplaceMode.Connected
+                : ReplaceMode.Single;
             int mirrors = -1;
             if (grid != null)
             {

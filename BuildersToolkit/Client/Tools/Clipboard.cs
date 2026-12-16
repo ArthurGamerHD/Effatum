@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Keybinding;
 using System;
 using System.Collections.Generic;
 using BuildersToolkit.Client.Editing;
@@ -74,18 +75,17 @@ namespace BuildersToolkit.Client.Tools
                 return true;
             }
 
-            bool ctrl = input.IsAnyCtrlKeyPressed();
-            if (ctrl && input.IsNewKeyPressed(MyKeys.C))
+            if (Keybinds.Clipboard.Copy.IsNewPressed())
             {
                 Copy(selection);
                 return true;
             }
-            if (ctrl && input.IsNewKeyPressed(MyKeys.V))
+            if (Keybinds.Clipboard.Paste.IsNewPressed())
             {
                 StartPasting(selection);
                 return true;
             }
-            if (!ctrl && input.IsNewKeyPressed(MyKeys.Delete) && selection.IsComplete)
+            if (Keybinds.Clipboard.EraseSelection.IsNewPressed() && selection.IsComplete)
             {
                 Delete(selection);
                 return true;
@@ -114,25 +114,25 @@ namespace BuildersToolkit.Client.Tools
         {
             if (_pasting)
             {
-                hints.Add(ToolHint.LeftClick("Cancel"));
-                hints.Add(ToolHint.RightClick("Paste"));
-                hints.Add(ToolHint.MiddleClick("Move To"));
-                hints.Add(ToolHint.Scroll("Nudge"));
-                hints.Add(ToolHint.Press("Ctrl+R", "Rotate"));
-                hints.Add(ToolHint.Press("Ctrl+F", "Flip"));
-                hints.Add(ToolHint.Press("Ctrl+O",
-                    "Keep Existing: " + PlacementOptions.YesNo(PlacementOptions.KeepExisting)));
+                Keybinds.Paste.Cancel.AddHint(hints, "Cancel");
+                Keybinds.Paste.Confirm.AddHint(hints, "Paste");
+                Keybinds.Paste.MoveTo.AddHint(hints, "Move To");
+                Keybinds.Paste.Nudge.AddHint(hints, "Nudge");
+                Keybinds.Paste.Rotate.AddHint(hints, "Rotate");
+                Keybinds.Paste.Flip.AddHint(hints, "Flip");
+                Keybinds.Paste.KeepExisting.AddHint(hints,
+                    "Keep Existing: " + PlacementOptions.YesNo(PlacementOptions.KeepExisting));
                 return;
             }
 
             if (selection.IsComplete)
             {
-                hints.Add(ToolHint.Press("Ctrl+C", "Copy"));
+                Keybinds.Clipboard.Copy.AddHint(hints, "Copy");
                 if (showDelete)
-                    hints.Add(ToolHint.Press("Delete", "Erase Selection"));
+                    Keybinds.Clipboard.EraseSelection.AddHint(hints, "Erase Selection");
             }
             if (_content != null)
-                hints.Add(ToolHint.Press("Ctrl+V", "Paste"));
+                Keybinds.Clipboard.Paste.AddHint(hints, "Paste");
         }
 
         public void Dispose()
@@ -213,27 +213,25 @@ namespace BuildersToolkit.Client.Tools
 
         void HandlePasting(SelectionContext selection, VRage.ModAPI.IMyInput input)
         {
-            if (_grid == null || _grid.MarkedForClose || input.IsNewKeyPressed(MyKeys.Escape) ||
-                input.IsNewLeftMousePressed())
+            if (_grid == null || _grid.MarkedForClose || Keybinds.Paste.Cancel.IsNewPressed())
             {
                 StopPasting();
                 return;
             }
 
-            if (input.IsNewRightMousePressed())
+            if (Keybinds.Paste.Confirm.IsNewPressed())
             {
                 Paste();
                 return;
             }
 
-            bool ctrl = input.IsAnyCtrlKeyPressed();
-            if (input.IsNewMiddleMousePressed() || ctrl && input.IsNewKeyPressed(MyKeys.V))
+            if (Keybinds.Paste.MoveTo.IsNewPressed())
                 MoveToAim(selection);
-            if (ctrl && input.IsNewKeyPressed(MyKeys.O))
+            if (Keybinds.Paste.KeepExisting.IsNewPressed())
                 PlacementOptions.KeepExisting = !PlacementOptions.KeepExisting;
-            if (ctrl && input.IsNewKeyPressed(MyKeys.R))
+            if (Keybinds.Paste.Rotate.IsNewPressed())
                 _rotation = _rotation.Then(GridRotation.QuarterTurn(CameraAxis()));
-            else if (ctrl && input.IsNewKeyPressed(MyKeys.F))
+            else if (Keybinds.Paste.Flip.IsNewPressed())
                 _rotation = _rotation.Then(GridRotation.Mirror(CameraAxis()));
 
             // Notches can arrive split across frames: keep the remainder.
@@ -242,7 +240,8 @@ namespace BuildersToolkit.Client.Tools
             if (notches != 0)
             {
                 _wheel -= notches * WHEEL_NOTCH;
-                _anchor += CameraAxis() * notches;
+                if (Keybinds.Paste.Nudge.IsWheelHeld())
+                    _anchor += CameraAxis() * notches;
             }
 
             RefreshPreview();

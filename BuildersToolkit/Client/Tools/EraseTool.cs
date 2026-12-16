@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Keybinding;
 using System.Collections.Generic;
 using BuildersToolkit.Client.Editing;
 using BuildersToolkit.Client.Networking;
@@ -119,21 +120,18 @@ namespace BuildersToolkit.Client.Tools
             if (input == null)
                 return;
 
-            if (input.IsNewLeftMousePressed())
+            if (Keybinds.Erase.FirstCorner.IsNewPressed())
             {
                 if (!HasSelection)
                     Selection.Clear();
                 Selection.PickCorner(false);
             }
-            else if (input.IsNewMiddleMousePressed())
+            else if (Keybinds.Erase.GrowSelection.IsNewPressed())
                 Selection.ExpandToAim();
-            else if (input.IsNewRightMousePressed())
-            {
-                if (HasSelection)
-                    Selection.PickCorner(true);
-                else
-                    EraseConnected();
-            }
+            else if (HasSelection && Keybinds.Erase.SecondCorner.IsNewPressed())
+                Selection.PickCorner(true);
+            else if (!HasSelection && Keybinds.Erase.EraseConnected.IsNewPressed())
+                EraseConnected();
 
             RefreshHighlights();
         }
@@ -142,15 +140,15 @@ namespace BuildersToolkit.Client.Tools
         {
             if (HasSelection)
             {
-                hints.Add(ToolHint.LeftClick("First Corner"));
-                hints.Add(ToolHint.RightClick("Second Corner"));
+                Keybinds.Erase.FirstCorner.AddHint(hints, "First Corner");
+                Keybinds.Erase.SecondCorner.AddHint(hints, "Second Corner");
             }
             else
             {
-                hints.Add(ToolHint.LeftClick("Start Selection"));
-                hints.Add(ToolHint.RightClick("Erase Connected"));
+                Keybinds.Erase.FirstCorner.AddHint(hints, "Start Selection");
+                Keybinds.Erase.EraseConnected.AddHint(hints, "Erase Connected");
             }
-            hints.Add(ToolHint.MiddleClick("Grow Selection"));
+            Keybinds.Erase.GrowSelection.AddHint(hints, "Grow Selection");
         }
 
         void EraseConnected()

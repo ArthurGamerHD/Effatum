@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Xml.Serialization;
 using Adk.Utils;
+using BuildersToolkit.Client.Keybinding;
 using Sandbox.ModAPI;
-using VRage.Input;
 using VRage.Utils;
 
 namespace BuildersToolkit.Client
@@ -26,8 +28,13 @@ namespace BuildersToolkit.Client
         /// </summary>
         public bool MultiColorHighlight { get; set; }
 
-        /// <summary>With Ctrl, takes the block under the crosshair into the cube builder (BlockPicker).</summary>
-        public MyKeys BlockPickerKey { get; set; } = MyKeys.G;
+        /// <summary>
+        /// The player's keybinds, over the mod's Data/Keybinds.xml: an action listed here keeps only these chords
+        /// (see <see cref="Keybinding.Keybinds"/>).
+        /// </summary>
+        [XmlArray("Keybinds")]
+        [XmlArrayItem("Context")]
+        public List<KeybindContext> Keybinds { get; set; } = new List<KeybindContext>();
 
         public static void Load()
         {
@@ -50,7 +57,7 @@ namespace BuildersToolkit.Client
             }
         }
 
-        static void Save()
+        public static void Save()
         {
             try
             {

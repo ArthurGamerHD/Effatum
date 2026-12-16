@@ -1,6 +1,9 @@
+using System;
+using BuildersToolkit.Client.Keybinding;
 using Acrux.Core.Input;
 using Adk.Mvvm;
 using BuildersToolkit.Client.Building;
+using BuildersToolkit.Client.Hud;
 using VRageMath;
 
 namespace BuildersToolkit.Client.ViewModel
@@ -14,49 +17,31 @@ namespace BuildersToolkit.Client.ViewModel
     {
         public BuildModesViewModel()
         {
-            FastPlaceCommand = new DelegateCommand(_ =>
-            {
-                BuildModes.FastPlace = !BuildModes.FastPlace;
-                Refresh();
-            });
-            BulldozeCommand = new DelegateCommand(_ =>
-            {
-                BuildModes.Bulldoze = !BuildModes.Bulldoze;
-                Refresh();
-            });
-            NoUpdateCommand = new DelegateCommand(_ =>
-            {
-                BuildModes.NoUpdate = !BuildModes.NoUpdate;
-                Refresh();
-            });
-            ReplaceCommand = new DelegateCommand(_ =>
-            {
-                BuildModes.Replace = !BuildModes.Replace;
-                Refresh();
-            });
-            AngelCommand = new DelegateCommand(_ =>
-            {
-                BuildModes.Angel = !BuildModes.Angel;
-                Refresh();
-            });
-            PhaseCommand = new DelegateCommand(_ =>
-            {
-                BuildModes.NoClip = !BuildModes.NoClip;
-                Refresh();
-            });
-            CancelInertiaCommand = new DelegateCommand(_ =>
-            {
-                BuildModes.CancelInertia = !BuildModes.CancelInertia;
-                Refresh();
-            });
-            TinkerCommand = new DelegateCommand(_ =>
-            {
-                BuildModes.Tinker = !BuildModes.Tinker;
-                Refresh();
-            });
+            FastPlaceCommand = Toggle("FastPlace", "Fast Place", () => BuildModes.FastPlace = !BuildModes.FastPlace);
+            BulldozeCommand = Toggle("Bulldoze", "Bulldoze", () => BuildModes.Bulldoze = !BuildModes.Bulldoze);
+            NoUpdateCommand = Toggle("NoUpdate", "No Update", () => BuildModes.NoUpdate = !BuildModes.NoUpdate);
+            ReplaceCommand = Toggle("Replace", "Replace", () => BuildModes.Replace = !BuildModes.Replace);
+            AngelCommand = Toggle("Angel", "Angel", () => BuildModes.Angel = !BuildModes.Angel);
+            PhaseCommand = Toggle("Phase", "Phase", () => BuildModes.NoClip = !BuildModes.NoClip);
+            CancelInertiaCommand = Toggle("CancelInertia", "Cancel Inertia", () => BuildModes.CancelInertia = !BuildModes.CancelInertia);
+            TinkerCommand = Toggle("Tinker", "Tinker", () => BuildModes.Tinker = !BuildModes.Tinker);
+            ConfigCommand = new DelegateCommand(_ => ConfigScreen.Show());
             Refresh();
         }
 
+        // A mode button's command, and the same toggle as a "Toggle ... Mode" keybind.
+        ICommand Toggle(string name, string label, Action toggle)
+        {
+            Action run = () =>
+            {
+                toggle();
+                Refresh();
+            };
+            KeybindActions.Register("Modes", "Toggle" + name, "Toggle " + label + " Mode", run);
+            return new DelegateCommand(_ => run());
+        }
+
+        public ICommand ConfigCommand { get; }
         public ICommand FastPlaceCommand { get; }
         public ICommand BulldozeCommand { get; }
         public ICommand NoUpdateCommand { get; }
@@ -146,6 +131,12 @@ namespace BuildersToolkit.Client.ViewModel
 
         [PreviewWith("Cancel Inertia\nThe jetpack moves only while a movement key is held, at the spectator camera's speed, with no momentum. Without No Clip it stops at walls.")] [ObservableProperty]
         string _cancelInertiaTip = "Cancel Inertia\nThe jetpack moves only while a movement key is held, at the spectator camera's speed, with no momentum. Without No Clip it stops at walls.";
+
+        [PreviewWith("BuildersToolkit_Config")] [ObservableProperty]
+        string _configIcon = "BuildersToolkit_Config";
+
+        [PreviewWith("Config\nSettings and keybinds.")] [ObservableProperty]
+        string _configTip = "Config\nSettings and keybinds.";
 
         [PreviewWith("BuildersToolkit_Mode_Tinker")] [ObservableProperty]
         string _tinkerIcon = "BuildersToolkit_Mode_Tinker";

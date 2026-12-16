@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Keybinding;
 using System;
 using System.Collections.Generic;
 using Adk.Utils;
@@ -95,9 +96,9 @@ namespace BuildersToolkit.Client.Tools
                 _clipboard.GetHints(_selection, _active.Handler is EraseTool, hints);
             }
             if (JobClient.UndoCount > 0)
-                hints.Add(ToolHint.Press("Ctrl+Z", "Undo"));
+                Keybinds.Global.Undo.AddHint(hints, "Undo");
             if (JobClient.RedoCount > 0)
-                hints.Add(ToolHint.Press("Ctrl+Y", "Redo"));
+                Keybinds.Global.Redo.AddHint(hints, "Redo");
         }
 
         public void Shutdown()

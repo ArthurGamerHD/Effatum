@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Keybinding;
 using BuildersToolkit.Common.Editing;
 using System;
 using System.Collections.Generic;
@@ -79,7 +80,7 @@ namespace BuildersToolkit.Client.Tools
 
         protected override void AddPlacingHints(List<ToolHint> hints)
         {
-            hints.Add(ToolHint.Scroll("Smear"));
+            Keybinds.Placement.Nudge.AddHint(hints, "Smear");
             if (_path.Count > 0)
                 hints.Add(ToolHint.Status("Steps: " + _path.Count));
         }

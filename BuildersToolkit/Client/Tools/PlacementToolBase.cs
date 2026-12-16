@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Keybinding;
 using System;
 using System.Collections.Generic;
 using BuildersToolkit.Client.Editing;
@@ -67,8 +68,8 @@ namespace BuildersToolkit.Client.Tools
 
         protected virtual void AddPlacingHints(List<ToolHint> hints)
         {
-            hints.Add(ToolHint.MiddleClick("Move To"));
-            hints.Add(ToolHint.Scroll("Nudge"));
+            Keybinds.Placement.MoveTo.AddHint(hints, "Move To");
+            Keybinds.Placement.Nudge.AddHint(hints, "Nudge");
         }
 
         protected virtual void ResetPlacing()
@@ -185,19 +186,19 @@ namespace BuildersToolkit.Client.Tools
                 return;
             }
 
-            if (input.IsNewLeftMousePressed())
+            if (Keybinds.Placement.Cancel.IsNewPressed())
             {
                 Cancel();
                 return;
             }
 
-            if (input.IsNewRightMousePressed())
+            if (Keybinds.Placement.Confirm.IsNewPressed())
             {
                 Confirm();
                 return;
             }
 
-            if (input.IsAnyCtrlKeyPressed() && input.IsNewKeyPressed(MyKeys.O))
+            if (Keybinds.Placement.KeepExisting.IsNewPressed())
             {
                 PlacementOptions.KeepExisting = !PlacementOptions.KeepExisting;
                 Notify(PlacementOptions.KeepExisting
@@ -205,16 +206,15 @@ namespace BuildersToolkit.Client.Tools
                     : "Keep Existing: No: blocks in the way are replaced", MyFontEnum.White);
             }
 
-            if (CanTurnAndAim && input.IsAnyCtrlKeyPressed())
+            if (CanTurnAndAim)
             {
-                if (input.IsNewKeyPressed(MyKeys.R))
+                if (Keybinds.Placement.Rotate.IsNewPressed())
                     _rotation = _rotation.Then(GridRotation.QuarterTurn(CameraAxis()));
-                else if (input.IsNewKeyPressed(MyKeys.F))
+                else if (Keybinds.Placement.Flip.IsNewPressed())
                     _rotation = _rotation.Then(GridRotation.Mirror(CameraAxis()));
+                if (Keybinds.Placement.MoveTo.IsNewPressed())
+                    MoveToAim();
             }
-
-            if (CanTurnAndAim && input.IsNewMiddleMousePressed())
-                MoveToAim();
 
             // Notches can arrive split across frames: keep the remainder.
             _wheel += input.DeltaMouseScrollWheelValue();
@@ -222,17 +222,16 @@ namespace BuildersToolkit.Client.Tools
             if (notches != 0)
             {
                 _wheel -= notches * WHEEL_NOTCH;
-                bool ctrl = input.IsAnyCtrlKeyPressed(), shift = input.IsAnyShiftKeyPressed();
-                if (ctrl && shift)
+                if (Keybinds.Placement.GrowSelection.IsWheelHeld())
                     SelectionChanged(Selection.Inflate(notches));
-                else if (shift)
+                else if (Keybinds.Placement.ResizeSelection.IsWheelHeld())
                     SelectionChanged(Selection.Resize(CameraAxis(), notches));
-                else if (ctrl)
+                else if (Keybinds.Placement.MoveSelection.IsWheelHeld())
                 {
                     Selection.Offset(CameraAxis() * notches);
                     SelectionChanged(true);
                 }
-                else
+                else if (Keybinds.Placement.Nudge.IsWheelHeld())
                     Scroll(CameraAxis(), notches);
             }
 
@@ -468,18 +467,19 @@ namespace BuildersToolkit.Client.Tools
                 return;
             }
 
-            hints.Add(ToolHint.LeftClick("Cancel"));
-            hints.Add(ToolHint.RightClick("Confirm"));
+            Keybinds.Placement.Cancel.AddHint(hints, "Cancel");
+            Keybinds.Placement.Confirm.AddHint(hints, "Confirm");
             AddPlacingHints(hints);
-            hints.Add(ToolHint.Press("Shift+Scroll", "Resize Selection"));
-            hints.Add(ToolHint.Press("Ctrl+Shift+Scroll", "Grow Selection"));
-            hints.Add(ToolHint.Press("Ctrl+Scroll", "Move Selection"));
+            Keybinds.Placement.ResizeSelection.AddHint(hints, "Resize Selection");
+            Keybinds.Placement.GrowSelection.AddHint(hints, "Grow Selection");
+            Keybinds.Placement.MoveSelection.AddHint(hints, "Move Selection");
             if (CanTurnAndAim)
             {
-                hints.Add(ToolHint.Press("Ctrl+R", "Rotate"));
-                hints.Add(ToolHint.Press("Ctrl+F", "Flip"));
+                Keybinds.Placement.Rotate.AddHint(hints, "Rotate");
+                Keybinds.Placement.Flip.AddHint(hints, "Flip");
             }
-            hints.Add(ToolHint.Press("Ctrl+O", "Keep Existing: " + PlacementOptions.YesNo(PlacementOptions.KeepExisting)));
+            Keybinds.Placement.KeepExisting.AddHint(hints,
+                "Keep Existing: " + PlacementOptions.YesNo(PlacementOptions.KeepExisting));
             if (_plan.Actions.Count > 1)
                 hints.Add(ToolHint.Status("Symmetry: mirrored " + (_plan.Actions.Count - 1) +
                                           (_plan.Actions.Count == 2 ? " time" : " times")));

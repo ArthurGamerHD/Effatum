@@ -5,10 +5,10 @@
              x:DataType="viewModel:BuildModesViewModel"
              Design.DataContext="{x:Static viewModel:BuildModesViewModelPreview.Default}"
              IsVisible="{Binding IsShown}">
-  <!-- The build modes for the vanilla block placer, a row of eight square icon buttons above the placement options
+  <!-- The build modes for the vanilla block placer, a row of square icon buttons above the placement options
        (hold Alt for the cursor), drawn as vanilla's icon buttons: a translucent fill and a border that brightens under
        the cursor and turns to the selection colour while the mode is on. Resting on one shows its name and what it
-       does. -->
+       does. The last one opens the config screen. -->
   <UserControl.Styles>
     <!-- The HUD tree loads no theme, so the buttons bring their template: the SE theme's, without its texture. -->
     <Style Selector="Button">
@@ -79,6 +79,10 @@
     <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
             Command="{Binding TinkerCommand}" Classes.on="{Binding Tinker}" ToolTip.Placement="Top" ToolTip.Tip="{Binding TinkerTip}">
       <Image Source="{Binding TinkerIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    </Button>
+    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
+            Command="{Binding ConfigCommand}" ToolTip.Placement="Top" ToolTip.Tip="{Binding ConfigTip}">
+      <Image Source="{Binding ConfigIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
     </Button>
   </StackPanel>
 </UserControl>

@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Keybinding;
 using System;
 using System.Collections.Generic;
 using BuildersToolkit.Client.Editing;
@@ -17,7 +18,7 @@ namespace BuildersToolkit.Client.Hud
     /// With the vanilla colour picker open, drag a colour from a palette swatch or from a block, and drop it on either.
     /// On a swatch, that slot takes the colour. On a block, the block takes it; with Ctrl, the blocks of its colour
     /// connected to it too; with Shift, every block of its colour on the grid; with Ctrl+Shift, the whole grid. Esc or
-    /// a right click drops the drag. Between drags, the block under the cursor is highlighted
+    /// a right click drops the drag (the defaults of Keybinds.PaintDrag). Between drags, the block under the cursor is highlighted
     /// and its colour, hex code and skin follow the mouse.
     /// </summary>
     public sealed class ColorPickerPaintDrag : IDisposable
@@ -105,7 +106,7 @@ namespace BuildersToolkit.Client.Hud
                 _dragging = true;
             }
 
-            if (input.IsNewRightMousePressed())
+            if (Keybinds.PaintDrag.Cancel.IsNewPressed())
             {
                 Cancel();
                 return;
@@ -357,7 +358,10 @@ namespace BuildersToolkit.Client.Hud
                 cell = Vector3I.Zero;
             }
 
-            PaintMode mode = PaintSets.ModeFor(input.IsAnyCtrlKeyPressed(), input.IsAnyShiftKeyPressed());
+            PaintMode mode = Keybinds.PaintDrag.WholeGrid.IsHeld() ? PaintMode.Grid
+                : Keybinds.PaintDrag.SameColor.IsHeld() ? PaintMode.SameColor
+                : Keybinds.PaintDrag.Connected.IsHeld() ? PaintMode.Connected
+                : PaintMode.Single;
             int mirrors = -1;
             if (grid != null)
             {
