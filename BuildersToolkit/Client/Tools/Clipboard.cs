@@ -207,6 +207,7 @@ namespace BuildersToolkit.Client.Tools
             _wheel = 0;
             if (!MoveToAim(selection))
                 return;
+            selection.Clear();
             _pasting = true;
             _previewValid = false;
             RefreshPreview();
