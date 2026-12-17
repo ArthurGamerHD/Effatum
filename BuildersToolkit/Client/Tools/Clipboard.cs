@@ -51,6 +51,13 @@ namespace BuildersToolkit.Client.Tools
 
         public bool IsPasting => _pasting;
 
+        /// <summary>
+        /// A copy was taken: the server holds it, and these are its blocks, with their grid's rotation in the camera's
+        /// frame when the player copied them and the server's message about it. Its message is not notified: the
+        /// handler shows it.
+        /// </summary>
+        public event Action<ClipboardContent, MatrixD, string> Copied;
+
         /// <summary>The slot was selected or deselected: the vanilla clipboard keys follow.</summary>
         public void SetSlotActive(bool active)
         {
@@ -155,13 +162,17 @@ namespace BuildersToolkit.Client.Tools
                 return;
             }
 
+            MatrixD seen = grid.WorldMatrix.GetOrientation() *
+                           MatrixD.Transpose(MyAPIGateway.Session.Camera.WorldMatrix.GetOrientation());
             _copying = true;
             JobClient.Send(new CopyJobPacket { GridId = grid.EntityId, Min = box.Min, Max = box.Max }, result =>
             {
                 _copying = false;
-                if (result.Success)
-                    _content = copied;
-            });
+                if (!result.Success)
+                    return;
+                _content = copied;
+                Copied?.Invoke(copied, seen, result.Message);
+            }, Copied != null);
         }
 
         void Delete(SelectionContext selection)

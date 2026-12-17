@@ -25,6 +25,7 @@ namespace BuildersToolkit.Client.Networking
         struct PendingJob
         {
             public Action<JobResultPacket> OnResult;
+            public bool ShowsSuccess;
             public DateTime Sent;
             public DateTime Heard;
         }
@@ -114,9 +115,12 @@ namespace BuildersToolkit.Client.Networking
             Transmit(job);
         }
 
-        public static void Send(CopyJobPacket job, Action<JobResultPacket> onResult = null)
+        /// <param name="showsSuccess">
+        /// The caller shows the message of a job that went through without error itself; errors are still notified.
+        /// </param>
+        public static void Send(CopyJobPacket job, Action<JobResultPacket> onResult = null, bool showsSuccess = false)
         {
-            job.RequestId = Expect(onResult);
+            job.RequestId = Expect(onResult, showsSuccess);
             Transmit(job);
         }
 
@@ -154,11 +158,11 @@ namespace BuildersToolkit.Client.Networking
         }
 
         // Registered before the job is sent: offline, the answer arrives before Transmit returns.
-        static string Expect(Action<JobResultPacket> onResult)
+        static string Expect(Action<JobResultPacket> onResult, bool showsSuccess = false)
         {
             string id = Guid.NewGuid().ToString("N");
             DateTime now = MyAPIGateway.Session.GameDateTime;
-            Pending[id] = new PendingJob { OnResult = onResult, Sent = now, Heard = now };
+            Pending[id] = new PendingJob { OnResult = onResult, ShowsSuccess = showsSuccess, Sent = now, Heard = now };
             return id;
         }
 
@@ -195,7 +199,8 @@ namespace BuildersToolkit.Client.Networking
 
             UndoCount = result.UndoCount;
             RedoCount = result.RedoCount;
-            if (!string.IsNullOrEmpty(result.Message))
+            bool shownBySender = job.ShowsSuccess && result.Success && !result.IsError;
+            if (!string.IsNullOrEmpty(result.Message) && !shownBySender)
                 MyAPIGateway.Utilities.ShowNotification(result.Message, 2000,
                     result.IsError ? MyFontEnum.Red : MyFontEnum.White);
             if (result.IsUndo && result.Success && Undone != null)

@@ -302,11 +302,7 @@ namespace BuildersToolkit.Client.Editing
             };
             foreach (var copy in blocks)
             {
-                // The copies are only for looking at: switched off, so thrusters, scripts, timers and the like do nothing.
-                copy.SetupForProjector();
-                var functional = copy as MyObjectBuilder_FunctionalBlock;
-                if (functional != null)
-                    functional.Enabled = false;
+                PrepareCopy(copy);
                 builder.CubeBlocks.Add(copy);
             }
 
@@ -327,6 +323,16 @@ namespace BuildersToolkit.Client.Editing
                 LogHelper.Log(MyLogSeverity.Warning,"BuildersToolkit: could not create block impostors: " + e);
                 return null;
             }
+        }
+
+        // Copies are only for looking at: prepared as the projector prepares a blueprint and switched off, so lights,
+        // thrusters, scripts, timers and the like do nothing.
+        internal static void PrepareCopy(MyObjectBuilder_CubeBlock copy)
+        {
+            copy.SetupForProjector();
+            var functional = copy as MyObjectBuilder_FunctionalBlock;
+            if (functional != null)
+                functional.Enabled = false;
         }
 
         // Armor edges are drawn whole over a see-through block unless its dithering is negative

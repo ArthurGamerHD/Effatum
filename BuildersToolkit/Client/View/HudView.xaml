@@ -30,6 +30,9 @@
     <Border Margin="{Binding PickedNameMargin}" HorizontalAlignment="Right" VerticalAlignment="Top">
       <view:PickedToolNameView DataContext="{Binding Slot}" />
     </Border>
+    <Border Margin="{Binding ToastMargin}" HorizontalAlignment="Right" VerticalAlignment="Top">
+      <view:CopyToastView DataContext="{Binding Toast}" />
+    </Border>
     <!-- Over the toolbar's plate: the build modes centred on it, the placement options across its inventory bar. -->
     <StackPanel Width="{Binding ToolbarRowsWidth}" Spacing="{Binding ToolbarRowsSpacing}"
                 Margin="{Binding ToolbarRowsMargin}" HorizontalAlignment="Left" VerticalAlignment="Bottom">

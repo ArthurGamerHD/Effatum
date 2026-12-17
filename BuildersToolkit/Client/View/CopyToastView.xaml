@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel"
+             x:Class="BuildersToolkit.Client.View.CopyToastView"
+             x:DataType="viewModel:CopyToastViewModel"
+             Design.DataContext="{x:Static viewModel:CopyToastViewModelPreview.Default}"
+             IsVisible="{Binding IsShown}">
+  <!-- No background over the model: GridThumbnail draws a plate and the copied blocks in 3D behind this
+       rectangle, and the view frames them. The caption band is the tool panel's background colour. -->
+  <Grid Width="{Binding ToastWidth}" Height="{Binding ToastHeight}">
+    <Border Background="#FF27343B" Opacity="{Binding BackgroundOpacity}" Height="{Binding CaptionHeight}"
+            VerticalAlignment="Bottom" />
+    <Grid Height="{Binding CaptionHeight}" Margin="{Binding CaptionMargin}" VerticalAlignment="Bottom">
+      <TextBlock Text="{Binding Caption}" FontFamily="{Binding Font}" FontSize="{Binding TextScale}"
+                 Foreground="White" VerticalAlignment="Center" />
+    </Grid>
+    <Border Background="#00000000" BorderBrush="#FF35444C" BorderThickness="{Binding BorderThickness}" />
+  </Grid>
+</UserControl>

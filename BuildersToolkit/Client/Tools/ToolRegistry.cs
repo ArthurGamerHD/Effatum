@@ -35,6 +35,8 @@ namespace BuildersToolkit.Client.Tools
 
         public SelectionContext Selection => _selection;
 
+        public Clipboard Clipboard => _clipboard;
+
         /// <param name="description">What the tool does, shown at the top of its panel.</param>
         public ToolRegistration Register(string name, string icon, string description, IInGameTool handler)
         {

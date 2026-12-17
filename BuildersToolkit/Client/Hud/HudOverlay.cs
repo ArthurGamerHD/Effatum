@@ -83,6 +83,7 @@ namespace BuildersToolkit.Client.Hud
         readonly ToolOptionsViewModel _optionsModel;
         readonly BuildModesViewModel _modesModel;
         readonly BuilderAssist _builderAssist = new BuilderAssist();
+        readonly CopyToast _toast;
         readonly ScreenSpaceInputSource _input = new ScreenSpaceInputSource(MyAPIGateway.Input);
         bool _cursorHeld;
         readonly ToolHintsViewModel _hintsModel;
@@ -109,6 +110,8 @@ namespace BuildersToolkit.Client.Hud
             _hud = new HudViewModel(_model, _hintsModel);
             _optionsModel = _hud.Options;
             _modesModel = _hud.Modes;
+            _toast = new CopyToast(_hud.Toast);
+            _tools.Clipboard.Copied += _toast.Show;
             _view = new HudView { DataContext = _hud };
             _tree = _gui.CreateVisualTree(_view);
         }
@@ -241,7 +244,17 @@ namespace BuildersToolkit.Client.Hud
             _builderAssist.Draw();
             if (JobClient.IsWaiting && IsToolbarVisible())
                 WaitingIndicator.Draw();
-            if (!CreativeState.IsCreative || !IsToolbarVisible())
+
+            RectangleF viewport = GetViewport();
+            bool hudShown = CreativeState.IsCreative && IsToolbarVisible();
+            if (viewport.Width > 0f && viewport.Height > 0f)
+            {
+                float toastScale = viewport.Height / REFERENCE_HEIGHT;
+                _toast.Draw(viewport, toastScale, (float)Math.Floor(PANEL_WIDTH * GUI_WIDTH_PX * toastScale),
+                    (float)Math.Floor(viewport.Width * PANEL_RIGHT), hudShown);
+                _hud.ToastMargin = _toast.Margin;
+            }
+            if (!hudShown)
             {
                 _hintsModel.HasSimple = false;
                 _hintsModel.IsPanelShown = false;
@@ -255,7 +268,6 @@ namespace BuildersToolkit.Client.Hud
             if (!VanillaToolbarLayout.TryGetFirstSlot(out firstSlot, out slotStyle))
                 return;
 
-            RectangleF viewport = GetViewport();
             if (viewport.Width <= 0f || viewport.Height <= 0f)
                 return;
 
@@ -498,6 +510,8 @@ namespace BuildersToolkit.Client.Hud
             _replaceDrag.Dispose();
             _paintDrag.Dispose();
             _builderAssist.Unload();
+            _tools.Clipboard.Copied -= _toast.Show;
+            _toast.Dispose();
             _tools.Shutdown();
             _view.Dispose();
         }

@@ -25,6 +25,10 @@ namespace BuildersToolkit.Client.ViewModel
         public ToolHintsViewModel Hints { get; }
         public ToolOptionsViewModel Options { get; } = new ToolOptionsViewModel();
         public BuildModesViewModel Modes { get; } = new BuildModesViewModel();
+        public CopyToastViewModel Toast { get; } = new CopyToastViewModel();
+
+        [PreviewWith("0 12 19 0")] [ObservableProperty]
+        Vector4 _toastMargin;
 
         [PreviewWith("420 1012 0 0")] [ObservableProperty]
         Vector4 _slotMargin;
