@@ -4,75 +4,85 @@
         x:Class="BuildersToolkit.Client.View.ConfigView"
         x:DataType="viewModel:ConfigViewModel"
         Design.DataContext="{x:Static viewModel:ConfigViewModelPreview.Default}"
-        Classes="config-window"
+        Classes="se-screen"
         Title="Keyboard &amp; Mouse Options"
         CanMaximize="False"
         CanMinimize="False"
-        Width="1028.6"
-        Height="1022.3"
+        Width="1029"
+        Height="1022"
+        Margin="0 0 1.286 1.29"
         Padding="0">
   <!-- The keybinds as the game's Keyboard & Mouse options (MyGuiScreenOptionsMouseKeyboard): the caption, a combo box
        picking the context with Defaults beside it, that context's actions in the game's columns, then OK and Cancel.
-       Each part is placed by its margin where the game's code puts it (ConfigScreen.Layout); the rows' sizes are
-       resources it sets at the screen's scale (Data/Gui/Styles/BuildersToolkit/Config.xaml). -->
+       In 1080p pixels, which the screen scales to the screen's height as the game does its GUI. Each part is placed
+       by its margin where the game's code puts it, worked out from its normalized coordinates: the game truncates
+       every sprite's place and size to whole pixels and Acrux rounds each edge, so a sprite sits half a pixel up-left
+       of the game's place at the game's truncated size; text sits exactly where the game draws it. Buttons are drawn
+       half their top-left padding up-left of their place (MyGuiControlButton.Draw), and their text margins carry what
+       the padding leaves, under a pixel. The window's margin moves its centre where the game's is (its size is
+       1029.29 x 1022.29, truncated). -->
+  <Window.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Config.xaml" />
+  </Window.Styles>
   <Grid x:Name="Layout">
-    <TextBlock x:Name="Caption" Classes="config-caption" Text="Keyboard &amp; Mouse Options"
-               HorizontalAlignment="Center" VerticalAlignment="Top" />
-    <Button x:Name="CloseX" Classes="close-button" Command="{Binding CancelCommand}" HorizontalAlignment="Right"
-            VerticalAlignment="Top" />
-    <Border x:Name="TopSeparator" Classes="config-separator" HorizontalAlignment="Left" VerticalAlignment="Top" />
+    <TextBlock x:Name="Caption" Classes="se-caption" Text="Keyboard &amp; Mouse Options"
+               Margin="1.286 0 0 906.52" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    <Button x:Name="CloseX" Classes="close-button config-close" Command="{Binding CancelCommand}"
+            Margin="979.609 16.2 0 0" HorizontalAlignment="Left" VerticalAlignment="Top" />
+    <Border x:Name="TopSeparator" Classes="se-separator config-line"
+            Margin="82.643 81 0 0" HorizontalAlignment="Left" VerticalAlignment="Top" />
     <ComboBox x:Name="Category" Classes="config-category" ItemsSource="{Binding CategoryOptions}"
-              SelectedIndex="{Binding CategoryIndex, Mode=TwoWay}" HorizontalAlignment="Left" VerticalAlignment="Top"
+              SelectedIndex="{Binding CategoryIndex, Mode=TwoWay}"
+              Margin="81.623 97.2 0 0" HorizontalAlignment="Left" VerticalAlignment="Top"
               ToolTip.Tip="Choose controls category" ToolTip.ShowDelay="333"
               ToolTip.HorizontalOffset="36"
               ToolTip.VerticalOffset="32.4" />
-    <Button x:Name="Defaults" Classes="config-defaults" Command="{Binding DefaultsCommand}" HorizontalAlignment="Left"
-            VerticalAlignment="Top" ToolTip.Tip="Set controls to default values" ToolTip.ShowDelay="333"
+    <Button x:Name="Defaults" Classes="config-defaults" Command="{Binding DefaultsCommand}"
+            Margin="748.802 97.578 0 0" HorizontalAlignment="Left" VerticalAlignment="Top"
+            ToolTip.Tip="Set controls to default values" ToolTip.ShowDelay="333"
             ToolTip.HorizontalOffset="36"
             ToolTip.VerticalOffset="32.4">
-      <TextBlock Classes="config-button-text config-defaults-text" Text="Defaults" />
+      <TextBlock Classes="se-button-text config-defaults-text" Text="Defaults"
+                 Margin="1.262 1.524 0 0" />
     </Button>
-    <Border x:Name="MiddleSeparator" Classes="config-separator" HorizontalAlignment="Left" VerticalAlignment="Top" />
-    <Grid x:Name="Columns" ColumnDefinitions="*,Auto,Auto,Auto" HorizontalAlignment="Left" VerticalAlignment="Top">
-      <Border Grid.Column="1" Classes="keybind-column-cell">
-        <TextBlock Classes="keybind-column" Text="Keyboard 1" />
-      </Border>
-      <Border Grid.Column="2" Classes="keybind-column-cell">
-        <TextBlock Classes="keybind-column" Text="Keyboard 2" />
-      </Border>
-      <Border Grid.Column="3" Classes="keybind-column-cell">
-        <TextBlock Classes="keybind-column" Text="Mouse" />
-      </Border>
-    </Grid>
-    <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
-                  HorizontalAlignment="Left" VerticalAlignment="Top">
+    <Border x:Name="MiddleSeparator" Classes="se-separator config-line"
+            Margin="82.643 155.52 0 0" HorizontalAlignment="Left" VerticalAlignment="Top" />
+    <TextBlock Classes="se-text config-text keybind-column" Text="Keyboard 1" Margin="0 165.2 116.664 0" />
+    <TextBlock Classes="se-text config-text keybind-column" Text="Keyboard 2" Margin="281.654 165.2 0 0" />
+    <TextBlock Classes="se-text config-text keybind-column" Text="Mouse" Margin="679.971 165.2 0 0" />
+    <ScrollViewer x:Name="Scroller" Classes="config-scroller" HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto"
+                  Margin="81.857 196.38 0 0" HorizontalAlignment="Left" VerticalAlignment="Top">
       <ItemsControl ItemsSource="{Binding Groups}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="viewModel:KeybindGroupViewModel">
             <ItemsControl ItemsSource="{Binding Rows}" IsVisible="{Binding IsSelected}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="viewModel:KeybindRowViewModel">
-                  <Grid Classes="keybind-row" ColumnDefinitions="*,Auto,Auto,Auto">
-                    <TextBlock Classes="keybind-label" Text="{Binding Label}" ToolTip.Tip="{Binding DefaultTip}"
+                  <Grid Classes="keybind-row">
+                    <TextBlock Classes="se-text config-text keybind-label" Text="{Binding Label}" ToolTip.Tip="{Binding DefaultTip}"
                                ToolTip.ShowDelay="333" ToolTip.HorizontalOffset="36"
                                ToolTip.VerticalOffset="32.4" />
-                    <Button Grid.Column="1" Classes="keybind"
+                    <Button Classes="keybind" Margin="275.823 0 0 0"
                             Command="{Binding CaptureKeyboard1Command}" ToolTip.Tip="Click to edit&#10;Right click to remove binding"
                             ToolTip.ShowDelay="333" ToolTip.HorizontalOffset="36"
                             ToolTip.VerticalOffset="32.4">
-                      <TextBlock Classes="config-button-text" Text="{Binding Keyboard1Text}" />
+                      <TextBlock Classes="se-button-text" Text="{Binding Keyboard1Text}"
+                                 Margin="1.675 1.64 0 0" />
                     </Button>
-                    <Button Grid.Column="2" Classes="keybind"
+                    <Button Classes="keybind" Margin="474.982 0 0 0"
                             Command="{Binding CaptureKeyboard2Command}" ToolTip.Tip="Click to edit&#10;Right click to remove binding"
                             ToolTip.ShowDelay="333" ToolTip.HorizontalOffset="36"
                             ToolTip.VerticalOffset="32.4">
-                      <TextBlock Classes="config-button-text" Text="{Binding Keyboard2Text}" />
+                      <TextBlock Classes="se-button-text" Text="{Binding Keyboard2Text}"
+                                 Margin="1.675 1.64 0 0" />
                     </Button>
-                    <Button Grid.Column="3" Classes="keybind"
+                    <Button Classes="keybind" Margin="674.141 0 0 0"
                             Command="{Binding CaptureMouseCommand}" ToolTip.Tip="Click to edit&#10;Right click to remove binding"
                             ToolTip.ShowDelay="333" ToolTip.HorizontalOffset="36"
                             ToolTip.VerticalOffset="32.4">
-                      <TextBlock Classes="config-button-text" Text="{Binding MouseText}" />
+                      <TextBlock Classes="se-button-text" Text="{Binding MouseText}"
+                                 Margin="1.675 1.64 0 0" />
                     </Button>
                   </Grid>
                 </DataTemplate>
@@ -82,38 +92,49 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </ScrollViewer>
-    <Border x:Name="BottomSeparator" Classes="config-separator" HorizontalAlignment="Left" VerticalAlignment="Top" />
-    <Button x:Name="OkButton" Classes="config-dialog-button" Command="{Binding OkCommand}" HorizontalAlignment="Left"
-            VerticalAlignment="Top" ToolTip.Tip="Apply changes" ToolTip.ShowDelay="333"
+    <Border x:Name="BottomSeparator" Classes="se-separator config-line"
+            Margin="82.643 889.45 0 0" HorizontalAlignment="Left" VerticalAlignment="Top" />
+    <Button x:Name="OkButton" Classes="config-dialog-button" Command="{Binding OkCommand}"
+            Margin="236.093 915.19 0 0" HorizontalAlignment="Left" VerticalAlignment="Top"
+            ToolTip.Tip="Apply changes" ToolTip.ShowDelay="333"
             ToolTip.HorizontalOffset="36"
             ToolTip.VerticalOffset="32.4">
-      <TextBlock Classes="config-button-text" Text="OK" />
+      <TextBlock Classes="se-button-text" Text="OK" Margin="0.9 1.8 0 0" />
     </Button>
     <Button x:Name="CancelButton" Classes="config-dialog-button" Command="{Binding CancelCommand}"
-            HorizontalAlignment="Left" VerticalAlignment="Top" ToolTip.Tip="Return to previous menu"
+            Margin="533.993 915.19 0 0" HorizontalAlignment="Left" VerticalAlignment="Top"
+            ToolTip.Tip="Return to previous menu"
             ToolTip.ShowDelay="333" ToolTip.HorizontalOffset="36"
             ToolTip.VerticalOffset="32.4">
-      <TextBlock Classes="config-button-text" Text="Cancel" />
+      <TextBlock Classes="se-button-text" Text="Cancel" Margin="0.9 1.8 0 0" />
     </Button>
     <!-- The game's SELECT CONTROL box (MyGuiControlAssignKeyMessageBox): a message box without buttons, over a fade,
-         naming the action and showing the chord held so far. ConfigScreen.Layout places its parts. -->
-    <Grid x:Name="SelectOverlay" Classes="select-overlay" IsVisible="{Binding IsSelecting}">
+         naming the action and showing the chord held so far. The fade reaches past any screen, centred on it. -->
+    <Grid x:Name="SelectOverlay" Classes="select-overlay" IsVisible="{Binding IsSelecting}"
+          Margin="-10000 -10000 -10001.286 -10001.29">
       <Border x:Name="SelectBox" Classes="select-box" HorizontalAlignment="Center" VerticalAlignment="Center">
         <Grid x:Name="SelectContent" Classes="select-content">
-          <TextBlock x:Name="SelectCaption" Classes="select-caption" Text="SELECT CONTROL"
-                     HorizontalAlignment="Center" VerticalAlignment="Top" />
-          <Border x:Name="SelectTopSeparator" Classes="config-separator" HorizontalAlignment="Center"
+          <TextBlock x:Name="SelectCaption" Classes="se-caption" Text="SELECT CONTROL"
+                     Margin="0 43.02 0 0" HorizontalAlignment="Center"
+                     VerticalAlignment="Top" />
+          <Border x:Name="SelectTopSeparator" Classes="se-separator select-line"
+                  Margin="0 77.76 0 0" HorizontalAlignment="Center"
                   VerticalAlignment="Top" />
-          <TextBlock x:Name="SelectMessage" Classes="select-text" Text="{Binding SelectText}"
-                     HorizontalAlignment="Center" />
-          <TextBlock x:Name="SelectName" Classes="select-text select-name" Text="{Binding SelectControl}"
-                     HorizontalAlignment="Center" />
-          <TextBlock x:Name="SelectKeys" Classes="select-text" Text="{Binding SelectKeys}"
-                     HorizontalAlignment="Center" />
-          <Border x:Name="SelectBottomSeparator" Classes="config-separator" HorizontalAlignment="Center"
+          <TextBlock x:Name="SelectMessage" Classes="se-text" Text="{Binding SelectText}"
+                     Margin="0 0 0 28.08" HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+          <TextBlock x:Name="SelectName" Classes="se-text config-text select-name" Text="{Binding SelectControl}"
+                     Margin="0 32.4 0 0" HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+          <TextBlock x:Name="SelectKeys" Classes="se-text" Text="{Binding SelectKeys}"
+                     Margin="0 86.4 0 0" HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+          <Border x:Name="SelectBottomSeparator" Classes="se-separator select-line"
+                  Margin="0 225.45 0 0" HorizontalAlignment="Center"
                   VerticalAlignment="Top" />
-          <TextBlock x:Name="SelectEscape" Classes="select-text" Text="Press Escape to Cancel"
-                     HorizontalAlignment="Center" />
+          <TextBlock x:Name="SelectEscape" Classes="se-text" Text="Press Escape to Cancel"
+                     Margin="0 216 0 0" HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
         </Grid>
       </Border>
     </Grid>

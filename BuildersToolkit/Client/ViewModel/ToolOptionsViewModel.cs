@@ -69,31 +69,31 @@ namespace BuildersToolkit.Client.ViewModel
         [PreviewWith(false)] [ObservableProperty]
         bool _copyEntities;
 
-        [PreviewWith("Keep Existing\nBlocks already where a copy lands stay and block it. Off, they are replaced (undo brings them back). Ctrl+O toggles it.")] [ObservableProperty]
+        [ObservableProperty]
         string _keepExistingTip = "Keep Existing\nBlocks already where a copy lands stay and block it. Off, they are replaced (undo brings them back). Ctrl+O toggles it.";
 
-        [PreviewWith("Copy Empty\nThe selection's empty cells are copied too, clearing the blocks where they land.")] [ObservableProperty]
+        [ObservableProperty]
         string _copyEmptyTip = "Copy Empty\nThe selection's empty cells are copied too, clearing the blocks where they land.";
 
-        [PreviewWith("Allow Partial\nStack and Smear place the blocks that fit and leave out the blocked ones. Off, one blocked block stops the whole edit. Move and Clone always need their whole destination.")] [ObservableProperty]
+        [ObservableProperty]
         string _partialTip = "Allow Partial\nStack and Smear place the blocks that fit and leave out the blocked ones. Off, one blocked block stops the whole edit. Move and Clone always need their whole destination.";
 
-        [PreviewWith("Copy Entities\nPlacements take along what lies inside the selection: subgrids on rotors, pistons and hinges, floating objects, bags and characters. Mirrored copies take none.")] [ObservableProperty]
+        [ObservableProperty]
         string _copyEntitiesTip = "Copy Entities\nPlacements take along what lies inside the selection: subgrids on rotors, pistons and hinges, floating objects, bags and characters. Mirrored copies take none.";
 
-        [PreviewWith(660f)] [ObservableProperty]
+        [ObservableProperty]
         float _rowWidth = 660f;
 
-        [PreviewWith(24f)] [ObservableProperty]
+        [ObservableProperty]
         float _rowHeight = 24f;
 
-        [PreviewWith("0 0 4 0")] [ObservableProperty]
+        [ObservableProperty]
         Vector4 _buttonGap = new Vector4(0f, 0f, 4f, 0f);
 
-        [PreviewWith("White")] [ObservableProperty]
+        [ObservableProperty]
         string _font = "White";
 
-        [PreviewWith(0.55f)] [ObservableProperty]
+        [ObservableProperty]
         float _textScale = 0.55f;
 
         /// <summary>Reads <see cref="PlacementOptions"/> again; unchanged values raise nothing.</summary>

@@ -25,8 +25,10 @@ namespace BuildersToolkit.Client.ViewModel
             Select(0);
         }
 
+        [PreviewWith(1)]
         public IReadOnlyList<KeybindGroupViewModel> Groups { get; }
 
+        [PreviewWith("Placement")]
         public IReadOnlyList<string> CategoryOptions { get; }
 
         /// <summary>Keeps the changes and closes.</summary>
@@ -89,6 +91,7 @@ namespace BuildersToolkit.Client.ViewModel
         [PreviewWith(true)] [ObservableProperty]
         bool _isSelected;
 
+        [PreviewWith(10)]
         public IReadOnlyList<KeybindRowViewModel> Rows { get; }
     }
 
@@ -120,16 +123,21 @@ namespace BuildersToolkit.Client.ViewModel
 
         public ICommand CaptureMouseCommand { get; }
 
-        [PreviewWith("Resize Selection")] [ObservableProperty]
+        [PreviewWith("Cancel", "Confirm", "Move To", "Nudge", "Resize Selection", "Grow Selection", "Move Selection",
+            "Rotate", "Flip", "Keep Existing")]
+        [ObservableProperty]
         string _label;
 
-        [PreviewWith("Ctrl+R")] [ObservableProperty]
+        [PreviewWith("none", "none", "none", "none", "none", "none", "none", "Ctrl+R", "Ctrl+F", "Ctrl+O")]
+        [ObservableProperty]
         string _keyboard1Text = "";
 
-        [PreviewWith("")] [ObservableProperty]
+        [PreviewWith("none")] [ObservableProperty]
         string _keyboard2Text = "";
 
-        [PreviewWith("Shift+Scroll")] [ObservableProperty]
+        [PreviewWith("Left Click", "Right Click", "Middle Click", "Scroll", "Shift+Scroll", "Ctrl+Shift+Scroll",
+            "Ctrl+Scroll", "none", "none", "none")]
+        [ObservableProperty]
         string _mouseText = "";
 
         [PreviewWith("Default: Shift+Scroll")] [ObservableProperty]

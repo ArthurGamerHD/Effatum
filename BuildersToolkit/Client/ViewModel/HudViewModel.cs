@@ -48,10 +48,10 @@ namespace BuildersToolkit.Client.ViewModel
         [PreviewWith("630 0 0 90")] [ObservableProperty]
         Vector4 _toolbarRowsMargin;
 
-        [PreviewWith(660f)] [ObservableProperty]
+        [ObservableProperty]
         float _toolbarRowsWidth = 660f;
 
-        [PreviewWith(4f)] [ObservableProperty]
+        [ObservableProperty]
         float _toolbarRowsSpacing = 4f;
     }
 }

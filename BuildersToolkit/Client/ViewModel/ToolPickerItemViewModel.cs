@@ -23,10 +23,10 @@ namespace BuildersToolkit.Client.ViewModel
         [PreviewWith("Blue", "White", "Blue", "Blue")] [ObservableProperty]
         string _font = "Blue";
 
-        [PreviewWith(0.7f)] [ObservableProperty]
+        [ObservableProperty]
         float _textScale = 0.7f;
 
-        [PreviewWith(54f)] [ObservableProperty]
+        [ObservableProperty]
         float _slotSize = 54f;
     }
 }

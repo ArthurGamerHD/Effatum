@@ -17,28 +17,28 @@ namespace BuildersToolkit.Client.ViewModel
 
         public IReadOnlyList<ToolPickerItemViewModel> Tools { get; }
 
-        [PreviewWith("ToolbarItem_normal")] [ObservableProperty]
+        [ObservableProperty]
         string _slotTexture = "ToolbarItem_normal";
 
         [PreviewWith("BuildersToolkit_Move")] [ObservableProperty]
         string _toolIcon;
 
-        [PreviewWith("'")] [ObservableProperty]
+        [ObservableProperty]
         string _keyLabel = "'";
 
-        [PreviewWith("Blue")] [ObservableProperty]
+        [ObservableProperty]
         string _keyFont = "Blue";
 
-        [PreviewWith(0.46f)] [ObservableProperty]
+        [ObservableProperty]
         float _keyTextScale = 0.46f;
 
-        [PreviewWith(1f)] [ObservableProperty]
+        [ObservableProperty]
         float _slotOpacity = 1f;
 
-        [PreviewWith(54f)] [ObservableProperty]
+        [ObservableProperty]
         float _slotWidth = 54f;
 
-        [PreviewWith(54f)] [ObservableProperty]
+        [ObservableProperty]
         float _slotHeight = 54f;
 
         [PreviewWith(true)] [ObservableProperty]
@@ -47,16 +47,16 @@ namespace BuildersToolkit.Client.ViewModel
         [PreviewWith("Move")] [ObservableProperty]
         string _pickedName;
 
-        [PreviewWith("White")] [ObservableProperty]
+        [ObservableProperty]
         string _pickedFont = "White";
 
-        [PreviewWith(0.7f)] [ObservableProperty]
+        [ObservableProperty]
         float _pickedTextScale = 0.7f;
 
-        [PreviewWith(54f)] [ObservableProperty]
+        [ObservableProperty]
         float _pickedRowHeight = 54f;
 
-        [PreviewWith(2f)] [ObservableProperty]
+        [ObservableProperty]
         float _pickerSpacing = 2f;
     }
 }

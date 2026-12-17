@@ -37,13 +37,13 @@ namespace BuildersToolkit.Client.ViewModel
         [PreviewWith(false)] [ObservableProperty]
         bool _isScroll;
 
-        [PreviewWith("White")] [ObservableProperty]
+        [ObservableProperty]
         string _font = "White";
 
-        [PreviewWith(0.7f)] [ObservableProperty]
+        [ObservableProperty]
         float _textScale = 0.7f;
 
-        [PreviewWith(27f)] [ObservableProperty]
+        [ObservableProperty]
         float _iconSize = 27f;
     }
 }

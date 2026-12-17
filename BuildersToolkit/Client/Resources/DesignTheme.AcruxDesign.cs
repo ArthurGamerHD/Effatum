@@ -6,8 +6,8 @@ using VRageMath;
 namespace BuildersToolkit.Client.Resources
 {
     /// <summary>
-    /// What previewed views get in Rider in place of the game: the tooltip and config screen resources at 1080p (HudOverlay and
-    /// ConfigScreen set them in game) and the GUI textures it draws. Named by <c>AcruxPreviewDesignResources</c> in the project file. A
+    /// What previewed views get in Rider in place of the game: the HUD's tooltip resources at 1080p (HudOverlay sets
+    /// them in game) and the GUI textures it draws. Named by <c>AcruxPreviewDesignResources</c> in the project file. A
     /// *.AcruxDesign.cs file: MDK does not pack it.
     /// </summary>
     public sealed class DesignTheme : IResourceProvider
@@ -31,33 +31,6 @@ namespace BuildersToolkit.Client.Resources
                     break;
                 case "tipMaxWidth":
                     found = 400f;
-                    break;
-                case "configText":
-                    found = 0.8f;
-                    break;
-                case "selectNameText":
-                    found = 0.9f;
-                    break;
-                case "configSmallText":
-                    found = 0.7f;
-                    break;
-                case "configColumnWidth":
-                    found = 199.16f;
-                    break;
-                case "configRowHeight":
-                    found = 48.195f;
-                    break;
-                case "configLabelMargin":
-                    found = new Vector4(0f, 0f, 0f, 10.8f);
-                    break;
-                case "configCellWidth":
-                    found = 189.68f;
-                    break;
-                case "configCellHeight":
-                    found = 44.64f;
-                    break;
-                case "configCellMargin":
-                    found = new Vector4(4.74f, 0f, 4.74f, 0f);
                     break;
                 default:
                     found = null;

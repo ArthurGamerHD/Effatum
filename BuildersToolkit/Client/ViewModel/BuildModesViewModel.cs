@@ -78,70 +78,70 @@ namespace BuildersToolkit.Client.ViewModel
         [PreviewWith(false)] [ObservableProperty]
         bool _tinker;
 
-        [PreviewWith(32f)] [ObservableProperty]
+        [ObservableProperty]
         float _buttonSize = 32f;
 
-        [PreviewWith(4f)] [ObservableProperty]
+        [ObservableProperty]
         float _buttonSpacing = 4f;
 
-        [PreviewWith("4")] [ObservableProperty]
+        [ObservableProperty]
         Vector4 _iconMargin = new Vector4(4f);
 
-        [PreviewWith("1")] [ObservableProperty]
+        [ObservableProperty]
         Vector4 _borderThickness = new Vector4(1f);
 
-        [PreviewWith("BuildersToolkit_Mode_FastPlace")] [ObservableProperty]
+        [ObservableProperty]
         string _fastPlaceIcon = "BuildersToolkit_Mode_FastPlace";
 
-        [PreviewWith("Fast Place\nHolding the place click places a block every few frames.")] [ObservableProperty]
+        [ObservableProperty]
         string _fastPlaceTip = "Fast Place\nHolding the place click places a block every few frames.";
 
-        [PreviewWith("BuildersToolkit_Mode_Bulldoze")] [ObservableProperty]
+        [ObservableProperty]
         string _bulldozeIcon = "BuildersToolkit_Mode_Bulldoze";
 
-        [PreviewWith("Bulldoze\nHolding the remove click removes a block every few frames. Pieces left disconnected split off, unless No Update is on.")] [ObservableProperty]
+        [ObservableProperty]
         string _bulldozeTip = "Bulldoze\nHolding the remove click removes a block every few frames. Pieces left disconnected split off, unless No Update is on.";
 
-        [PreviewWith("BuildersToolkit_Mode_NoUpdate")] [ObservableProperty]
+        [ObservableProperty]
         string _noUpdateIcon = "BuildersToolkit_Mode_NoUpdate";
 
-        [PreviewWith("No Update\nThe remove click removes the block without the game testing the grid for a split.")] [ObservableProperty]
+        [ObservableProperty]
         string _noUpdateTip = "No Update\nThe remove click removes the block without the game testing the grid for a split.";
 
-        [PreviewWith("BuildersToolkit_Mode_Replace")] [ObservableProperty]
+        [ObservableProperty]
         string _replaceIcon = "BuildersToolkit_Mode_Replace";
 
-        [PreviewWith("Replace\nThe place click replaces the aimed block with the one in hand.")] [ObservableProperty]
+        [ObservableProperty]
         string _replaceTip = "Replace\nThe place click replaces the aimed block with the one in hand.";
 
-        [PreviewWith("BuildersToolkit_Mode_Angel")] [ObservableProperty]
+        [ObservableProperty]
         string _angelIcon = "BuildersToolkit_Mode_Angel";
 
-        [PreviewWith("Angel\nAimed at nothing, the place click puts the block in the nearest grid, in front of the camera.")] [ObservableProperty]
+        [ObservableProperty]
         string _angelTip = "Angel\nAimed at nothing, the place click puts the block in the nearest grid, in front of the camera.";
 
-        [PreviewWith("BuildersToolkit_Mode_Ghost")] [ObservableProperty]
+        [ObservableProperty]
         string _phaseIcon = "BuildersToolkit_Mode_Ghost";
 
-        [PreviewWith("No Clip\nFlying with the jetpack goes through walls and blocks.")] [ObservableProperty]
+        [ObservableProperty]
         string _phaseTip = "No Clip\nFlying with the jetpack goes through walls and blocks.";
 
-        [PreviewWith("BuildersToolkit_Mode_Dampeners")] [ObservableProperty]
+        [ObservableProperty]
         string _cancelInertiaIcon = "BuildersToolkit_Mode_Dampeners";
 
-        [PreviewWith("Cancel Inertia\nThe jetpack moves only while a movement key is held, at the spectator camera's speed, with no momentum. Without No Clip it stops at walls.")] [ObservableProperty]
+        [ObservableProperty]
         string _cancelInertiaTip = "Cancel Inertia\nThe jetpack moves only while a movement key is held, at the spectator camera's speed, with no momentum. Without No Clip it stops at walls.";
 
-        [PreviewWith("BuildersToolkit_Config")] [ObservableProperty]
+        [ObservableProperty]
         string _configIcon = "BuildersToolkit_Config";
 
-        [PreviewWith("Config\nSettings and keybinds.")] [ObservableProperty]
+        [ObservableProperty]
         string _configTip = "Config\nSettings and keybinds.";
 
-        [PreviewWith("BuildersToolkit_Mode_Tinker")] [ObservableProperty]
+        [ObservableProperty]
         string _tinkerIcon = "BuildersToolkit_Mode_Tinker";
 
-        [PreviewWith("Tinker\nThe remove click does quick action instead: Open/Close doors, Reverse pistons/rotors, Reset turrets, Toggle Functional blocks.")] [ObservableProperty]
+        [ObservableProperty]
         string _tinkerTip = "Tinker\nThe remove click does quick action instead: Open/Close doors, Reverse pistons/rotors, Reset turrets, Toggle Functional blocks.";
 
 

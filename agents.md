@@ -50,9 +50,9 @@ signed `Acrux.Sdk` package from `packages/`: its generators emit ClientApi (thin
 every member forwarding to the toolkit) into the build, plus the Acrux and ADK generators.
 
 1. Do not edit ClientApi; change Acrux (`Framework/` in the Acrux checkout) or its generator, then in the Acrux checkout
-   run `Tools/Acrux.Sdk/pack.sh` and install the package here
-   (`ACRUX_SDK_URL=file://<checkout>/Tools/Acrux.Sdk/out ./update-acrux.sh <version>`). Re-packing a version that is
-   already installed needs `~/.nuget/packages/acrux.sdk/<version>` deleted first.
+   run `dotnet build Tools/Acrux.Templates` (it packs a signed `<version>-dev.<timestamp>` into `Tools/Acrux.Sdk/out`)
+   and install the package here (`ACRUX_SDK_URL=file://<checkout>/Tools/Acrux.Sdk/out ./update-acrux.sh <version>`),
+   then copy that build's `AcruxPreview.<version>.jar` to `tools/acrux-preview.jar`.
 2. The client starts in `AcruxAppSession` through `AcruxUiToolkitClient.Connect`; no UI type may be touched before its
    `OnUiReady` callback runs.
 3. Base theme styles come from the toolkit; Effatum-specific styles stay in this mod.
