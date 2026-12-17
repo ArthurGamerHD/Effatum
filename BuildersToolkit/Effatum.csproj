@@ -28,7 +28,7 @@
 
     <!-- Acrux UI: ClientApi source + the two generators, from packages/ (update with update-acrux.sh / .bat). -->
     <ItemGroup>
-        <PackageReference Include="Acrux.Sdk" Version="0.0.12-dev.20261217015340" PrivateAssets="all"/>
+        <PackageReference Include="Acrux.Sdk" Version="0.0.12-dev.20261217144422" PrivateAssets="all"/>
     </ItemGroup>
 
     <ItemGroup>

@@ -41,6 +41,13 @@ When a control is backed by a view model, do not recreate that view model every 
 3. Put layout-sensitive cached text, measured values, icon choices, and style values behind explicit layout
    invalidation instead of rebuilding them in normal per-frame updates.
 4. Lists and grids should reuse existing item view models keyed by stable model identity whenever possible.
+5. View models carry state only (flags, text, content icons, commands, collections), never visual or layout values:
+   sizes, margins, fonts, text scales, textures, colours and opacities live in XAML, in 1080p pixels (hosts arrange
+   the tree with `VisualTree.ArrangeViewport(bounds, ScreenSpaceScale.For(size))`, which scales it). Values that come
+   from the running game (the vanilla toolbar's place, the HUD definition's look, HUD opacity, animations driven by
+   real time) are set by the view's code-behind, as element properties or resources it publishes on change.
+6. When Acrux lacks an Avalonia markup feature, add it to Acrux (generator and preview builder) and dev-deploy
+   rather than working around it in the mod.
 
 ## Acrux UI
 

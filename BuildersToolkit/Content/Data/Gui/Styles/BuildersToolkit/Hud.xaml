@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The HUD's parts drawn like the vanilla toolbar, in 1080p pixels. The toolbar's look comes from the active HUD
+     definition (a cockpit can have its own), which HudView publishes as resources: toolbarSlotTexture and
+     toolbarSlotHighlightTexture, toolbarSlotFont and toolbarSlotHighlightFont, toolbarSlotTextScale (the slot's key),
+     toolbarLabelTextScale (the selected item's name), toolbarSlotWidth and toolbarSlotHeight; and hudPanelOpacity,
+     the context help's background alpha under the game's HUD background opacity. A selected or blinking slot, or the
+     picker's highlighted row, has the highlight class. -->
+<Styles xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- A slot's cell, and a row as tall as one. -->
+  <Style Selector="Grid.toolbar-cell">
+    <Setter Property="Width" Value="{DynamicResource toolbarSlotWidth}" />
+    <Setter Property="Height" Value="{DynamicResource toolbarSlotHeight}" />
+  </Style>
+  <Style Selector="Grid.toolbar-row">
+    <Setter Property="Height" Value="{DynamicResource toolbarSlotHeight}" />
+  </Style>
+  <Style Selector="Image.toolbar-slot">
+    <Setter Property="Source" Value="{DynamicResource toolbarSlotTexture}" />
+    <Setter Property="Stretch" Value="Fill" />
+  </Style>
+  <Style Selector="Image.toolbar-slot.highlight">
+    <Setter Property="Source" Value="{DynamicResource toolbarSlotHighlightTexture}" />
+  </Style>
+  <!-- The item's icon over its slot. -->
+  <Style Selector="Image.toolbar-icon">
+    <Setter Property="Stretch" Value="Fill" />
+    <Setter Property="Margin" Value="4" />
+  </Style>
+
+  <!-- The slot's key, where vanilla slots draw their number. -->
+  <Style Selector="TextBlock.toolbar-key">
+    <Setter Property="FontFamily" Value="{DynamicResource toolbarSlotFont}" />
+    <Setter Property="FontSize" Value="{DynamicResource toolbarSlotTextScale}" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="TextBlock.toolbar-key.highlight">
+    <Setter Property="FontFamily" Value="{DynamicResource toolbarSlotHighlightFont}" />
+  </Style>
+
+  <!-- Tool names and hints, at the scale of the toolbar's selected item name. -->
+  <Style Selector="TextBlock.toolbar-label">
+    <Setter Property="FontFamily" Value="{DynamicResource toolbarSlotFont}" />
+    <Setter Property="FontSize" Value="{DynamicResource toolbarLabelTextScale}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.toolbar-label.highlight">
+    <Setter Property="FontFamily" Value="{DynamicResource toolbarSlotHighlightFont}" />
+  </Style>
+
+  <!-- The tool panel and the copy toast, as vanilla's context help (MyGuiControlContextHelp): a background and a
+       title band. -->
+  <Style Selector="Border.hud-panel">
+    <Setter Property="Background" Value="#FF27343B" />
+    <Setter Property="Opacity" Value="{DynamicResource hudPanelOpacity}" />
+  </Style>
+  <Style Selector="Border.hud-panel-band">
+    <Setter Property="Background" Value="#FF35444C" />
+    <Setter Property="Opacity" Value="{DynamicResource hudPanelOpacity}" />
+  </Style>
+  <Style Selector="TextBlock.hud-panel-text">
+    <Setter Property="FontFamily" Value="Blue" />
+    <Setter Property="FontSize" Value="0.68" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+</Styles>

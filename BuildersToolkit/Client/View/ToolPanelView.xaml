@@ -6,21 +6,23 @@
              Design.DataContext="{x:Static viewModel:ToolHintsViewModelPreview.Default}"
              IsVisible="{Binding IsPanelShown}">
   <!-- The active tool's panel, laid out like vanilla's MyGuiControlContextHelp (the block info the welder shows):
-       a background and a title band, both faded by the HUD background opacity; the icon top-left; the upper-case
-       name in the Blue font beside it; then one Blue help text: the description and "[key] action" lines.
-       HudOverlay places it where vanilla does and scales every size from 1080p. -->
-  <Grid Width="{Binding PanelWidth}" Height="{Binding PanelHeight}">
-    <Border Background="#FF27343B" Opacity="{Binding BackgroundOpacity}" />
-    <Border Background="#FF35444C" Opacity="{Binding BackgroundOpacity}" Height="{Binding HeaderHeight}"
-            VerticalAlignment="Top" />
-    <Image Source="{Binding Icon}" Width="{Binding IconSize}" Height="{Binding IconSize}" Stretch="Fill"
-           Margin="{Binding IconMargin}" HorizontalAlignment="Left" VerticalAlignment="Top" />
-    <!-- Vanilla centres the name on a line 0.022 below the icon's top. -->
-    <Grid Height="{Binding TitleBand}" Margin="{Binding TitleMargin}" VerticalAlignment="Top">
-      <TextBlock Text="{Binding Title}" FontFamily="{Binding Font}" FontSize="{Binding TitleScale}"
-                 Foreground="White" VerticalAlignment="Center" />
+       a background and a title band; the icon top-left; the upper-case name in the Blue font beside it; then one Blue
+       help text: the description and "[key] action" lines. HudView places it where vanilla does.
+       Vanilla's normalized sizes in 1080p pixels (x * 1440, the GUI's 4:3 width, and y * 1080): 0.225 x 0.32; the
+       icon 0.066 tall at (0.005, 0.005); the band to 0.003 under the icon; the name 0.06 in, centred 0.022 under the
+       icon's top; the text 0.01 inside and under the band. -->
+  <UserControl.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Hud.xaml" />
+  </UserControl.Styles>
+  <Grid Width="324" Height="345">
+    <Border Classes="hud-panel" />
+    <Border Classes="hud-panel-band" Height="80" VerticalAlignment="Top" />
+    <Image Source="{Binding Icon}" Width="71" Height="71" Stretch="Fill" Margin="7 5 0 0"
+           HorizontalAlignment="Left" VerticalAlignment="Top" />
+    <Grid Height="58" Margin="86 0 14 0" VerticalAlignment="Top">
+      <TextBlock Classes="hud-panel-text" Text="{Binding Title}" FontSize="0.81" VerticalAlignment="Center" />
     </Grid>
-    <TextBlock Text="{Binding HelpText}" FontFamily="{Binding Font}" FontSize="{Binding TextScale}"
-               Foreground="White" TextWrapping="Wrap" Margin="{Binding TextMargin}" VerticalAlignment="Top" />
+    <TextBlock Classes="hud-panel-text" Text="{Binding HelpText}" TextWrapping="Wrap" Margin="14 91 14 0"
+               VerticalAlignment="Top" />
   </Grid>
 </UserControl>

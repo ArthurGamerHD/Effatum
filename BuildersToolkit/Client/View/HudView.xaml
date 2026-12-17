@@ -5,39 +5,42 @@
              x:Class="BuildersToolkit.Client.View.HudView"
              x:DataType="viewModel:HudViewModel"
              Design.DataContext="{x:Static viewModel:HudViewModelPreview.Default}">
-  <!-- The toolkit's HUD over the whole viewport (the tree's root is arranged over it whatever its size). Each part
-       is placed by its margin, which HudOverlay sets from the vanilla toolbar's layout. -->
+  <!-- The toolkit's HUD over the whole viewport, in 1080p pixels. The margins below place each part as it sits on the
+       default HUD at 1920 x 1080; in game HudView.cs moves them to the vanilla toolbar's layout every frame. -->
   <UserControl.Styles>
     <!-- Tooltips are drawn over the whole tree but styled from the control they belong to, so this reaches every
-         part's tooltips: the game's look; HudOverlay sets the resources to the screen's scale. -->
+         part's tooltips. -->
     <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/ToolTip.xaml" />
   </UserControl.Styles>
 
   <Grid>
     <!-- Each part sits in a border that places it: bindings on a part itself read the part's own view model. -->
-    <Border Margin="{Binding SlotMargin}" HorizontalAlignment="Left" VerticalAlignment="Top">
-      <view:ToolbarSlotView DataContext="{Binding Slot}" />
+    <Border x:Name="SlotHost" Margin="420 1012 0 0" HorizontalAlignment="Left" VerticalAlignment="Top">
+      <view:ToolbarSlotView x:Name="Slot" DataContext="{Binding Slot}" />
     </Border>
-    <Border Margin="{Binding PickerMargin}" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+    <Border x:Name="PickerHost" Margin="0 0 1446 76" HorizontalAlignment="Right" VerticalAlignment="Bottom">
       <view:ToolPickerView DataContext="{Binding Slot}" />
     </Border>
-    <Border Margin="{Binding SimpleHintsMargin}" HorizontalAlignment="Center" VerticalAlignment="Top">
+    <Border x:Name="SimpleHintsHost" Margin="0 610 0 0" HorizontalAlignment="Center" VerticalAlignment="Top">
       <view:SimpleHintsView DataContext="{Binding Hints}" />
     </Border>
-    <Border Margin="{Binding PanelMargin}" HorizontalAlignment="Right" VerticalAlignment="Top">
-      <view:ToolPanelView DataContext="{Binding Hints}" />
-    </Border>
-    <Border Margin="{Binding PickedNameMargin}" HorizontalAlignment="Right" VerticalAlignment="Top">
+    <Border x:Name="PickedNameHost" Margin="0 1012 1508 0" HorizontalAlignment="Right" VerticalAlignment="Top">
       <view:PickedToolNameView DataContext="{Binding Slot}" />
     </Border>
-    <Border Margin="{Binding ToastMargin}" HorizontalAlignment="Right" VerticalAlignment="Top">
-      <view:CopyToastView DataContext="{Binding Toast}" />
-    </Border>
-    <!-- Over the toolbar's plate: the build modes centred on it, the placement options across its inventory bar. -->
-    <StackPanel Width="{Binding ToolbarRowsWidth}" Spacing="{Binding ToolbarRowsSpacing}"
-                Margin="{Binding ToolbarRowsMargin}" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+    <!-- The right edge: the tool panel in vanilla's context help place, and the copy toast above it, which slides
+         down from above the screen to its margin. -->
+    <Grid x:Name="RightColumn" Width="324" Margin="0 0 19 0" HorizontalAlignment="Right">
+      <Border x:Name="PanelHost" Margin="0 302 0 0" VerticalAlignment="Top">
+        <view:ToolPanelView DataContext="{Binding Hints}" />
+      </Border>
+      <view:CopyToastView x:Name="Toast" DataContext="{Binding Toast}" Margin="0 12 0 0" VerticalAlignment="Top" />
+    </Grid>
+    <!-- Over the toolbar's plate, as wide as its inventory bar: the build modes centred on it, the placement options
+         across it. -->
+    <StackPanel x:Name="ToolbarRows" Width="660" Spacing="4" Margin="630 0 0 90" HorizontalAlignment="Left"
+                VerticalAlignment="Bottom">
       <view:BuildModesView DataContext="{Binding Modes}" HorizontalAlignment="Center" />
-      <view:ToolOptionsView DataContext="{Binding Options}" HorizontalAlignment="Left" />
+      <view:ToolOptionsView DataContext="{Binding Options}" />
     </StackPanel>
   </Grid>
 </UserControl>

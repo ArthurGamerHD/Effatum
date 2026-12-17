@@ -10,16 +10,10 @@ using VRageMath;
 namespace BuildersToolkit.Client.Hud
 {
     /// <summary>
-    /// Where the vanilla HUD toolbar draws its slots, recomputed from the active <see cref="MyHudDefinition"/> the
-    /// same way MyGuiControlToolbar / MyGuiControlGrid lay them out (mods cannot read the live control).
-    /// All maths is in GUI-normalized space (x in [0,1] across the safe GUI rectangle, y in [0,1] down the screen,
-    /// reference size 1600x1200) and converted to pixels last, so it follows resolution and aspect ratio.
-    /// </summary>
-    /// <summary>
     /// How the vanilla toolbar draws a slot. Selected and blinking slots use the highlight texture (MyGuiControlToolbar
     /// maps Highlight, Active and Focus all to TextureHighlight) and draw their number in the highlight font.
     /// </summary>
-    public struct ToolbarSlotStyle
+    public struct ToolbarSlotStyle : IEquatable<ToolbarSlotStyle>
     {
         public readonly string Texture;
         public readonly string HighlightTexture;
@@ -39,8 +33,21 @@ namespace BuildersToolkit.Client.Hud
             HighlightFont = highlightFont;
             TextScale = textScale;
         }
+
+        public bool Equals(ToolbarSlotStyle other)
+        {
+            return Texture == other.Texture && HighlightTexture == other.HighlightTexture && Font == other.Font &&
+                   HighlightFont == other.HighlightFont && TextScale == other.TextScale &&
+                   LabelTextScale == other.LabelTextScale;
+        }
     }
 
+    /// <summary>
+    /// Where the vanilla HUD toolbar draws its slots, recomputed from the active <see cref="MyHudDefinition"/> the
+    /// same way MyGuiControlToolbar / MyGuiControlGrid lay them out (mods cannot read the live control).
+    /// All maths is in GUI-normalized space (x in [0,1] across the safe GUI rectangle, y in [0,1] down the screen,
+    /// reference size 1600x1200) and converted to pixels last, so it follows resolution and aspect ratio.
+    /// </summary>
     public static class VanillaToolbarLayout
     {
         const string DEFAULT_HUD = "Default";

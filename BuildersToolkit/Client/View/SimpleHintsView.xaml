@@ -7,33 +7,31 @@
              Design.DataContext="{x:Static viewModel:ToolHintsViewModelPreview.Default}"
              IsVisible="{Binding HasSimple}">
   <!-- The active tool's simple hints (mouse and single keys) under the crosshair, one "[icon] - text" per row,
-       each row centred like Axiom's (HudOverlay centres the list). -->
+       each row centred like Axiom's (HudView centres the list). The text is the toolbar's highlighted label. -->
   <UserControl.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Hud.xaml" />
     <StyleInclude Source="/Data/Gui/Styles/Controls/MouseIcon.xaml" />
   </UserControl.Styles>
   <ItemsControl ItemsSource="{Binding Simple}">
     <ItemsControl.ItemsPanel>
       <ItemsPanelTemplate>
-        <StackPanel Spacing="{Binding Spacing}" />
+        <StackPanel Spacing="2" />
       </ItemsPanelTemplate>
     </ItemsControl.ItemsPanel>
     <ItemsControl.ItemTemplate>
       <DataTemplate x:DataType="viewModel:HintItemViewModel">
         <Grid ColumnDefinitions="Auto, 10, Auto" IsVisible="{Binding IsShown}" HorizontalAlignment="Center">
           <!-- The icon cell is the mouse's size; a key cap ("Delete") grows it to the key's name. -->
-          <Grid MinWidth="{Binding IconSize}" Height="{Binding IconSize}">
-            <controls:MouseIcon IsVisible="{Binding IsMouse}" Width="{Binding IconSize}" Height="{Binding IconSize}"
+          <Grid MinWidth="27" Height="27">
+            <controls:MouseIcon IsVisible="{Binding IsMouse}" Width="27" Height="27"
                                 Left="{Binding IsLeft}" Right="{Binding IsRight}" Middle="{Binding IsMiddle}"
                                 Scroll="{Binding IsScroll}" />
             <Border IsVisible="{Binding IsKey}" BorderBrush="#E6FFFFFF" BorderThickness="1" CornerRadius="3"
                     Background="#80101418" Padding="6 1" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <TextBlock Text="{Binding KeyText}" FontFamily="{Binding Font}" FontSize="{Binding TextScale}"
-                         Foreground="White" />
+              <TextBlock Classes="toolbar-label highlight" Text="{Binding KeyText}" />
             </Border>
           </Grid>
-          <TextBlock Grid.Column="2" Text="{Binding Text}" FontFamily="{Binding Font}"
-                     FontSize="{Binding TextScale}" Foreground="White"
-                     VerticalAlignment="Center" />
+          <TextBlock Grid.Column="2" Classes="toolbar-label highlight" Text="{Binding Text}" />
         </Grid>
       </DataTemplate>
     </ItemsControl.ItemTemplate>

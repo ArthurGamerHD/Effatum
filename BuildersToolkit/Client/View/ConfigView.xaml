@@ -64,21 +64,24 @@
                                ToolTip.ShowDelay="333" ToolTip.HorizontalOffset="36"
                                ToolTip.VerticalOffset="32.4" />
                     <Button Classes="keybind" Margin="275.823 0 0 0"
-                            Command="{Binding CaptureKeyboard1Command}" ToolTip.Tip="Click to edit&#10;Right click to remove binding"
+                            Command="{Binding CaptureKeyboard1Command}" ContextRequested="{Binding ClearKeyboard1}"
+                            ToolTip.Tip="Click to edit&#10;Right click to remove binding"
                             ToolTip.ShowDelay="333" ToolTip.HorizontalOffset="36"
                             ToolTip.VerticalOffset="32.4">
                       <TextBlock Classes="se-button-text" Text="{Binding Keyboard1Text}"
                                  Margin="1.675 1.64 0 0" />
                     </Button>
                     <Button Classes="keybind" Margin="474.982 0 0 0"
-                            Command="{Binding CaptureKeyboard2Command}" ToolTip.Tip="Click to edit&#10;Right click to remove binding"
+                            Command="{Binding CaptureKeyboard2Command}" ContextRequested="{Binding ClearKeyboard2}"
+                            ToolTip.Tip="Click to edit&#10;Right click to remove binding"
                             ToolTip.ShowDelay="333" ToolTip.HorizontalOffset="36"
                             ToolTip.VerticalOffset="32.4">
                       <TextBlock Classes="se-button-text" Text="{Binding Keyboard2Text}"
                                  Margin="1.675 1.64 0 0" />
                     </Button>
                     <Button Classes="keybind" Margin="674.141 0 0 0"
-                            Command="{Binding CaptureMouseCommand}" ToolTip.Tip="Click to edit&#10;Right click to remove binding"
+                            Command="{Binding CaptureMouseCommand}" ContextRequested="{Binding ClearMouse}"
+                            ToolTip.Tip="Click to edit&#10;Right click to remove binding"
                             ToolTip.ShowDelay="333" ToolTip.HorizontalOffset="36"
                             ToolTip.VerticalOffset="32.4">
                       <TextBlock Classes="se-button-text" Text="{Binding MouseText}"

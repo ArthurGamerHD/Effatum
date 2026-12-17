@@ -1,16 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The game's tooltips (the Acrux Space Engineers theme's) at the screen's scale: the view that includes this sets
-     tipTextScale, tipPadding and tipMaxWidth for its screen. -->
+<!-- The game's tooltips (the Acrux Space Engineers theme's), held to 400 px so the HUD's longer tips wrap. -->
 <Styles xmlns="https://github.com/ArthurGamerHD/AcruxUI"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <StyleInclude Source="/Data/Gui/Styles/Acrux/SpaceEngineers/Controls/ToolTip.xaml" />
   <Style Selector="ToolTip">
-    <Setter Property="MaxWidth" Value="{DynamicResource tipMaxWidth}" />
-  </Style>
-  <Style Selector="ToolTip Border.tooltip-chrome">
-    <Setter Property="Padding" Value="{DynamicResource tipPadding}" />
-  </Style>
-  <Style Selector="ToolTip TextBlock.tooltip-text">
-    <Setter Property="FontSize" Value="{DynamicResource tipTextScale}" />
+    <Setter Property="MaxWidth" Value="400" />
   </Style>
 </Styles>

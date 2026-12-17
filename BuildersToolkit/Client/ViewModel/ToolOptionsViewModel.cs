@@ -1,14 +1,12 @@
 using Acrux.Core.Input;
 using Adk.Mvvm;
 using BuildersToolkit.Client.Editing;
-using VRageMath;
 
 namespace BuildersToolkit.Client.ViewModel
 {
     /// <summary>
     /// The placement option buttons over the vanilla toolbar (<see cref="View.ToolOptionsView"/>): each shows its
-    /// state ("Keep Existing: Yes"), its tooltip what it does, and a click (Alt shows the cursor) moves it to the next
-    /// one. The texts follow <see cref="PlacementOptions"/> through <see cref="Refresh"/>, so Ctrl+O shows here too.
+    /// state ("Keep Existing: Yes") and a click (Alt shows the cursor) moves it to the next one. The texts follow <see cref="PlacementOptions"/> through <see cref="Refresh"/>, so Ctrl+O shows here too.
     /// </summary>
     public sealed partial class ToolOptionsViewModel : ObservableObject
     {
@@ -68,33 +66,6 @@ namespace BuildersToolkit.Client.ViewModel
 
         [PreviewWith(false)] [ObservableProperty]
         bool _copyEntities;
-
-        [ObservableProperty]
-        string _keepExistingTip = "Keep Existing\nBlocks already where a copy lands stay and block it. Off, they are replaced (undo brings them back). Ctrl+O toggles it.";
-
-        [ObservableProperty]
-        string _copyEmptyTip = "Copy Empty\nThe selection's empty cells are copied too, clearing the blocks where they land.";
-
-        [ObservableProperty]
-        string _partialTip = "Allow Partial\nStack and Smear place the blocks that fit and leave out the blocked ones. Off, one blocked block stops the whole edit. Move and Clone always need their whole destination.";
-
-        [ObservableProperty]
-        string _copyEntitiesTip = "Copy Entities\nPlacements take along what lies inside the selection: subgrids on rotors, pistons and hinges, floating objects, bags and characters. Mirrored copies take none.";
-
-        [ObservableProperty]
-        float _rowWidth = 660f;
-
-        [ObservableProperty]
-        float _rowHeight = 24f;
-
-        [ObservableProperty]
-        Vector4 _buttonGap = new Vector4(0f, 0f, 4f, 0f);
-
-        [ObservableProperty]
-        string _font = "White";
-
-        [ObservableProperty]
-        float _textScale = 0.55f;
 
         /// <summary>Reads <see cref="PlacementOptions"/> again; unchanged values raise nothing.</summary>
         public void Refresh()

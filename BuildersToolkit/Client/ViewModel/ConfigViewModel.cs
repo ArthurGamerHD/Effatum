@@ -97,13 +97,15 @@ namespace BuildersToolkit.Client.ViewModel
 
     /// <summary>
     /// One action, as a row of the game's controls screen: its name, then two keyboard chords and one mouse chord. A
-    /// cell's button takes the next chord pressed in its place.
+    /// cell's button takes the next chord pressed in its place; a right click on it clears it.
     /// </summary>
     public sealed partial class KeybindRowViewModel : ObservableObject
     {
         /// <param name="label">The action's name on screen; its words when null.</param>
+        /// <param name="capture">Takes the next chord into the given slot.</param>
+        /// <param name="clear">Clears the given slot.</param>
         public KeybindRowViewModel(string context, string action, string label,
-            Action<KeybindRowViewModel, int> capture)
+            Action<KeybindRowViewModel, int> capture, Action<KeybindRowViewModel, int> clear)
         {
             Context = context;
             Action = action;
@@ -111,6 +113,9 @@ namespace BuildersToolkit.Client.ViewModel
             CaptureKeyboard1Command = new DelegateCommand(_ => capture(this, 0));
             CaptureKeyboard2Command = new DelegateCommand(_ => capture(this, 1));
             CaptureMouseCommand = new DelegateCommand(_ => capture(this, 2));
+            ClearKeyboard1 = () => clear(this, 0);
+            ClearKeyboard2 = () => clear(this, 1);
+            ClearMouse = () => clear(this, 2);
         }
 
         public string Context { get; }
@@ -122,6 +127,13 @@ namespace BuildersToolkit.Client.ViewModel
         public ICommand CaptureKeyboard2Command { get; }
 
         public ICommand CaptureMouseCommand { get; }
+
+        // A right click on a cell (ContextRequested, which takes an Action).
+        public Action ClearKeyboard1 { get; }
+
+        public Action ClearKeyboard2 { get; }
+
+        public Action ClearMouse { get; }
 
         [PreviewWith("Cancel", "Confirm", "Move To", "Nudge", "Resize Selection", "Grow Selection", "Move Selection",
             "Rotate", "Flip", "Keep Existing")]

@@ -5,15 +5,16 @@
              x:DataType="viewModel:CopyToastViewModel"
              Design.DataContext="{x:Static viewModel:CopyToastViewModelPreview.Default}"
              IsVisible="{Binding IsShown}">
-  <!-- No background over the model: GridThumbnail draws a plate and the copied blocks in 3D behind this
-       rectangle, and the view frames them. The caption band is the tool panel's background colour. -->
-  <Grid Width="{Binding ToastWidth}" Height="{Binding ToastHeight}">
-    <Border Background="#FF27343B" Opacity="{Binding BackgroundOpacity}" Height="{Binding CaptionHeight}"
-            VerticalAlignment="Bottom" />
-    <Grid Height="{Binding CaptionHeight}" Margin="{Binding CaptionMargin}" VerticalAlignment="Bottom">
-      <TextBlock Text="{Binding Caption}" FontFamily="{Binding Font}" FontSize="{Binding TextScale}"
-                 Foreground="White" VerticalAlignment="Center" />
+  <!-- As wide as the tool panel under it and a third as tall. No background over the model: CopyToast draws a plate
+       and the copied blocks in 3D behind the frame, over the area above the caption band. -->
+  <UserControl.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Hud.xaml" />
+  </UserControl.Styles>
+  <Grid x:Name="Frame" Width="324" Height="108">
+    <Border x:Name="CaptionBand" Classes="hud-panel" Height="28" VerticalAlignment="Bottom" />
+    <Grid Height="28" Margin="10 0 10 0" VerticalAlignment="Bottom">
+      <TextBlock Classes="hud-panel-text" Text="{Binding Caption}" VerticalAlignment="Center" />
     </Grid>
-    <Border Background="#00000000" BorderBrush="#FF35444C" BorderThickness="{Binding BorderThickness}" />
+    <Border Background="#00000000" BorderBrush="#FF35444C" BorderThickness="2" />
   </Grid>
 </UserControl>

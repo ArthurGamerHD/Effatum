@@ -6,13 +6,12 @@
              Design.DataContext="{x:Static viewModel:ToolbarSlotViewModelPreview.Default}"
              IsVisible="{Binding IsPickerOpen}">
   <!-- While the picker is open, the slot's tool's name, left of the toolkit's slot, like the picker rows' names
-       (HudOverlay places it on the slot's row). -->
-  <Grid Height="{Binding PickedRowHeight}">
-    <TextBlock Text="{Binding PickedName}"
-               FontFamily="{Binding PickedFont}"
-               FontSize="{Binding PickedTextScale}"
-               Foreground="White"
-               HorizontalAlignment="Right"
-               VerticalAlignment="Center" />
+       (HudView places it on the slot's row); highlighted while the picker's highlight is on the slot. -->
+  <UserControl.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Hud.xaml" />
+  </UserControl.Styles>
+  <Grid Classes="toolbar-row">
+    <TextBlock Classes="toolbar-label" Classes.highlight="{Binding IsHighlighted}" Text="{Binding PickedName}"
+               HorizontalAlignment="Right" />
   </Grid>
 </UserControl>

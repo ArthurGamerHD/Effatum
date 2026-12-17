@@ -35,6 +35,8 @@ namespace BuildersToolkit.Client.Hud
         readonly List<MyKeys> _pressed = new List<MyKeys>();
         VisualTree _tree;
         ConfigView _root;
+        ConfigViewModel _model;
+        ScreenSpaceInputSource _input;
         bool _closing;
         bool _keep;
         List<KeybindContext> _saved;
@@ -87,7 +89,8 @@ namespace BuildersToolkit.Client.Hud
                 {
                     if (entry == null || string.IsNullOrEmpty(entry.Action))
                         continue;
-                    var row = new KeybindRowViewModel(context.Name, entry.Action, entry.Label, BeginCapture);
+                    var row = new KeybindRowViewModel(context.Name, entry.Action, entry.Label, BeginCapture,
+                        ConfirmRemove);
                     rows.Add(row);
                     _rows.Add(row);
                 }
@@ -95,9 +98,11 @@ namespace BuildersToolkit.Client.Hud
             }
             RefreshRows();
 
+            _model = new ConfigViewModel(groups, Ok, Close, ConfirmResetAll);
+            _input = new ScreenSpaceInputSource(MyAPIGateway.Input);
             _root = new ConfigView
             {
-                DataContext = new ConfigViewModel(groups, Ok, Close, ConfirmResetAll),
+                DataContext = _model,
                 CloseOnEscape = false,
                 Platform = HostedWindowPlatform.Instance
             };
@@ -137,14 +142,7 @@ namespace BuildersToolkit.Client.Hud
                     Close();
                 return;
             }
-            KeybindRowViewModel row;
-            int slot;
-            if (!confirming && input.IsNewRightMousePressed() && TryFindHoveredSlot(out row, out slot))
-            {
-                ConfirmRemove(row, slot);
-                return;
-            }
-            _tree?.HandleInput(new ScreenSpaceInputSource(input));
+            _tree?.HandleInput(_input);
         }
 
         protected override void OnDraw(float transitionAlpha)
@@ -167,6 +165,8 @@ namespace BuildersToolkit.Client.Hud
             _root?.Dispose();
             _tree = null;
             _root = null;
+            _model = null;
+            _input = null;
             _rows.Clear();
             if (_shown == this)
                 _shown = null;
@@ -178,13 +178,12 @@ namespace BuildersToolkit.Client.Hud
             _capturing = row;
             _captureSlot = slot;
             RestartCapture();
-            var model = (ConfigViewModel)_root.DataContext;
-            model.SelectText = slot == Keybinds.SLOT_MOUSE
+            _model.SelectText = slot == Keybinds.SLOT_MOUSE
                 ? "Please click a mouse button"
                 : "Please, press and release keys combination";
-            model.SelectControl = row.Label;
-            model.SelectKeys = "";
-            model.IsSelecting = true;
+            _model.SelectControl = row.Label;
+            _model.SelectKeys = "";
+            _model.IsSelecting = true;
             _tree?.ResetInput();
         }
 
@@ -255,7 +254,7 @@ namespace BuildersToolkit.Client.Hud
 
         void ShowHeld(Chord? chord)
         {
-            ((ConfigViewModel)_root.DataContext).SelectKeys = chord.HasValue ? chord.Value.ToString() : "";
+            _model.SelectKeys = chord.HasValue ? chord.Value.ToString() : "";
         }
 
         // A chord another action of the context has asks first, as the game's CANNOT ASSIGN CONTROL: Yes moves it
@@ -296,8 +295,8 @@ namespace BuildersToolkit.Client.Hud
         void EndCapture()
         {
             _capturing = null;
-            if (_root != null)
-                ((ConfigViewModel)_root.DataContext).IsSelecting = false;
+            if (_model != null)
+                _model.IsSelecting = false;
             RefreshRows();
             _tree?.ResetInput();
         }
@@ -311,6 +310,8 @@ namespace BuildersToolkit.Client.Hud
         // Right click on a binding, as the game's OnSecondaryControlClick: ask, then clear that slot.
         void ConfirmRemove(KeybindRowViewModel row, int slot)
         {
+            if (_root == null || _capturing != null || _root.ConfirmElement.IsOpen)
+                return;
             _root.ConfirmElement.Show("WARNING", "Are you sure you want remove binding from this control?",
                 "Yes", MessageBoxResult.Ok, "No", MessageBoxResult.Cancel, result =>
                 {
@@ -330,44 +331,6 @@ namespace BuildersToolkit.Client.Hud
                     if (result == MessageBoxResult.Ok && _root != null)
                         ResetAll();
                 });
-        }
-
-        // Buttons take no right click from a mod, so the slot comes from the tree: the keybind button under the
-        // pointer, by the command it runs.
-        bool TryFindHoveredSlot(out KeybindRowViewModel row, out int slot)
-        {
-            row = null;
-            slot = -1;
-            if (_root == null)
-                return false;
-            VisualElement element = _root;
-            while (true)
-            {
-                var button = element as Button;
-                row = button?.DataContext as KeybindRowViewModel;
-                if (row != null)
-                {
-                    if (button.Command == row.CaptureKeyboard1Command)
-                        slot = Keybinds.SLOT_KEYBOARD_1;
-                    else if (button.Command == row.CaptureKeyboard2Command)
-                        slot = Keybinds.SLOT_KEYBOARD_2;
-                    else if (button.Command == row.CaptureMouseCommand)
-                        slot = Keybinds.SLOT_MOUSE;
-                    return slot >= 0;
-                }
-                VisualElement next = null;
-                var children = element.VisualChildren;
-                if (children != null)
-                    for (int i = children.Count - 1; i >= 0; i--)
-                        if (children[i] != null && children[i].IsPointerOver)
-                        {
-                            next = children[i];
-                            break;
-                        }
-                if (next == null)
-                    return false;
-                element = next;
-            }
         }
 
         void ResetAll()

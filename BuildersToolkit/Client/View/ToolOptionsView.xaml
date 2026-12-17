@@ -6,9 +6,9 @@
              Design.DataContext="{x:Static viewModel:ToolOptionsViewModelPreview.Default}"
              IsVisible="{Binding IsShown}">
   <!-- The placement options, a row of four buttons just above the vanilla toolbar's plate, over its inventory bar.
-       Each names its state and steps to the next on click (hold Alt for the cursor); resting on one shows what it does. The vanilla toolbar slot colours: an
-       unselected slot (ToolbarItem_normal) while off, the selected slot (ToolbarItem_highlight) while on (Yes), a
-       little lighter under the cursor. -->
+       Each names its state and steps to the next on click (hold Alt for the cursor); resting on one shows what it
+       does. The vanilla toolbar slot colours: an unselected slot (ToolbarItem_normal) while off, the selected slot
+       (ToolbarItem_highlight) while on (Yes), a little lighter under the cursor. -->
   <UserControl.Styles>
     <!-- The HUD tree loads no theme, so the buttons bring their template: the SE theme's, without its texture. -->
     <Style Selector="Button">
@@ -39,6 +39,11 @@
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+    <Style Selector="TextBlock.option-text">
+      <Setter Property="FontFamily" Value="White" />
+      <Setter Property="FontSize" Value="0.55" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
     <Style Selector="Button:pointerover">
       <Setter Property="Background" Value="#D9303E47" />
     </Style>
@@ -50,29 +55,23 @@
     </Style>
   </UserControl.Styles>
 
-  <Grid Width="{Binding RowWidth}" Height="{Binding RowHeight}" ColumnDefinitions="*,*,*,*">
-    <Button Grid.Column="0" Margin="{Binding ButtonGap}" Command="{Binding KeepExistingCommand}" ToolTip.Placement="Top"
-            ToolTip.Tip="{Binding KeepExistingTip}"
-            Classes.on="{Binding KeepExisting}">
-      <TextBlock Text="{Binding KeepExistingText}" FontFamily="{Binding Font}" FontSize="{Binding TextScale}"
-                 Foreground="White" />
+  <!-- As wide as the inventory bar (HudView sizes the row). -->
+  <Grid Height="24" ColumnDefinitions="*,*,*,*">
+    <Button Grid.Column="0" Margin="0 0 4 0" Command="{Binding KeepExistingCommand}" Classes.on="{Binding KeepExisting}"
+            ToolTip.Placement="Top" ToolTip.Tip="Keep Existing&#10;Blocks already where a copy lands stay and block it. Off, they are replaced (undo brings them back). Ctrl+O toggles it.">
+      <TextBlock Classes="option-text" Text="{Binding KeepExistingText}" />
     </Button>
-    <Button Grid.Column="1" Margin="{Binding ButtonGap}" Command="{Binding CopyEmptyCommand}" ToolTip.Placement="Top"
-            ToolTip.Tip="{Binding CopyEmptyTip}"
-            Classes.on="{Binding CopyEmpty}">
-      <TextBlock Text="{Binding CopyEmptyText}" FontFamily="{Binding Font}" FontSize="{Binding TextScale}"
-                 Foreground="White" />
+    <Button Grid.Column="1" Margin="0 0 4 0" Command="{Binding CopyEmptyCommand}" Classes.on="{Binding CopyEmpty}"
+            ToolTip.Placement="Top" ToolTip.Tip="Copy Empty&#10;The selection's empty cells are copied too, clearing the blocks where they land.">
+      <TextBlock Classes="option-text" Text="{Binding CopyEmptyText}" />
     </Button>
-    <Button Grid.Column="2" Margin="{Binding ButtonGap}" Command="{Binding PartialCommand}" ToolTip.Placement="Top"
-            ToolTip.Tip="{Binding PartialTip}"
-            Classes.on="{Binding AllowPartial}">
-      <TextBlock Text="{Binding PartialText}" FontFamily="{Binding Font}" FontSize="{Binding TextScale}"
-                 Foreground="White" />
+    <Button Grid.Column="2" Margin="0 0 4 0" Command="{Binding PartialCommand}" Classes.on="{Binding AllowPartial}"
+            ToolTip.Placement="Top" ToolTip.Tip="Allow Partial&#10;Stack and Smear place the blocks that fit and leave out the blocked ones. Off, one blocked block stops the whole edit. Move and Clone always need their whole destination.">
+      <TextBlock Classes="option-text" Text="{Binding PartialText}" />
     </Button>
-    <Button Grid.Column="3" Command="{Binding CopyEntitiesCommand}" ToolTip.Placement="Top"
-            ToolTip.Tip="{Binding CopyEntitiesTip}" Classes.on="{Binding CopyEntities}">
-      <TextBlock Text="{Binding CopyEntitiesText}" FontFamily="{Binding Font}" FontSize="{Binding TextScale}"
-                 Foreground="White" />
+    <Button Grid.Column="3" Command="{Binding CopyEntitiesCommand}" Classes.on="{Binding CopyEntities}"
+            ToolTip.Placement="Top" ToolTip.Tip="Copy Entities&#10;Placements take along what lies inside the selection: subgrids on rotors, pistons and hinges, floating objects, bags and characters. Mirrored copies take none.">
+      <TextBlock Classes="option-text" Text="{Binding CopyEntitiesText}" />
     </Button>
   </Grid>
 </UserControl>

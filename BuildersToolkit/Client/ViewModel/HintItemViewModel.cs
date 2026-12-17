@@ -3,9 +3,8 @@ using Adk.Mvvm;
 namespace BuildersToolkit.Client.ViewModel
 {
     /// <summary>
-    /// One hint row, from a fixed pool (hidden rows are unused). A simple row is "[icon] - text" at the centre of the
-    /// screen, its icon the mouse with the used part highlighted (<see cref="Controls.MouseIcon"/>) or a key cap; a
-    /// complex row in the tool panel is "[chord] text", or a status line with no key.
+    /// One simple hint row under the crosshair, from a fixed pool (hidden rows are unused): "[icon] - text", its icon
+    /// the mouse with the used part lit (<see cref="Controls.MouseIcon"/>) or a key cap.
     /// </summary>
     public sealed partial class HintItemViewModel : ObservableObject
     {
@@ -24,7 +23,7 @@ namespace BuildersToolkit.Client.ViewModel
         [PreviewWith(true, true, true, false)] [ObservableProperty]
         bool _isMouse;
 
-        // The mouse parts lit for this row: a button, the wheel pressed, or the wheel turned (with arrows).
+        // The mouse parts used by this row: a button, the wheel pressed, or the wheel turned.
         [PreviewWith(true, false, false, false)] [ObservableProperty]
         bool _isLeft;
 
@@ -36,14 +35,5 @@ namespace BuildersToolkit.Client.ViewModel
 
         [PreviewWith(false)] [ObservableProperty]
         bool _isScroll;
-
-        [ObservableProperty]
-        string _font = "White";
-
-        [ObservableProperty]
-        float _textScale = 0.7f;
-
-        [ObservableProperty]
-        float _iconSize = 27f;
     }
 }

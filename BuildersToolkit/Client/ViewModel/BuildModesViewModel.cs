@@ -4,14 +4,12 @@ using Acrux.Core.Input;
 using Adk.Mvvm;
 using BuildersToolkit.Client.Building;
 using BuildersToolkit.Client.Hud;
-using VRageMath;
 
 namespace BuildersToolkit.Client.ViewModel
 {
     /// <summary>
-    /// The build mode toggles over the vanilla toolbar (<see cref="View.BuildModesView"/>): square icon buttons whose
-    /// border and fill show the state, with the mode's name and what it does as their tooltip; a click (Alt shows the
-    /// cursor) switches it. The states follow <see cref="BuildModes"/>.
+    /// The build mode toggles over the vanilla toolbar (<see cref="View.BuildModesView"/>): a click (Alt shows the
+    /// cursor) or the mode's keybind switches it. The states follow <see cref="BuildModes"/>.
     /// </summary>
     public sealed partial class BuildModesViewModel : ObservableObject
     {
@@ -77,73 +75,6 @@ namespace BuildersToolkit.Client.ViewModel
 
         [PreviewWith(false)] [ObservableProperty]
         bool _tinker;
-
-        [ObservableProperty]
-        float _buttonSize = 32f;
-
-        [ObservableProperty]
-        float _buttonSpacing = 4f;
-
-        [ObservableProperty]
-        Vector4 _iconMargin = new Vector4(4f);
-
-        [ObservableProperty]
-        Vector4 _borderThickness = new Vector4(1f);
-
-        [ObservableProperty]
-        string _fastPlaceIcon = "BuildersToolkit_Mode_FastPlace";
-
-        [ObservableProperty]
-        string _fastPlaceTip = "Fast Place\nHolding the place click places a block every few frames.";
-
-        [ObservableProperty]
-        string _bulldozeIcon = "BuildersToolkit_Mode_Bulldoze";
-
-        [ObservableProperty]
-        string _bulldozeTip = "Bulldoze\nHolding the remove click removes a block every few frames. Pieces left disconnected split off, unless No Update is on.";
-
-        [ObservableProperty]
-        string _noUpdateIcon = "BuildersToolkit_Mode_NoUpdate";
-
-        [ObservableProperty]
-        string _noUpdateTip = "No Update\nThe remove click removes the block without the game testing the grid for a split.";
-
-        [ObservableProperty]
-        string _replaceIcon = "BuildersToolkit_Mode_Replace";
-
-        [ObservableProperty]
-        string _replaceTip = "Replace\nThe place click replaces the aimed block with the one in hand.";
-
-        [ObservableProperty]
-        string _angelIcon = "BuildersToolkit_Mode_Angel";
-
-        [ObservableProperty]
-        string _angelTip = "Angel\nAimed at nothing, the place click puts the block in the nearest grid, in front of the camera.";
-
-        [ObservableProperty]
-        string _phaseIcon = "BuildersToolkit_Mode_Ghost";
-
-        [ObservableProperty]
-        string _phaseTip = "No Clip\nFlying with the jetpack goes through walls and blocks.";
-
-        [ObservableProperty]
-        string _cancelInertiaIcon = "BuildersToolkit_Mode_Dampeners";
-
-        [ObservableProperty]
-        string _cancelInertiaTip = "Cancel Inertia\nThe jetpack moves only while a movement key is held, at the spectator camera's speed, with no momentum. Without No Clip it stops at walls.";
-
-        [ObservableProperty]
-        string _configIcon = "BuildersToolkit_Config";
-
-        [ObservableProperty]
-        string _configTip = "Config\nSettings and keybinds.";
-
-        [ObservableProperty]
-        string _tinkerIcon = "BuildersToolkit_Mode_Tinker";
-
-        [ObservableProperty]
-        string _tinkerTip = "Tinker\nThe remove click does quick action instead: Open/Close doors, Reverse pistons/rotors, Reset turrets, Toggle Functional blocks.";
-
 
         /// <summary>Reads <see cref="BuildModes"/> again; unchanged values raise nothing.</summary>
         public void Refresh()

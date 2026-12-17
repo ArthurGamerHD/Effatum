@@ -6,26 +6,25 @@
              Design.DataContext="{x:Static viewModel:ToolbarSlotViewModelPreview.Default}"
              IsVisible="{Binding IsPickerOpen}">
   <!-- The tool list held open with Alt, opening upwards from the toolkit's slot, icons above it and names to their
-       left (HudOverlay places it). It lists every tool but the slot's own, in a fixed order; the mouse wheel
-       moves only the highlight (over the rows and the slot); releasing Alt picks the highlighted tool. -->
+       left (HudView places it). It lists every tool but the slot's own, in a fixed order; the mouse wheel moves only
+       the highlight (over the rows and the slot); releasing Alt picks the highlighted tool. -->
+  <UserControl.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Hud.xaml" />
+  </UserControl.Styles>
   <ItemsControl ItemsSource="{Binding Tools}">
     <ItemsControl.ItemsPanel>
       <ItemsPanelTemplate>
-        <StackPanel Spacing="{Binding PickerSpacing}" />
+        <StackPanel Spacing="2" />
       </ItemsPanelTemplate>
     </ItemsControl.ItemsPanel>
     <ItemsControl.ItemTemplate>
       <DataTemplate x:DataType="viewModel:ToolPickerItemViewModel">
         <!-- The name sits left of the icon: to its right is the vanilla toolbar. Rows align on the icon column. -->
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-          <TextBlock Text="{Binding Name}"
-                     FontFamily="{Binding Font}"
-                     FontSize="{Binding TextScale}"
-                     Foreground="White"
-                     VerticalAlignment="Center" />
-          <Grid Width="{Binding SlotSize}" Height="{Binding SlotSize}">
-            <Image Source="{Binding SlotTexture}" Stretch="Fill" />
-            <Image Source="{Binding Icon}" Stretch="Fill" Margin="4" />
+          <TextBlock Classes="toolbar-label" Classes.highlight="{Binding IsHighlighted}" Text="{Binding Name}" />
+          <Grid Classes="toolbar-cell">
+            <Image Classes="toolbar-slot" Classes.highlight="{Binding IsHighlighted}" />
+            <Image Classes="toolbar-icon" Source="{Binding Icon}" />
           </Grid>
         </StackPanel>
       </DataTemplate>

@@ -8,5 +8,12 @@ namespace BuildersToolkit.Client.View
         {
             InitializeComponent();
         }
+
+        // Vanilla's blink (MyGuiGridItem.blinkingTransparency) is a curve over real time that style animations, stepped
+        // by frames, cannot match: HudView sets it every frame.
+        internal float BlinkOpacity
+        {
+            set { SlotBackground.Opacity = value; }
+        }
     }
 }

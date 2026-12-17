@@ -28,10 +28,17 @@
       </Setter>
       <Setter Property="Background" Value="#99253037" />
       <Setter Property="BorderBrush" Value="#FF4A5E6B" />
+      <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="0" />
       <Setter Property="Padding" Value="0" />
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button Image">
+      <Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="Margin" Value="4" />
     </Style>
     <Style Selector="Button:pointerover">
       <Setter Property="Background" Value="#B3303E47" />
@@ -47,42 +54,42 @@
     </Style>
   </UserControl.Styles>
 
-  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="{Binding ButtonSpacing}">
-    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
-            Command="{Binding FastPlaceCommand}" Classes.on="{Binding FastPlace}" ToolTip.Placement="Top" ToolTip.Tip="{Binding FastPlaceTip}">
-      <Image Source="{Binding FastPlaceIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+    <Button Command="{Binding FastPlaceCommand}" Classes.on="{Binding FastPlace}"
+            ToolTip.Placement="Top" ToolTip.Tip="Fast Place&#10;Holding the place click places a block every few frames.">
+      <Image Source="BuildersToolkit_Mode_FastPlace" />
     </Button>
-    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
-            Command="{Binding BulldozeCommand}" Classes.on="{Binding Bulldoze}" ToolTip.Placement="Top" ToolTip.Tip="{Binding BulldozeTip}">
-      <Image Source="{Binding BulldozeIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    <Button Command="{Binding BulldozeCommand}" Classes.on="{Binding Bulldoze}"
+            ToolTip.Placement="Top" ToolTip.Tip="Bulldoze&#10;Holding the remove click removes a block every few frames. Pieces left disconnected split off, unless No Update is on.">
+      <Image Source="BuildersToolkit_Mode_Bulldoze" />
     </Button>
-    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
-            Command="{Binding NoUpdateCommand}" Classes.on="{Binding NoUpdate}" ToolTip.Placement="Top" ToolTip.Tip="{Binding NoUpdateTip}">
-      <Image Source="{Binding NoUpdateIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    <Button Command="{Binding NoUpdateCommand}" Classes.on="{Binding NoUpdate}"
+            ToolTip.Placement="Top" ToolTip.Tip="No Update&#10;The remove click removes the block without the game testing the grid for a split.">
+      <Image Source="BuildersToolkit_Mode_NoUpdate" />
     </Button>
-    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
-            Command="{Binding ReplaceCommand}" Classes.on="{Binding Replace}" ToolTip.Placement="Top" ToolTip.Tip="{Binding ReplaceTip}">
-      <Image Source="{Binding ReplaceIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    <Button Command="{Binding ReplaceCommand}" Classes.on="{Binding Replace}"
+            ToolTip.Placement="Top" ToolTip.Tip="Replace&#10;The place click replaces the aimed block with the one in hand.">
+      <Image Source="BuildersToolkit_Mode_Replace" />
     </Button>
-    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
-            Command="{Binding AngelCommand}" Classes.on="{Binding Angel}" ToolTip.Placement="Top" ToolTip.Tip="{Binding AngelTip}">
-      <Image Source="{Binding AngelIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    <Button Command="{Binding AngelCommand}" Classes.on="{Binding Angel}"
+            ToolTip.Placement="Top" ToolTip.Tip="Angel&#10;Aimed at nothing, the place click puts the block in the nearest grid, in front of the camera.">
+      <Image Source="BuildersToolkit_Mode_Angel" />
     </Button>
-    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
-            Command="{Binding PhaseCommand}" Classes.on="{Binding NoClip}" ToolTip.Placement="Top" ToolTip.Tip="{Binding PhaseTip}">
-      <Image Source="{Binding PhaseIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    <Button Command="{Binding PhaseCommand}" Classes.on="{Binding NoClip}"
+            ToolTip.Placement="Top" ToolTip.Tip="No Clip&#10;Flying with the jetpack goes through walls and blocks.">
+      <Image Source="BuildersToolkit_Mode_Ghost" />
     </Button>
-    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
-            Command="{Binding CancelInertiaCommand}" Classes.on="{Binding CancelInertia}" ToolTip.Placement="Top" ToolTip.Tip="{Binding CancelInertiaTip}">
-      <Image Source="{Binding CancelInertiaIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    <Button Command="{Binding CancelInertiaCommand}" Classes.on="{Binding CancelInertia}"
+            ToolTip.Placement="Top" ToolTip.Tip="Cancel Inertia&#10;The jetpack moves only while a movement key is held, at the spectator camera's speed, with no momentum. Without No Clip it stops at walls.">
+      <Image Source="BuildersToolkit_Mode_Dampeners" />
     </Button>
-    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
-            Command="{Binding TinkerCommand}" Classes.on="{Binding Tinker}" ToolTip.Placement="Top" ToolTip.Tip="{Binding TinkerTip}">
-      <Image Source="{Binding TinkerIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    <Button Command="{Binding TinkerCommand}" Classes.on="{Binding Tinker}"
+            ToolTip.Placement="Top" ToolTip.Tip="Tinker&#10;The remove click does quick action instead: Open/Close doors, Reverse pistons/rotors, Reset turrets, Toggle Functional blocks.">
+      <Image Source="BuildersToolkit_Mode_Tinker" />
     </Button>
-    <Button Width="{Binding ButtonSize}" Height="{Binding ButtonSize}" BorderThickness="{Binding BorderThickness}"
-            Command="{Binding ConfigCommand}" ToolTip.Placement="Top" ToolTip.Tip="{Binding ConfigTip}">
-      <Image Source="{Binding ConfigIcon}" Stretch="Uniform" Margin="{Binding IconMargin}" />
+    <Button Command="{Binding ConfigCommand}"
+            ToolTip.Placement="Top" ToolTip.Tip="Config&#10;Settings and keybinds.">
+      <Image Source="BuildersToolkit_Config" />
     </Button>
   </StackPanel>
 </UserControl>

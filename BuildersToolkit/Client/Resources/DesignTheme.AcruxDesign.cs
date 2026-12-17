@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using Acrux.Styling;
-using VRageMath;
+using BuildersToolkit.Client.View;
 
 namespace BuildersToolkit.Client.Resources
 {
     /// <summary>
-    /// What previewed views get in Rider in place of the game: the HUD's tooltip resources at 1080p (HudOverlay sets
-    /// them in game) and the GUI textures it draws. Named by <c>AcruxPreviewDesignResources</c> in the project file. A
-    /// *.AcruxDesign.cs file: MDK does not pack it.
+    /// What previewed views get in Rider in place of the game: the HUD's resources as the default HUD gives them at
+    /// 1080p (HudView publishes them in game) and the GUI textures it draws. Named by
+    /// <c>AcruxPreviewDesignResources</c> in the project file. A *.AcruxDesign.cs file: MDK does not pack it.
     /// </summary>
     public sealed class DesignTheme : IResourceProvider
     {
@@ -23,14 +23,30 @@ namespace BuildersToolkit.Client.Resources
             object found;
             switch (key)
             {
-                case "tipTextScale":
+                case HudView.SLOT_TEXTURE:
+                    found = "ToolbarItem_normal";
+                    break;
+                case HudView.SLOT_HIGHLIGHT_TEXTURE:
+                    found = "ToolbarItem_highlight";
+                    break;
+                case HudView.SLOT_FONT:
+                    found = "Blue";
+                    break;
+                case HudView.SLOT_HIGHLIGHT_FONT:
+                    found = "White";
+                    break;
+                case HudView.SLOT_TEXT_SCALE:
+                    found = 0.46f;
+                    break;
+                case HudView.LABEL_TEXT_SCALE:
                     found = 0.7f;
                     break;
-                case "tipPadding":
-                    found = new Vector4(7.2f, 2.16f, 7.2f, 2.16f);
+                case HudView.SLOT_WIDTH:
+                case HudView.SLOT_HEIGHT:
+                    found = 54f;
                     break;
-                case "tipMaxWidth":
-                    found = 400f;
+                case HudView.PANEL_OPACITY:
+                    found = 0.9f;
                     break;
                 default:
                     found = null;

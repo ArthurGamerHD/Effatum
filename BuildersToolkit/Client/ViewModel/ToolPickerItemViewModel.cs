@@ -1,5 +1,4 @@
 using Adk.Mvvm;
-using BuildersToolkit.Client.Tools;
 
 namespace BuildersToolkit.Client.ViewModel
 {
@@ -16,17 +15,7 @@ namespace BuildersToolkit.Client.ViewModel
         [ObservableProperty]
         string _icon;
 
-        [PreviewWith("ToolbarItem_normal", "ToolbarItem_highlight", "ToolbarItem_normal", "ToolbarItem_normal")]
-        [ObservableProperty]
-        string _slotTexture = "ToolbarItem_normal";
-
-        [PreviewWith("Blue", "White", "Blue", "Blue")] [ObservableProperty]
-        string _font = "Blue";
-
-        [ObservableProperty]
-        float _textScale = 0.7f;
-
-        [ObservableProperty]
-        float _slotSize = 54f;
+        [PreviewWith(false, true, false, false)] [ObservableProperty]
+        bool _isHighlighted;
     }
 }

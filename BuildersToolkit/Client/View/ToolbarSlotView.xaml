@@ -3,22 +3,19 @@
              xmlns:viewModel="using:BuildersToolkit.Client.ViewModel"
              x:Class="BuildersToolkit.Client.View.ToolbarSlotView"
              x:DataType="viewModel:ToolbarSlotViewModel"
-             Design.DataContext="{x:Static viewModel:ToolbarSlotViewModelPreview.Default}"
-             Width="{Binding SlotWidth}" Height="{Binding SlotHeight}">
-  <!-- Size and position are set by HudOverlay from the vanilla toolbar's layout; 54x54 is slot "1" at 1080p. -->
-  <Grid>
+             Design.DataContext="{x:Static viewModel:ToolbarSlotViewModelPreview.Default}">
+  <!-- The toolkit's slot, the size of vanilla slot "1"; HudView places it left of the vanilla toolbar. -->
+  <UserControl.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Hud.xaml" />
+  </UserControl.Styles>
+  <Grid Classes="toolbar-cell">
     <!-- The background alone blinks, as in vanilla: the key hint keeps full opacity. -->
-    <Border Opacity="{Binding SlotOpacity}">
-      <Image Source="{Binding SlotTexture}" Stretch="Fill" />
+    <Border x:Name="SlotBackground">
+      <Image Classes="toolbar-slot" Classes.highlight="{Binding IsHighlighted}" />
     </Border>
-    <!-- The current tool, over the slot like a vanilla item icon. -->
-    <Image Source="{Binding ToolIcon}" Stretch="Fill" Margin="4" />
+    <Image Classes="toolbar-icon" Source="{Binding ToolIcon}" />
     <!-- The key hint, where the vanilla slots draw their number: the item's top-left corner. -->
-    <TextBlock Text="{Binding KeyLabel}"
-               FontFamily="{Binding KeyFont}"
-               FontSize="{Binding KeyTextScale}"
-               Foreground="White"
-               HorizontalAlignment="Left"
-               VerticalAlignment="Top" />
+    <TextBlock Classes="toolbar-key" Classes.highlight="{Binding IsHighlighted}" Text="{Binding KeyLabel}"
+               HorizontalAlignment="Left" VerticalAlignment="Top" />
   </Grid>
 </UserControl>
