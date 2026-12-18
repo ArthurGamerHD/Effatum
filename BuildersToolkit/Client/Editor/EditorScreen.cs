@@ -1,0 +1,693 @@
+using System;
+using System.Collections.Generic;
+using Acrux.Core;
+using Acrux.Core.Invalidation;
+using Acrux.Extensions.SpaceEngineers;
+using Acrux.ScreenSpace;
+using BuildersToolkit.Client.Building;
+using BuildersToolkit.Client.Editing;
+using BuildersToolkit.Client.Hud;
+using BuildersToolkit.Client.Keybinding;
+using BuildersToolkit.Client.Networking;
+using BuildersToolkit.Client.Tools;
+using BuildersToolkit.Client.View;
+using BuildersToolkit.Client.ViewModel;
+using BuildersToolkit.Common.Editing;
+using BuildersToolkit.Common.Networking;
+using Sandbox.Game;
+using Sandbox.ModAPI;
+using VRage;
+using VRage.Game;
+using VRage.Game.ModAPI;
+using VRage.ModAPI;
+using VRageMath;
+using GuiHost = Acrux.Gui;
+
+namespace BuildersToolkit.Client.Editor
+{
+    /// <summary>
+    /// The full-screen editor: a screen on the game's stack, so it alone gets the mouse and keyboard while it has focus,
+    /// over the world seen from a free camera. Opened by its toggle key while the player is creative and on foot, and
+    /// closed by it again. The character stays where it was. Leaving creative or the character (death, a respawn, a
+    /// seat), another camera taking over, or the context grid going closes it.
+    /// <para>
+    /// Where Axiom's editor works on the whole dimension, this one works on one grid, its context: the grid aimed at
+    /// when it opens. The camera moves with that grid.
+    /// </para>
+    /// <para>
+    /// Its view (<see cref="EditorView"/>) takes the mouse where it has panels; elsewhere the mouse drives the camera
+    /// and the current tool.
+    /// </para>
+    /// </summary>
+    public sealed class EditorScreen : MyModScreen
+    {
+        // As the tools' aim (SelectionContext).
+        const double REACH = 100.0;
+        const int NOTICE_MS = 2000;
+        // How far ahead of the camera a paste floats with no block aimed at.
+        const double PASTE_DISTANCE = 15.0;
+
+        static readonly List<IHitInfo> Hits = new List<IHitInfo>();
+        static EditorScreen _shown;
+
+        readonly EditorCamera _camera = new EditorCamera();
+        readonly GuiHost _gui = GuiHost.PrepareRender(new ScreenSpaceRenderer());
+        readonly List<IEditorTool> _tools = new List<IEditorTool>();
+        readonly List<EditorToolViewModel> _toolItems = new List<EditorToolViewModel>();
+        readonly EditorAim _aim = new EditorAim();
+        readonly List<EditorHintViewModel> _hints = new List<EditorHintViewModel>();
+        VisualTree _tree;
+        EditorView _view;
+        EditorViewModel _model;
+        EditorClipboard _clipboard;
+        EditorSelection _selection;
+        EditorPlacement _placement;
+        int _currentTool;
+        int _shownSelectionVersion = -1;
+        int _optionsClosedAt = -1;
+        bool _boxShown;
+        bool _shownStartEnd;
+        Vector3I _shownBoxFirst;
+        Vector3I _shownBoxSecond;
+        ScreenSpaceInputSource _input;
+        float _shownSpeedPosition = -1f;
+        string _shownGridName;
+        IMyCharacter _character;
+        IMyCubeGrid _grid;
+        bool _wasFirstPerson;
+        bool _restoreCamera;
+
+        EditorScreen()
+            : base("BuildersToolkit Editor")
+        {
+            CloseOnEscape = false;
+            EnabledBackgroundFade = false;
+            SkipTransition = true;
+            PausesGameInSinglePlayer = false;
+        }
+
+        public static bool IsShown => _shown != null && _shown.IsOpen;
+
+        /// <summary>The grid the open editor works on; null while it is closed.</summary>
+        public static IMyCubeGrid Grid => IsShown ? _shown._grid : null;
+
+        /// <summary>From gameplay input: the toggle key opens the editor when it may open.</summary>
+        public static void HandleGameplayInput()
+        {
+            if (IsShown || !Keybinds.Editor.Toggle.IsNewPressed())
+                return;
+            var session = MyAPIGateway.Session;
+            var character = session?.ControlledObject?.Entity as IMyCharacter;
+            if (!CreativeState.IsCreative || character == null || character.IsDead || session.Camera == null ||
+                session.CameraController == null)
+                return;
+            IMyCubeGrid grid = AimedGrid(session.Camera.WorldMatrix);
+            if (grid == null)
+            {
+                MyAPIGateway.Utilities.ShowNotification("Aim at a grid to open the editor on it", NOTICE_MS);
+                return;
+            }
+            _shown = new EditorScreen { _character = character, _grid = grid };
+            _shown.Open();
+        }
+
+        public static void Unload()
+        {
+            if (IsShown)
+                _shown.CloseNow();
+            _shown = null;
+        }
+
+        protected override void OnOpened()
+        {
+            var session = MyAPIGateway.Session;
+            _wasFirstPerson = session.CameraController.IsInFirstPersonView;
+            _restoreCamera = true;
+            MatrixD start = session.Camera.WorldMatrix;
+            session.SetCameraController(MyCameraControllerEnum.SpectatorFixed, null, start.Translation);
+            _camera.Begin(_grid, start);
+            AcruxAppSession.Tools?.SetSuspended(true);
+            _selection = new EditorSelection(_grid);
+            _placement = new EditorPlacement(_grid);
+            _tools.Add(new BoxSelectTool(_grid, _selection));
+            _currentTool = 0;
+            CreateView();
+            JobClient.Notify(new EditorParkPacket { Park = true });
+            // The vanilla HUD (crosshair, toolbar, stats) draws over any screen that hides the cursor, as a drag does.
+            MyVisualScriptLogicProvider.ShowHud(false, 0);
+            HudSounds.Click();
+        }
+
+        void CreateView()
+        {
+            _toolItems.Clear();
+            for (int i = 0; i < _tools.Count; i++)
+            {
+                int index = i;
+                _toolItems.Add(new EditorToolViewModel(() => SelectTool(index))
+                {
+                    ToolTip = _tools[i].Name + "\n" + _tools[i].Description,
+                    Icon = _tools[i].Icon
+                });
+            }
+
+            _hints.Clear();
+            AddHint(Keybinds.Editor.RotateCamera, "Turn");
+            AddHint(Keybinds.Editor.ArcballCamera, "Orbit");
+            AddHint(Keybinds.Editor.PanCamera, "Pan");
+            AddHint(Keybinds.Editor.MoveCamera, "Forward");
+            AddHint(Keybinds.Editor.AdjustSpeed, "Speed");
+            AddHint(Keybinds.Editor.UseTool, "Use tool");
+            AddHint(Keybinds.Editor.ConfirmSelection, "Confirm / clear selection");
+            AddHint(Keybinds.Editor.Toggle, "Close");
+
+            var commands = new EditorCommands
+            {
+                Close = Close,
+                Undo = JobClient.Undo,
+                Redo = JobClient.Redo,
+                Keybinds = ConfigScreen.Show,
+                ToggleSymmetry = ToggleSymmetry,
+                ClearSelection = ClearSelection,
+                ConfirmSelection = ConfirmSelection,
+                Unconfirm = Unconfirm,
+                CopySelection = CopySelection,
+                CutSelection = () => Lift(true),
+                DuplicateSelection = () => Lift(false),
+                Paste = PasteClipboard,
+                PlacePaste = () => _placement.Paste(false),
+                PlacePasteCopy = () => _placement.Paste(true),
+                CancelPlacement = CancelPlacement,
+                ToggleKeepExisting = ToggleKeepExisting,
+                Shrink = Shrink,
+                ToggleCopyEmpty = ToggleCopyEmpty,
+                CloseSelectionOptions = () => _optionsClosedAt = _selection.ConfirmCount
+            };
+            _model = new EditorViewModel(_toolItems, _hints, commands);
+            _input = new ScreenSpaceInputSource(MyAPIGateway.Input);
+            _view = new EditorView { DataContext = _model, Platform = HostedWindowPlatform.Instance };
+            SpaceEngineersWindow.SetCloseOnEscape(_view, false);
+            ToolRegistry tools = AcruxAppSession.Tools;
+            _clipboard = new EditorClipboard(_model.Clipboard, tools != null ? tools.Clipboard : null);
+            _tree = _gui.CreateVisualTree(_view);
+            _view.Show();
+            _shownSpeedPosition = -1f;
+            _shownGridName = null;
+            _shownSelectionVersion = -1;
+            _boxShown = false;
+            Refresh();
+            Layout();
+        }
+
+        void AddHint(Keybind bind, string text)
+        {
+            if (bind.IsBound)
+                _hints.Add(new EditorHintViewModel { Key = bind.ToString(), Text = text });
+        }
+
+        void SelectTool(int index)
+        {
+            if (index == _currentTool || index < 0 || index >= _tools.Count)
+                return;
+            _tools[_currentTool].Cancel();
+            _currentTool = index;
+            HudSounds.Click();
+        }
+
+        void ClearSelection()
+        {
+            _tools[_currentTool].Cancel();
+            _selection.Clear();
+        }
+
+        // Axiom's Enter: the box joins the selection; with no box, the selection goes.
+        void ConfirmSelection()
+        {
+            if (!_selection.HasBox)
+            {
+                ClearSelection();
+                return;
+            }
+            _tools[_currentTool].Cancel();
+            _selection.Confirm();
+            HudSounds.Click();
+        }
+
+        // As Axiom's Copy: the confirmed cells.
+        void CopySelection()
+        {
+            Clipboard clipboard = AcruxAppSession.Tools?.Clipboard;
+            if (clipboard == null || _placement.IsActive || !_selection.HasConfirmed)
+                return;
+            clipboard.Copy(_grid, _selection.ConfirmedRegions);
+            HudSounds.Click();
+        }
+
+        // Axiom's Cut and Duplicate: the confirmed cells' blocks float where they are, to be moved and placed; Cut has
+        // removed them first. A cut is the clipboard's; a duplicate leaves the clipboard alone.
+        void Lift(bool cut)
+        {
+            Clipboard clipboard = AcruxAppSession.Tools?.Clipboard;
+            if (clipboard == null || _placement.IsActive || !_selection.HasConfirmed)
+                return;
+            var regions = new List<BoundingBoxI>(_selection.ConfirmedRegions);
+            Vector3I origin = ClipboardContent.Bounds(regions).Min;
+            EditorPlacement placement = _placement;
+            clipboard.Copy(_grid, regions, cut, content =>
+            {
+                if (placement != _placement)
+                    return;
+                _tools[_currentTool].Cancel();
+                _selection.Clear();
+                placement.Begin(content, origin, !cut);
+            }, !cut);
+            HudSounds.Click();
+        }
+
+        void PasteClipboard()
+        {
+            ClipboardContent content = AcruxAppSession.Tools?.Clipboard?.Content;
+            if (content == null)
+            {
+                MyAPIGateway.Utilities.ShowNotification("The clipboard is empty: copy a selection first", NOTICE_MS,
+                    MyFontEnum.Red);
+                return;
+            }
+            if (content.GridSize != _grid.GridSizeEnum)
+            {
+                MyAPIGateway.Utilities.ShowNotification("The clipboard holds " +
+                                                        (content.GridSize == MyCubeSize.Large ? "large" : "small") +
+                                                        " grid blocks", NOTICE_MS, MyFontEnum.Red);
+                return;
+            }
+            _tools[_currentTool].Cancel();
+            _placement.Begin(content, PasteAnchor(content), false);
+            HudSounds.Click();
+        }
+
+        // Against the aimed face, as the in-game paste: the box's lowest corner on the cell before the face, reaching
+        // away from it. With no block aimed at, centred ahead of the camera.
+        Vector3I PasteAnchor(ClipboardContent content)
+        {
+            Vector3I size = content.Box.Max + Vector3I.One;
+            if (_aim.IsSet)
+            {
+                Vector3D normal = Vector3D.TransformNormal(_aim.HitNormal, MatrixD.Transpose(_grid.WorldMatrix));
+                Vector3D abs = Vector3D.Abs(normal);
+                Vector3I face = abs.X >= abs.Y && abs.X >= abs.Z ? new Vector3I(Math.Sign(normal.X), 0, 0)
+                    : abs.Y >= abs.Z ? new Vector3I(0, Math.Sign(normal.Y), 0)
+                    : new Vector3I(0, 0, Math.Sign(normal.Z));
+                Vector3I cell = _grid.WorldToGridInteger(_aim.HitPosition - _aim.HitNormal * _grid.GridSize * 0.25);
+                Vector3I anchor = cell + face;
+                if (face.X < 0) anchor.X -= size.X - 1;
+                if (face.Y < 0) anchor.Y -= size.Y - 1;
+                if (face.Z < 0) anchor.Z -= size.Z - 1;
+                return anchor;
+            }
+            var camera = MyAPIGateway.Session.Camera;
+            Vector3I center = _grid.WorldToGridInteger(camera.Position + camera.WorldMatrix.Forward * PASTE_DISTANCE);
+            return center - new Vector3I(size.X / 2, size.Y / 2, size.Z / 2);
+        }
+
+        void Shrink()
+        {
+            if (!_selection.HasBox)
+                return;
+            _tools[_currentTool].Cancel();
+            if (_selection.Shrink())
+                HudSounds.Click();
+            else
+                MyAPIGateway.Utilities.ShowNotification("Nothing to shrink to: the box holds no blocks", NOTICE_MS,
+                    MyFontEnum.Red);
+        }
+
+        // Box Select's numbers: edited since the last refresh, they set the box; otherwise they show it. Position &
+        // Size gives the lowest cell and the size, Start & End the box's two ends.
+        void RefreshBoxInput()
+        {
+            bool startEnd = _model.BoxInputIndex == 1;
+            if (!_boxShown || startEnd != _shownStartEnd)
+            {
+                _shownStartEnd = startEnd;
+                _boxShown = false;
+                _model.BoxFirstLabel = startEnd ? "Start" : "Position";
+                _model.BoxSecondLabel = startEnd ? "End" : "Size";
+            }
+            var first = new Vector3I(Whole(_model.BoxFirst0), Whole(_model.BoxFirst1), Whole(_model.BoxFirst2));
+            var second = new Vector3I(Whole(_model.BoxSecond0), Whole(_model.BoxSecond1), Whole(_model.BoxSecond2));
+            if (_boxShown && _selection.HasBox && (first != _shownBoxFirst || second != _shownBoxSecond))
+            {
+                if (startEnd)
+                    _selection.SetCorners(first, second);
+                else
+                    _selection.SetBounds(first, first + Vector3I.Max(second, Vector3I.One) - Vector3I.One);
+            }
+
+            Vector3I shownFirst = Vector3I.Zero;
+            Vector3I shownSecond = Vector3I.Zero;
+            if (_selection.HasBox)
+            {
+                shownFirst = startEnd ? _selection.First : _selection.Min;
+                shownSecond = startEnd ? _selection.Second : _selection.Size;
+            }
+            if (_boxShown && shownFirst == _shownBoxFirst && shownSecond == _shownBoxSecond)
+                return;
+            _boxShown = true;
+            _shownBoxFirst = shownFirst;
+            _shownBoxSecond = shownSecond;
+            _model.BoxFirst0 = shownFirst.X;
+            _model.BoxFirst1 = shownFirst.Y;
+            _model.BoxFirst2 = shownFirst.Z;
+            _model.BoxSecond0 = shownSecond.X;
+            _model.BoxSecond1 = shownSecond.Y;
+            _model.BoxSecond2 = shownSecond.Z;
+        }
+
+        static int Whole(double value)
+        {
+            return (int)Math.Round(value);
+        }
+
+        void CancelPlacement()
+        {
+            if (!_placement.IsActive)
+                return;
+            _placement.End();
+            HudSounds.Click();
+        }
+
+        static void ToggleKeepExisting()
+        {
+            PlacementOptions.KeepExisting = !PlacementOptions.KeepExisting;
+            HudSounds.Click();
+        }
+
+        static void ToggleCopyEmpty()
+        {
+            PlacementOptions.CopyEmpty = !PlacementOptions.CopyEmpty;
+            HudSounds.Click();
+        }
+
+        void Unconfirm()
+        {
+            _tools[_currentTool].Cancel();
+            _selection.Unconfirm();
+        }
+
+        /// <summary>From the session's draw: the selection and the current tool, among the world's billboards.</summary>
+        public static void DrawWorld()
+        {
+            if (!IsShown || _shown._selection == null)
+                return;
+            _shown._selection.Draw();
+            if (_shown._placement.IsActive)
+                _shown._placement.Draw();
+            else
+                _shown._tools[_shown._currentTool].Draw(_shown._aim);
+        }
+
+        static void ToggleSymmetry()
+        {
+            if (MyAPIGateway.CubeBuilder == null)
+                return;
+            MyAPIGateway.CubeBuilder.UseSymmetry = !MyAPIGateway.CubeBuilder.UseSymmetry;
+            HudSounds.Click();
+        }
+
+        // The model follows the game: the current tool, the selection, undo, symmetry, the grid's name and the camera's
+        // speed. Setters that do not change a value raise nothing.
+        void Refresh()
+        {
+            IEditorTool tool = _tools[_currentTool];
+            for (int i = 0; i < _toolItems.Count; i++)
+                _toolItems[i].IsSelected = i == _currentTool;
+            _model.ToolName = tool.Name.ToUpperInvariant();
+            RefreshBoxInput();
+            RefreshSelection();
+            bool placing = _placement.IsActive;
+            _model.IsPlacing = placing;
+            _model.CanCopy = !placing && _selection.HasConfirmed;
+            ClipboardContent content = AcruxAppSession.Tools?.Clipboard?.Content;
+            _model.CanPaste = !placing && content != null && content.GridSize == _grid.GridSizeEnum;
+            _model.ShowSelectionOptions = !placing && _selection.HasConfirmed &&
+                                          _optionsClosedAt != _selection.ConfirmCount;
+            _model.KeepExistingText = "Keep Existing: " + PlacementOptions.YesNo(PlacementOptions.KeepExisting);
+            _model.CopyEmptyText = "Copy Air: " + PlacementOptions.YesNo(PlacementOptions.CopyEmpty);
+            _clipboard.Refresh();
+            _model.CanUndo = JobClient.UndoCount > 0;
+            _model.CanRedo = JobClient.RedoCount > 0;
+
+            bool symmetry = MyAPIGateway.CubeBuilder != null && MyAPIGateway.CubeBuilder.UseSymmetry;
+            _model.UseSymmetry = symmetry;
+            _model.SymmetryText = symmetry ? "Symmetry: On" : "Symmetry: Off";
+
+            string name = _grid.CustomName ?? _grid.DisplayName;
+            if (name != _shownGridName)
+            {
+                _shownGridName = name;
+                _model.GridName = name;
+                _model.GridInfo = (_grid.GridSizeEnum == MyCubeSize.Large ? "Large grid" : "Small grid") +
+                                  (_grid.IsStatic ? ", station" : ", ship");
+            }
+
+            // The slider moved since the last frame: it sets the speed; otherwise it shows the camera's (Alt+Wheel).
+            if (_shownSpeedPosition >= 0f && _model.SpeedPosition != _shownSpeedPosition)
+                _camera.Speed = EditorCamera.PositionToSpeed(_model.SpeedPosition);
+            float position = EditorCamera.SpeedToPosition(_camera.Speed);
+            if (position != _shownSpeedPosition)
+            {
+                _shownSpeedPosition = position;
+                _model.SpeedPosition = position;
+                _model.SpeedText = _camera.Speed.ToString(_camera.Speed < 10f ? "0.0" : "0") + " m/s";
+            }
+        }
+
+        void RefreshSelection()
+        {
+            // The drop-down moved since the last refresh: it sets the mode; otherwise it shows the selection's.
+            var picked = (SelectionMode)_model.SelectionModeIndex;
+            if (_shownSelectionVersion >= 0 && picked != _selection.Mode)
+                _selection.Mode = picked;
+            if (_selection.Version == _shownSelectionVersion)
+                return;
+            _shownSelectionVersion = _selection.Version;
+            _model.SelectionModeIndex = (int)_selection.Mode;
+            _model.HasSelection = !_selection.IsEmpty;
+            _model.HasBox = _selection.HasBox;
+            _model.CanUnconfirm = _selection.CanUnconfirm;
+            if (_selection.IsEmpty)
+            {
+                _model.SelectionText = "No selection";
+                return;
+            }
+            string text = _selection.ConfirmedBlockCount > 0 || !_selection.HasBox
+                ? "Selected: " + Blocks(_selection.ConfirmedBlockCount)
+                : null;
+            if (_selection.HasBox)
+            {
+                Vector3I size = _selection.Size;
+                string box = "Box: " + size.X + " x " + size.Y + " x " + size.Z + ", " + Blocks(_selection.BoxBlockCount);
+                text = text == null ? box : text + "\n" + box;
+            }
+            _model.SelectionText = text;
+        }
+
+        static string Blocks(int count)
+        {
+            return count + (count == 1 ? " block" : " blocks");
+        }
+
+        protected override void OnLayoutChanged()
+        {
+            Layout();
+        }
+
+        void Layout()
+        {
+            var camera = MyAPIGateway.Session?.Camera;
+            if (_tree == null || camera == null || camera.ViewportSize.X <= 0f || camera.ViewportSize.Y <= 0f)
+                return;
+            var viewport = new RectangleF(camera.ViewportOffset, camera.ViewportSize);
+            float scale = ScreenSpaceScale.For(camera.ViewportSize);
+            _view.SetViewport(viewport, scale);
+            _tree.ArrangeViewport(viewport, scale);
+        }
+
+        protected override void OnDraw(float transitionAlpha)
+        {
+            if (_view == null)
+                return;
+            Refresh();
+            if ((_view.PendingInvalidation & (UiInvalidation.Measure | UiInvalidation.Arrange)) != 0)
+                Layout();
+            _clipboard.Draw(_view.ClipboardBounds);
+            _tree.Draw(transitionAlpha);
+        }
+
+        protected override void OnUpdate(bool hasFocus)
+        {
+            if (_grid == null || _grid.MarkedForClose || _grid.Closed)
+            {
+                Close();
+                return;
+            }
+            if (!CanStayOpen())
+            {
+                // Something else took the camera or the character: leave the camera with it.
+                _restoreCamera = false;
+                Close();
+                return;
+            }
+            if (!hasFocus)
+                EndDrag();
+            _camera.Update();
+        }
+
+        protected override void OnHandleInput()
+        {
+            if (Keybinds.Editor.Toggle.IsNewPressed())
+            {
+                Close();
+                return;
+            }
+            Vector2 cursor;
+            if (!MyScreenSpace.TryGetCursorPositionPixels(out cursor))
+                cursor = MyScreenSpace.NormalizedToPixels(new Vector2(0.5f));
+            bool wasDragging = _camera.IsDragging;
+            // A camera drag keeps the mouse until it ends, even across the panels.
+            if (!wasDragging)
+                _tree?.HandleInput(_input);
+            var camera = MyAPIGateway.Session.Camera;
+            Vector2 inViewport = camera != null ? cursor - camera.ViewportOffset : cursor;
+            bool overUi = _view != null && _view.IsOverUi(inViewport);
+            _camera.HandleInput(cursor, overUi);
+            HandleToolInput(cursor, overUi);
+            // The game's cursor cannot be held in place by a mod: it is hidden while the mouse turns or pans the
+            // camera, and shows again wherever the motion left it.
+            if (wasDragging != _camera.IsDragging)
+                DrawMouseCursor = !_camera.IsDragging;
+        }
+
+        // After the camera's input, so the aim is from where the camera is now.
+        void HandleToolInput(Vector2 cursor, bool overUi)
+        {
+            if (_selection == null)
+                return;
+            bool free = !overUi && !_camera.IsDragging;
+            _aim.Update(_grid, cursor, free);
+            // A placement takes the mouse and the keys from the tool until it is pasted or dropped.
+            if (_placement.IsActive)
+            {
+                if (free && Keybinds.Editor.ConfirmSelection.IsNewPressed())
+                    _placement.Paste(false);
+                else if (Keybinds.Editor.CancelPlacement.IsNewPressed())
+                    CancelPlacement();
+                else
+                    _placement.HandleInput(_aim, free);
+                return;
+            }
+            if (free && Keybinds.Editor.ConfirmSelection.IsNewPressed())
+            {
+                ConfirmSelection();
+                return;
+            }
+            if (free && Keybinds.Clipboard.Copy.IsNewPressed())
+            {
+                CopySelection();
+                return;
+            }
+            if (free && Keybinds.Editor.Cut.IsNewPressed())
+            {
+                Lift(true);
+                return;
+            }
+            if (free && Keybinds.Editor.Duplicate.IsNewPressed())
+            {
+                Lift(false);
+                return;
+            }
+            if (free && Keybinds.Clipboard.Paste.IsNewPressed())
+            {
+                PasteClipboard();
+                return;
+            }
+            _tools[_currentTool].HandleInput(_aim, free);
+        }
+
+        void EndDrag()
+        {
+            _camera.EndDrag();
+            DrawMouseCursor = true;
+        }
+
+        protected override void OnClosed(bool isUnloading)
+        {
+            var session = MyAPIGateway.Session;
+            if (_restoreCamera && !isUnloading && session != null && _character != null && !_character.MarkedForClose)
+            {
+                session.SetCameraController(MyCameraControllerEnum.Entity, _character);
+                if (session.CameraController != null)
+                    session.CameraController.IsInFirstPersonView = _wasFirstPerson;
+            }
+            if (session != null && session.Config != null)
+                MyVisualScriptLogicProvider.ShowHud(session.Config.HudState != 0, 0);
+            if (!isUnloading)
+            {
+                JobClient.Notify(new EditorParkPacket { Park = false });
+                HudSounds.Click();
+            }
+            _tree?.ResetInput();
+            AcruxAppSession.Tools?.SetSuspended(false);
+            foreach (IEditorTool tool in _tools)
+                tool.Cancel();
+            _tools.Clear();
+            _aim.Clear();
+            _placement?.Dispose();
+            _placement = null;
+            _selection?.Dispose();
+            _selection = null;
+            _clipboard?.Dispose();
+            _clipboard = null;
+            _view?.Dispose();
+            _tree = null;
+            _view = null;
+            _model = null;
+            _input = null;
+            _toolItems.Clear();
+            _hints.Clear();
+            _character = null;
+            _grid = null;
+            if (_shown == this)
+                _shown = null;
+        }
+
+        // The first block along the view; in third person the ray starts behind the character, which it passes.
+        static IMyCubeGrid AimedGrid(MatrixD view)
+        {
+            Hits.Clear();
+            MyAPIGateway.Physics.CastRay(view.Translation, view.Translation + view.Forward * REACH, Hits);
+            foreach (IHitInfo hit in Hits)
+            {
+                if (hit.HitEntity is IMyCharacter)
+                    continue;
+                Vector3I cell;
+                IMySlimBlock block = AimHit.GetBlock(hit, out cell);
+                Hits.Clear();
+                return block != null ? block.CubeGrid : null;
+            }
+            Hits.Clear();
+            return null;
+        }
+
+        bool CanStayOpen()
+        {
+            var session = MyAPIGateway.Session;
+            if (session == null || !CreativeState.IsCreative || _character == null || _character.IsDead ||
+                _character.MarkedForClose)
+                return false;
+            IMyEntity controlled = session.ControlledObject?.Entity;
+            return controlled == _character && (object)session.CameraController == MySpectator.Static &&
+                   MySpectator.Static.SpectatorCameraMovement == MySpectatorCameraMovementEnum.None;
+        }
+    }
+}

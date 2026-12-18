@@ -26,12 +26,15 @@ namespace BuildersToolkit.Client.Keybinding
     /// A key, mouse button or the wheel with the modifiers that must be held with it, written "Ctrl+Shift+Z",
     /// "LeftButton", "Ctrl+Wheel" or "Ctrl+Alt". The modifiers match exactly: Shift+Z does not fire while Ctrl is
     /// also held, so another mod's Ctrl+Z never runs ours, and ours never runs a Ctrl chord of someone else's.
+    /// A left or right modifier key ("RightShift") is bound alone and matches exactly: only while no other key is held.
     /// </summary>
     public struct Chord
     {
         public readonly ChordKind Kind;
         public readonly MyKeys Key;
         public readonly Modifiers Modifiers;
+
+        static readonly System.Collections.Generic.List<MyKeys> Pressed = new System.Collections.Generic.List<MyKeys>();
 
         Chord(ChordKind kind, MyKeys key, Modifiers modifiers)
         {
@@ -55,6 +58,8 @@ namespace BuildersToolkit.Client.Keybinding
         /// <param name="ignore">Modifiers held for something else, as Alt keeping the cursor out: left out of the match.</param>
         public bool IsNewPressed(VRage.ModAPI.IMyInput input, Modifiers ignore = Modifiers.None)
         {
+            if (IsSidedModifierKey(Key))
+                return input.IsNewKeyPressed(Key) && IsAlone(input);
             if ((HeldModifiers(input) & ~ignore) != (Modifiers & ~ignore))
                 return false;
             switch (Kind)
@@ -76,6 +81,8 @@ namespace BuildersToolkit.Client.Keybinding
 
         public bool IsHeld(VRage.ModAPI.IMyInput input, bool exact, Modifiers ignore = Modifiers.None)
         {
+            if (IsSidedModifierKey(Key))
+                return input.IsKeyPress(Key) && (!exact || IsAlone(input));
             Modifiers held = HeldModifiers(input) & ~ignore;
             Modifiers wanted = Modifiers & ~ignore;
             if (exact ? held != wanted : (held & wanted) != wanted)
@@ -96,6 +103,35 @@ namespace BuildersToolkit.Client.Keybinding
         public bool IsWheelHeld(VRage.ModAPI.IMyInput input, Modifiers ignore = Modifiers.None)
         {
             return Kind == ChordKind.Wheel && (HeldModifiers(input) & ~ignore) == (Modifiers & ~ignore);
+        }
+
+        // The chord's key is the only keyboard key held; mouse buttons do not count.
+        bool IsAlone(VRage.ModAPI.IMyInput input)
+        {
+            Pressed.Clear();
+            input.GetListOfPressedKeys(Pressed);
+            foreach (MyKeys key in Pressed)
+                if (key != Key && key != MyKeys.None && !IsMouseButton(key) && !IsSameModifier(key, Key))
+                    return false;
+            return true;
+        }
+
+        // The game lists a held left shift both as LeftShift and as the generic Shift key.
+        static bool IsSameModifier(MyKeys generic, MyKeys sided)
+        {
+            switch (generic)
+            {
+                case MyKeys.Shift: return sided == MyKeys.LeftShift || sided == MyKeys.RightShift;
+                case MyKeys.Control: return sided == MyKeys.LeftControl || sided == MyKeys.RightControl;
+                case MyKeys.Alt: return sided == MyKeys.LeftAlt || sided == MyKeys.RightAlt;
+                default: return false;
+            }
+        }
+
+        static bool IsSidedModifierKey(MyKeys key)
+        {
+            return key == MyKeys.LeftShift || key == MyKeys.RightShift || key == MyKeys.LeftControl ||
+                   key == MyKeys.RightControl || key == MyKeys.LeftAlt || key == MyKeys.RightAlt;
         }
 
         static bool IsNewMousePressed(VRage.ModAPI.IMyInput input, MyKeys button)
@@ -175,12 +211,17 @@ namespace BuildersToolkit.Client.Keybinding
                     error = "unknown key " + part;
                     return false;
                 }
-                if (IsModifierKey(key))
+                if (IsModifierKey(key) && !IsSidedModifierKey(key))
                 {
-                    error = "write " + part + " as Ctrl, Shift or Alt";
+                    error = "write " + part + " as Ctrl, Shift or Alt, or name its side (LeftShift)";
                     return false;
                 }
                 kind = IsMouseButton(key) ? ChordKind.Mouse : ChordKind.Key;
+            }
+            if (IsSidedModifierKey(key) && (modifiers != Modifiers.None || parts.Length > 1))
+            {
+                error = text + ": a left or right modifier key is bound alone";
+                return false;
             }
             if (kind == ChordKind.Modifiers && modifiers == Modifiers.None)
             {

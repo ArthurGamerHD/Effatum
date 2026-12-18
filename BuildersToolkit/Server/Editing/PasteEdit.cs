@@ -11,49 +11,81 @@ namespace BuildersToolkit.Server.Editing
     /// <summary>
     /// Ctrl+C and Ctrl+V on the server: each player's clipboard (the blocks of their last copy, read when they
     /// copied) and the paste of it into a grid of its size, with one undo snapshot. Blocks in the way stop the paste
-    /// or are left out (Keep Existing, Allow Partial), or are replaced.
+    /// or are left out (Keep Existing, Allow Partial), or are replaced. Copied air clears the blocks it lands on,
+    /// whatever Keep Existing says, as the placement tools' Copy Empty.
     /// </summary>
     public static class PasteEdit
     {
         const string LABEL = "Paste";
+        const string CUT_LABEL = "Cut";
 
         static readonly Dictionary<ulong, ClipboardContent> Clipboards = new Dictionary<ulong, ClipboardContent>();
 
-        public static bool TryGet(ulong player, out ClipboardContent content)
+        // The editor's Duplicate goes through a paste too, but leaves the player's clipboard as it was.
+        static readonly Dictionary<ulong, ClipboardContent> Duplicates = new Dictionary<ulong, ClipboardContent>();
+
+        public static bool TryGet(ulong player, bool duplicate, out ClipboardContent content)
         {
-            return Clipboards.TryGetValue(player, out content);
+            return (duplicate ? Duplicates : Clipboards).TryGetValue(player, out content);
         }
 
         public static void Forget(ulong player)
         {
             Clipboards.Remove(player);
+            Duplicates.Remove(player);
         }
 
         public static void Clear()
         {
             Clipboards.Clear();
+            Duplicates.Clear();
         }
 
         public static IEnumerable<JobStep> Copy(JobContext context, ulong player, IMyCubeGrid grid,
-            BoundingBoxI selection)
+            IList<BoundingBoxI> selection, bool copyEmpty, bool cut, bool toDuplicate)
         {
-            var blocks = new List<IMySlimBlock>();
-            GridBlocks.GetContained(grid, selection, blocks);
-            if (blocks.Count == 0)
+            var taken = new List<IMySlimBlock>();
+            ClipboardContent content = ClipboardContent.Capture(grid, selection, copyEmpty, taken);
+            int count = content.Blocks.Count;
+            if (count == 0 && !copyEmpty)
             {
                 context.Outcome = JobOutcome.Failed("Nothing to copy: no block lies entirely inside the selection");
                 yield break;
             }
-            if (blocks.Count > JobLimits.MAX_PLACED_BLOCKS)
+            if (count > JobLimits.MAX_PLACED_BLOCKS)
             {
-                context.Outcome = JobOutcome.Failed("The selection holds " + blocks.Count + " blocks: at most " +
+                context.Outcome = JobOutcome.Failed("The selection holds " + count + " blocks: at most " +
                                                     JobLimits.MAX_PLACED_BLOCKS + " can be copied");
                 yield break;
             }
 
+            if (cut && count > 0 && count >= PlacementEdit.CountBlocks(grid))
+            {
+                context.Outcome = JobOutcome.Failed("Cannot cut every block of a grid");
+                yield break;
+            }
+
             yield return JobStep.Next;
-            Clipboards[player] = ClipboardContent.Capture(grid, selection);
-            context.Outcome = JobOutcome.Done("Copied " + blocks.Count + (blocks.Count == 1 ? " block" : " blocks"));
+            (toDuplicate ? Duplicates : Clipboards)[player] = content;
+            if (cut && count > 0)
+            {
+                // Exactly the cut blocks' cells: undo puts back these blocks and nothing else.
+                UndoHistory history = context.History;
+                var regions = new BoundingBoxI[taken.Count];
+                for (int i = 0; i < taken.Count; i++)
+                    regions[i] = new BoundingBoxI(taken[i].Min, taken[i].Max);
+                foreach (var step in history.Snapshot(grid, CUT_LABEL, regions))
+                    yield return step;
+                yield return JobStep.InBackground(history.OffloadOld);
+                for (int i = 0; i < taken.Count; i += PlacementEdit.REMOVE_BATCH)
+                {
+                    PlacementEdit.Remove(grid, taken, i, PlacementEdit.REMOVE_BATCH);
+                    yield return JobStep.Next;
+                }
+            }
+            context.Outcome = JobOutcome.Done((cut ? "Cut " : toDuplicate ? "Duplicated " : "Copied ") + count +
+                                              (count == 1 ? " block" : " blocks") +
+                                              (copyEmpty ? " and the empty space" : ""));
         }
 
         public static IEnumerable<JobStep> Paste(JobContext context, IMyCubeGrid grid, ClipboardContent content,
@@ -85,9 +117,12 @@ namespace BuildersToolkit.Server.Editing
                 accepted.Add(block);
             }
 
-            if (accepted.Count == 0)
+            content.GetClearedByAir(grid, placement, overridden);
+            if (accepted.Count == 0 && overridden.Count == 0)
             {
-                context.Outcome = JobOutcome.Failed("The destination is blocked");
+                context.Outcome = JobOutcome.Failed(content.Blocks.Count == 0
+                    ? "Nothing to paste: the copied space is empty here already"
+                    : "The destination is blocked");
                 yield break;
             }
             if (overridden.Count >= PlacementEdit.CountBlocks(grid))

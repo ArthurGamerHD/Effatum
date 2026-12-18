@@ -28,6 +28,7 @@ namespace BuildersToolkit.Server
         const int MAX_COPIES = 512;
         const int MAX_OFFSET = 2048;
         const int MAX_SOURCE_EXTENT = 512;
+        const int MAX_COPY_REGIONS = 1024;
 
         const int MAINTENANCE_TICKS = 600;
         const string BUSY = "Too many edits are waiting: try again in a moment";
@@ -170,14 +171,41 @@ namespace BuildersToolkit.Server
             }
 
             var box = new BoundingBoxI(job.Min, job.Max);
-            if (!IsValidBox(box))
+            List<BoundingBoxI> regions;
+            if (!IsValidBox(box) || !TryGetRegions(job, box, out regions))
             {
                 Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Invalid job"));
                 return;
             }
 
             ulong sender = args.SenderId;
-            Run(sender, job.RequestId, grid, context => PasteEdit.Copy(context, sender, grid, box));
+            bool copyEmpty = job.CopyEmpty;
+            bool cut = job.Cut;
+            bool toDuplicate = job.ToDuplicate;
+            Run(sender, job.RequestId, grid,
+                context => PasteEdit.Copy(context, sender, grid, regions, copyEmpty, cut, toDuplicate));
+        }
+
+        // The editor's selection is several boxes, each inside the job's box.
+        static bool TryGetRegions(CopyJobPacket job, BoundingBoxI box, out List<BoundingBoxI> regions)
+        {
+            regions = new List<BoundingBoxI>();
+            int count = job.RegionMins != null ? job.RegionMins.Count : 0;
+            if (count == 0)
+            {
+                regions.Add(box);
+                return true;
+            }
+            if (job.RegionMaxes == null || job.RegionMaxes.Count != count || count > MAX_COPY_REGIONS)
+                return false;
+            for (int i = 0; i < count; i++)
+            {
+                var region = new BoundingBoxI(job.RegionMins[i], job.RegionMaxes[i]);
+                if (!IsValidBox(region) || box.Contains(region) != ContainmentType.Contains)
+                    return false;
+                regions.Add(region);
+            }
+            return true;
         }
 
         [NetworkCallback(typeof(PasteJobPacket), NetworkCallbackFilter.IsServer)]
@@ -195,9 +223,10 @@ namespace BuildersToolkit.Server
             }
 
             ClipboardContent content;
-            if (!PasteEdit.TryGet(args.SenderId, out content))
+            if (!PasteEdit.TryGet(args.SenderId, job.FromDuplicate, out content))
             {
-                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("The clipboard is empty"));
+                Reply(args.SenderId, job.RequestId, false,
+                    JobOutcome.Failed(job.FromDuplicate ? "Nothing to duplicate" : "The clipboard is empty"));
                 return;
             }
             if (content.GridSize != grid.GridSizeEnum)
@@ -528,7 +557,7 @@ namespace BuildersToolkit.Server
         }
 
         // Creative rights as the game grants them: a creative world, or space master and up (creative tools).
-        static bool CanUseTools(ulong sender, out string denied)
+        internal static bool CanUseTools(ulong sender, out string denied)
         {
             denied = null;
             if (MyAPIGateway.Players.TryGetIdentityId(sender) == 0)

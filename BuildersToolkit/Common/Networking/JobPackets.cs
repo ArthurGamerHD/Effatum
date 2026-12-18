@@ -237,8 +237,10 @@ namespace BuildersToolkit.Common.Networking
     }
 
     /// <summary>
-    /// Copy the blocks lying entirely inside a box of a grid into the sender's clipboard on the server
-    /// (<see cref="Editing.ClipboardContent"/>); the grid does not change.
+    /// Copy the blocks lying entirely inside a selection of a grid into the sender's clipboard on the server
+    /// (<see cref="Editing.ClipboardContent"/>); the grid does not change. The selection is the box
+    /// <see cref="Min"/> to <see cref="Max"/>, or when <see cref="RegionMins"/> has any, the boxes they and
+    /// <see cref="RegionMaxes"/> make, inside it.
     /// </summary>
     [ProtoContract]
     [NetworkPayload(18)]
@@ -248,6 +250,27 @@ namespace BuildersToolkit.Common.Networking
         [ProtoMember(2)] public long GridId { get; set; }
         [ProtoMember(3)] public SerializableVector3I Min { get; set; }
         [ProtoMember(4)] public SerializableVector3I Max { get; set; }
+
+        /// <summary>Copy Empty: the selection's empty cells are copied too.</summary>
+        [ProtoMember(5)] public bool CopyEmpty { get; set; }
+
+        [ProtoMember(6)] public List<SerializableVector3I> RegionMins { get; set; }
+        [ProtoMember(7)] public List<SerializableVector3I> RegionMaxes { get; set; }
+
+        /// <summary>Cut: the copied blocks are removed from the grid, with an undo snapshot.</summary>
+        [ProtoMember(8)] public bool Cut { get; set; }
+
+        /// <summary>
+        /// Into the duplicate slot (the editor's Duplicate) instead of the clipboard, which keeps the player's last
+        /// copy.
+        /// </summary>
+        [ProtoMember(9)] public bool ToDuplicate { get; set; }
+
+        public CopyJobPacket()
+        {
+            RegionMins = new List<SerializableVector3I>();
+            RegionMaxes = new List<SerializableVector3I>();
+        }
     }
 
     /// <summary>
@@ -266,6 +289,9 @@ namespace BuildersToolkit.Common.Networking
         [ProtoMember(6)] public SerializableVector3I RotationZ { get; set; }
         [ProtoMember(7)] public bool KeepExisting { get; set; }
         [ProtoMember(8)] public bool AllowPartial { get; set; }
+
+        /// <summary>From the duplicate slot (<see cref="CopyJobPacket.ToDuplicate"/>) instead of the clipboard.</summary>
+        [ProtoMember(9)] public bool FromDuplicate { get; set; }
     }
 
     /// <summary>The server's answer to a job, to the player who sent it.</summary>

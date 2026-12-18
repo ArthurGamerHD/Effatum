@@ -28,7 +28,7 @@
 
     <!-- Acrux UI: ClientApi source + the two generators, from packages/ (update with update-acrux.sh / .bat). -->
     <ItemGroup>
-        <PackageReference Include="Acrux.Sdk" Version="0.0.12-dev.20261217144422" PrivateAssets="all"/>
+        <PackageReference Include="Acrux.Sdk" Version="0.0.14" PrivateAssets="all"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -79,6 +79,9 @@
         </Compile>
         <Compile Update="Client\View\CopyToastView.cs">
           <DependentUpon>CopyToastView.xaml</DependentUpon>
+        </Compile>
+        <Compile Update="Client\View\EditorView.cs">
+          <DependentUpon>EditorView.xaml</DependentUpon>
         </Compile>
     </ItemGroup>
 

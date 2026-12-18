@@ -1,0 +1,79 @@
+using System.Collections.Generic;
+using BuildersToolkit.Client.Building;
+using Sandbox.ModAPI;
+using VRage.Game.ModAPI;
+using VRageMath;
+
+namespace BuildersToolkit.Client.Editor
+{
+    /// <summary>The block under the editor's cursor, on its context grid.</summary>
+    sealed class EditorAim
+    {
+        const double REACH = 1000.0;
+
+        static readonly List<IHitInfo> Hits = new List<IHitInfo>();
+
+        public bool IsSet { get; private set; }
+
+        /// <summary>The aimed block's cells, inclusive: a block of several cells is aimed at whole.</summary>
+        public Vector3I Min { get; private set; }
+
+        public Vector3I Max { get; private set; }
+
+        /// <summary>Where the ray met the aimed block, in the world; while <see cref="IsSet"/>.</summary>
+        public Vector3D HitPosition { get; private set; }
+
+        /// <summary>The aimed face's normal, in the world; while <see cref="IsSet"/>.</summary>
+        public Vector3D HitNormal { get; private set; }
+
+        /// <summary>Whether <see cref="Ray"/> is there: the camera was.</summary>
+        public bool HasRay { get; private set; }
+
+        /// <summary>From the camera through the cursor, in the world; kept over the panels and during camera drags.</summary>
+        public RayD Ray { get; private set; }
+
+        public void Clear()
+        {
+            IsSet = false;
+            HasRay = false;
+        }
+
+        /// <param name="cursor">In window pixels.</param>
+        /// <param name="free">Whether the cursor is on the world: the block under it is looked for only then.</param>
+        public void Update(IMyCubeGrid grid, Vector2 cursor, bool free)
+        {
+            IsSet = false;
+            HasRay = false;
+            var camera = MyAPIGateway.Session?.Camera;
+            if (camera == null || MyAPIGateway.Physics == null)
+                return;
+            LineD line = camera.WorldLineFromScreen(cursor);
+            Vector3D direction = Vector3D.Normalize(line.To - line.From);
+            HasRay = true;
+            Ray = new RayD(line.From, direction);
+            if (!free)
+                return;
+            Hits.Clear();
+            MyAPIGateway.Physics.CastRay(line.From, line.From + direction * REACH, Hits);
+            // The nearest hit decides: another grid or the ground in front hides the context grid. The parked
+            // character does not.
+            foreach (IHitInfo hit in Hits)
+            {
+                if (hit.HitEntity is IMyCharacter)
+                    continue;
+                Vector3I cell;
+                IMySlimBlock block = AimHit.GetBlock(hit, out cell);
+                if (block != null && block.CubeGrid == grid)
+                {
+                    IsSet = true;
+                    Min = block.Min;
+                    Max = block.Max;
+                    HitPosition = hit.Position;
+                    HitNormal = hit.Normal;
+                }
+                break;
+            }
+            Hits.Clear();
+        }
+    }
+}

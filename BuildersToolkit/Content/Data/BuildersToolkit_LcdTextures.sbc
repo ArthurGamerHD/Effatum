@@ -25,6 +25,11 @@
             <Selectable>false</Selectable>
         </LCDTextureDefinition>
         <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_BoxSelection"/>
+            <SpritePath>Textures/BuildersToolkit/Tools/BoxSelection.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
             <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Smear"/>
             <SpritePath>Textures/BuildersToolkit/Tools/Smear.dds</SpritePath>
             <Selectable>false</Selectable>

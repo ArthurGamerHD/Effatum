@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The full-screen editor (EditorView): the toolkit's Space Engineers theme, and the editor's panels drawn as the
+     HUD's tool panel (vanilla's context help colours: #27343B body, #35444C title band), in 1080p pixels. -->
+<Styles xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <StyleInclude Source="/Data/Gui/Styles/Acrux/SpaceEngineers/SpaceEngineersStyle.xaml" />
+
+  <Style Selector="Window.editor">
+    <Setter Property="Background" Value="#00000000" />
+    <Setter Property="WindowDecorations" Value="None" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+
+  <Style Selector="Border.editor-panel">
+    <Setter Property="Background" Value="#E627343B" />
+  </Style>
+  <Style Selector="Border.editor-panel-band">
+    <Setter Property="Background" Value="#FF35444C" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="10 0 10 0" />
+  </Style>
+  <Style Selector="TextBlock.editor-title">
+    <Setter Property="FontFamily" Value="White" />
+    <Setter Property="FontSize" Value="0.68" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.editor-text">
+    <Setter Property="FontFamily" Value="Blue" />
+    <Setter Property="FontSize" Value="0.6" />
+    <Setter Property="Foreground" Value="#DCF4FC" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- Vanilla's warning font, as its own notices of something missing. -->
+  <Style Selector="TextBlock.editor-warning">
+    <Setter Property="FontFamily" Value="Red" />
+    <Setter Property="FontSize" Value="0.68" />
+  </Style>
+
+  <!-- A tool's cell: a square frame in the panels' band colour under the tool's icon, lit on the current tool. The
+       button draws nothing itself. -->
+  <Style Selector="Button.editor-tool">
+    <Setter Property="Width" Value="64" />
+    <Setter Property="Height" Value="64" />
+    <Setter Property="Margin" Value="2" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="#00000000" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="Border.editor-tool-frame">
+    <Setter Property="Background" Value="#FF1E292F" />
+    <Setter Property="BorderBrush" Value="#FF35444C" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="Border.editor-tool-frame.selected">
+    <Setter Property="Background" Value="#FF35444C" />
+    <Setter Property="BorderBrush" Value="#FFDCF4FC" />
+  </Style>
+  <Style Selector="Image.editor-tool-icon">
+    <Setter Property="Stretch" Value="Fill" />
+    <Setter Property="Margin" Value="6" />
+  </Style>
+
+  <!-- A panel's full-width setting button. -->
+  <Style Selector="Button.editor-option">
+    <Setter Property="Height" Value="34" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="Button.editor-option TextBlock.se-button-text">
+    <Setter Property="FontSize" Value="0.6" />
+  </Style>
+
+  <!-- A window floating on the world, in the top right corner of the space between the columns. -->
+  <Style Selector="Border.editor-floating">
+    <Setter Property="Width" Value="300" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+  <Style Selector="Button.editor-close">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- A section's name in a panel, as Axiom's separators: dimmer than the text under it. -->
+  <Style Selector="TextBlock.editor-section">
+    <Setter Property="FontFamily" Value="Blue" />
+    <Setter Property="FontSize" Value="0.55" />
+    <Setter Property="Foreground" Value="#8FA3AD" />
+  </Style>
+
+  <!-- A whole number in a row of three: the field alone, without the step buttons. -->
+  <Style Selector="NumericUpDown.editor-cell">
+    <Setter Property="ShowButtonSpinner" Value="False" />
+    <Setter Property="FormatString" Value="0" />
+    <Setter Property="Width" Value="62" />
+    <Setter Property="Minimum" Value="-100000" />
+    <Setter Property="Maximum" Value="100000" />
+    <Setter Property="Increment" Value="1" />
+  </Style>
+  <Style Selector="NumericUpDown.editor-cell TextBox.numeric-input">
+    <Setter Property="Width" Value="62" />
+  </Style>
+
+  <!-- The selection mode's drop-down, as tall as the panel's buttons. -->
+  <Style Selector="ComboBox.editor-mode">
+    <Setter Property="Height" Value="34" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="MaxDropDownHeight" Value="200" />
+  </Style>
+
+  <!-- The footer's keybind tips: the chord in a key cap, then what it does. -->
+  <Style Selector="Border.editor-key">
+    <Setter Property="Background" Value="#FF35444C" />
+    <Setter Property="Padding" Value="6 2 6 2" />
+  </Style>
+  <Style Selector="TextBlock.editor-key-text">
+    <Setter Property="FontFamily" Value="White" />
+    <Setter Property="FontSize" Value="0.55" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+
+  <!-- The footer's speed slider: the thumb on a bare groove (the template's centre rail, stretched under the
+       thumb's whole travel) without the theme's framed rail box, so the footer is no taller than a line of tips. -->
+  <Style Selector="Slider.editor-speed">
+    <Setter Property="Height" Value="25" />
+  </Style>
+  <Style Selector="Slider.editor-speed Border.se-slider-rail-start">
+    <Setter Property="Background" Value="#00000000" />
+  </Style>
+  <Style Selector="Slider.editor-speed Border.se-slider-rail-end">
+    <Setter Property="Background" Value="#00000000" />
+  </Style>
+  <Style Selector="Slider.editor-speed:pointerover Border.se-slider-rail-start">
+    <Setter Property="Background" Value="#00000000" />
+  </Style>
+  <Style Selector="Slider.editor-speed:pointerover Border.se-slider-rail-end">
+    <Setter Property="Background" Value="#00000000" />
+  </Style>
+  <Style Selector="Slider.editor-speed:focus-visible Border.se-slider-rail-start">
+    <Setter Property="Background" Value="#00000000" />
+  </Style>
+  <Style Selector="Slider.editor-speed:focus-visible Border.se-slider-rail-end">
+    <Setter Property="Background" Value="#00000000" />
+  </Style>
+  <Style Selector="Slider.editor-speed Border.se-slider-rail-center">
+    <Setter Property="Background" Value="#FF35444C" />
+    <Setter Property="Height" Value="4" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="-12.5 0 -12.5 0" />
+  </Style>
+  <Style Selector="Slider.editor-speed:pointerover Border.se-slider-rail-center">
+    <Setter Property="Background" Value="#FF4E6470" />
+  </Style>
+  <Style Selector="Slider.editor-speed:focus-visible Border.se-slider-rail-center">
+    <Setter Property="Background" Value="#FF4E6470" />
+  </Style>
+</Styles>

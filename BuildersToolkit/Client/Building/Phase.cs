@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Editor;
 using BuildersToolkit.Client.Hud;
 using BuildersToolkit.Client.Networking;
 using BuildersToolkit.Common.Networking;
@@ -22,7 +23,8 @@ namespace BuildersToolkit.Client.Building
     /// usual. Mods
     /// cannot turn a character's collisions off (MyPhysicsBody and MyCharacterProxy are prohibited, and with its physics
     /// off a character neither moves nor takes input): physics still pushes it out of blocks each frame, and each frame
-    /// that push is undone, after the simulation and before the frame is drawn.
+    /// that push is undone, after the simulation and before the frame is drawn. While the full-screen editor is open,
+    /// the same carries the character along with the editor's camera instead of the keys.
     /// </summary>
     public static class NoClip
     {
@@ -60,12 +62,18 @@ namespace BuildersToolkit.Client.Building
         static int _syncTicks;
         static Vector3D _halfExtents;
         static bool _teleportRequested;
+        static IMyCharacter _following;
+        // Where the camera sat from the character when the editor opened (the eye, or behind it in third person), in
+        // the character's frame: the character follows the camera at this offset, so closing puts the view back.
+        static Vector3D _followOffset;
 
         /// <summary>After each simulation frame.</summary>
         public static void UpdateAfterSimulation()
         {
             var session = MyAPIGateway.Session;
             IMyCharacter character = session != null && session.Player != null ? session.Player.Character : null;
+            if (FollowEditorCamera(session, character))
+                return;
             bool active = (BuildModes.NoClip || BuildModes.CancelInertia) && CreativeState.IsCreative &&
                           character != null && !character.IsDead &&
                           character.EnabledThrusts && session.ControlledObject == character &&
@@ -128,6 +136,49 @@ namespace BuildersToolkit.Client.Building
                 _syncTicks = 0;
                 JobClient.Notify(new PhasePacket { Position = _position });
             }
+        }
+
+        // The editor's camera flies where it likes; its character, hidden and parked by the server, goes along, so the
+        // world around the camera stays loaded and closing the editor leaves the player where they were looking from.
+        static bool FollowEditorCamera(IMySession session, IMyCharacter character)
+        {
+            bool shown = EditorScreen.IsShown && character != null && !character.IsDead &&
+                         session.ControlledObject == character && character.Physics != null && session.Camera != null;
+            if (!shown)
+            {
+                if (_following != null && !_following.MarkedForClose)
+                    JobClient.Notify(new PhasePacket { Position = _following.GetPosition() });
+                _following = null;
+                return false;
+            }
+            if (_character != null)
+                Stop();
+
+            MatrixD world = character.WorldMatrix;
+            Vector3D camera = session.Camera.WorldMatrix.Translation;
+            if (_following != character)
+            {
+                _following = character;
+                _syncTicks = 0;
+                // From the physics body, not the entity: the game draws the entity its feet offset above the body
+                // (MyCharacter.UpdateAfterSimulation) and Teleport moves the body to where it is told, so an offset
+                // from the entity would raise the character by that much on every opening.
+                Vector3D body = character.Physics.GetWorldMatrix().Translation;
+                _followOffset = Vector3D.TransformNormal(camera - body, MatrixD.Transpose(world));
+            }
+            Vector3D position = camera - Vector3D.TransformNormal(_followOffset, world);
+            Vector3D shift = position - world.Translation;
+            world.Translation = position;
+            character.Teleport(world);
+            MoveTool(character, shift);
+            character.Physics.LinearVelocity = Vector3.Zero;
+            character.Physics.AngularVelocity = Vector3.Zero;
+            if (++_syncTicks >= SYNC_TICKS)
+            {
+                _syncTicks = 0;
+                JobClient.Notify(new PhasePacket { Position = position });
+            }
+            return true;
         }
 
         // Moves the character's box by step, stopping SKIN short of the first thing in the way, then slides the rest
@@ -213,6 +264,8 @@ namespace BuildersToolkit.Client.Building
         {
             if (_character != null && !_character.MarkedForClose && _character.Physics != null)
                 _character.Physics.LinearVelocity = Vector3.Zero;
+            if (_following != null && !_following.MarkedForClose && _following.Physics != null)
+                _following.Physics.LinearVelocity = Vector3.Zero;
         }
 
         /// <summary>
@@ -233,6 +286,7 @@ namespace BuildersToolkit.Client.Building
         public static void Unload()
         {
             _character = null;
+            _following = null;
             _teleportRequested = false;
             _speedNotice = null;
         }

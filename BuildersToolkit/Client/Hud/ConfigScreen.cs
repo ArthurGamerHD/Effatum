@@ -4,6 +4,7 @@ using Acrux.Controls;
 using Acrux.Core;
 using Acrux.Core.Input;
 using Acrux.Core.Invalidation;
+using Acrux.Extensions.SpaceEngineers;
 using Acrux.ScreenSpace;
 using Acrux.Styling;
 using BuildersToolkit.Client.Keybinding;
@@ -103,16 +104,16 @@ namespace BuildersToolkit.Client.Hud
             _root = new ConfigView
             {
                 DataContext = _model,
-                CloseOnEscape = false,
                 Platform = HostedWindowPlatform.Instance
             };
+            SpaceEngineersWindow.SetCloseOnEscape(_root, false);
             _root.Closed += () =>
             {
                 if (!_closing)
                     Close();
             };
             _tree = _gui.CreateVisualTree(_root);
-            _root.Open();
+            _root.Show();
             Layout();
         }
 
@@ -136,8 +137,8 @@ namespace BuildersToolkit.Client.Hud
             {
                 if (confirming)
                     _root.ConfirmElement.Close(MessageBoxResult.Cancel);
-                else if (_root != null && _root.CategoryElement.IsOpen)
-                    _root.CategoryElement.Close();
+                else if (_root != null && _root.CategoryElement.IsDropDownOpen)
+                    _root.CategoryElement.IsDropDownOpen = false;
                 else
                     Close();
                 return;
@@ -393,27 +394,6 @@ namespace BuildersToolkit.Client.Hud
                 size = new Vector2(safe.Width, safe.Height);
             }
             _tree?.ArrangeViewport(new RectangleF(offset, size), ScreenSpaceScale.For(size));
-        }
-
-        // The window is drawn by this screen's own tree: its platform only tracks the open state.
-        sealed class HostedWindowPlatform : IWindowPlatform
-        {
-            public static readonly HostedWindowPlatform Instance = new HostedWindowPlatform();
-
-            public IWindowImpl CreateWindowImpl(Window window)
-            {
-                return new HostedWindowImpl();
-            }
-
-            sealed class HostedWindowImpl : IWindowImpl
-            {
-                public bool IsOpen { get; private set; }
-                public void Open() { IsOpen = true; }
-                public void Close() { IsOpen = false; }
-                public void BindOpen(Key key) { }
-                public bool UnbindOpen(Key key) { return false; }
-                public void Dispose() { IsOpen = false; }
-            }
         }
     }
 }

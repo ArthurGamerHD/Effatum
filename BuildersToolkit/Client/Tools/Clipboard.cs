@@ -51,6 +51,12 @@ namespace BuildersToolkit.Client.Tools
 
         public bool IsPasting => _pasting;
 
+        /// <summary>The last copy the server holds; null before any.</summary>
+        public ClipboardContent Content => _content;
+
+        /// <summary>The copied grid's rotation in the camera's frame when <see cref="Content"/> was copied.</summary>
+        public MatrixD ContentSeen { get; private set; }
+
         /// <summary>
         /// A copy was taken: the server holds it, and these are its blocks, with their grid's rotation in the camera's
         /// frame when the player copied them and the server's message about it. Its message is not notified: the
@@ -151,12 +157,28 @@ namespace BuildersToolkit.Client.Tools
 
         void Copy(SelectionContext selection)
         {
-            if (!selection.IsComplete || _copying)
+            if (selection.IsComplete)
+                Copy(selection.Grid, new[] { new BoundingBoxI(selection.Min, selection.Max) });
+        }
+
+        /// <summary>
+        /// Has the server keep the blocks lying entirely inside <paramref name="regions"/> of <paramref name="grid"/>,
+        /// and with Copy Empty, the regions' empty cells.
+        /// </summary>
+        /// <param name="regions">Boxes of cells that may touch but not overlap, as the editor's selection.</param>
+        /// <param name="cut">The copied blocks are removed too, in the same job.</param>
+        /// <param name="done">Called with the copy once the server holds it.</param>
+        /// <param name="toDuplicate">
+        /// Into the server's duplicate slot (the editor's Duplicate): the clipboard keeps its copy, here and there.
+        /// </param>
+        public void Copy(IMyCubeGrid grid, IList<BoundingBoxI> regions, bool cut = false,
+            Action<ClipboardContent> done = null, bool toDuplicate = false)
+        {
+            if (_copying || grid == null || regions.Count == 0)
                 return;
-            IMyCubeGrid grid = selection.Grid;
-            var box = new BoundingBoxI(selection.Min, selection.Max);
-            ClipboardContent copied = ClipboardContent.Capture(grid, box);
-            if (copied.Blocks.Count == 0)
+            bool copyEmpty = PlacementOptions.CopyEmpty;
+            ClipboardContent copied = ClipboardContent.Capture(grid, regions, copyEmpty);
+            if (copied.Blocks.Count == 0 && !copyEmpty)
             {
                 Notify("Nothing to copy: no block lies entirely inside the selection", MyFontEnum.Red);
                 return;
@@ -164,15 +186,34 @@ namespace BuildersToolkit.Client.Tools
 
             MatrixD seen = grid.WorldMatrix.GetOrientation() *
                            MatrixD.Transpose(MyAPIGateway.Session.Camera.WorldMatrix.GetOrientation());
+            BoundingBoxI bounds = ClipboardContent.Bounds(regions);
+            var job = new CopyJobPacket
+            {
+                GridId = grid.EntityId, Min = bounds.Min, Max = bounds.Max, CopyEmpty = copyEmpty, Cut = cut,
+                ToDuplicate = toDuplicate
+            };
+            if (regions.Count > 1)
+            {
+                foreach (BoundingBoxI region in regions)
+                {
+                    job.RegionMins.Add(region.Min);
+                    job.RegionMaxes.Add(region.Max);
+                }
+            }
             _copying = true;
-            JobClient.Send(new CopyJobPacket { GridId = grid.EntityId, Min = box.Min, Max = box.Max }, result =>
+            JobClient.Send(job, result =>
             {
                 _copying = false;
                 if (!result.Success)
                     return;
-                _content = copied;
-                Copied?.Invoke(copied, seen, result.Message);
-            }, Copied != null);
+                if (!toDuplicate)
+                {
+                    _content = copied;
+                    ContentSeen = seen;
+                    Copied?.Invoke(copied, seen, result.Message);
+                }
+                done?.Invoke(copied);
+            }, Copied != null && !toDuplicate);
         }
 
         void Delete(SelectionContext selection)
@@ -316,15 +357,16 @@ namespace BuildersToolkit.Client.Tools
             _shownOverride = overrides;
             _markedAnchor = _anchor;
             var replaced = new HashSet<IMySlimBlock>();
+            CellTransform marked = Placement;
             if (overrides)
             {
-                CellTransform placement = Placement;
                 foreach (var block in _content.Blocks)
                 {
-                    BoundingBoxI cells = placement.Transform(block.Min, block.Max);
+                    BoundingBoxI cells = marked.Transform(block.Min, block.Max);
                     GridBlocks.GetObstacles(_grid, cells.Min, cells.Max, null, replaced);
                 }
             }
+            _content.GetClearedByAir(_grid, marked, replaced);
             _preview.ShowReplaced(replaced);
         }
 

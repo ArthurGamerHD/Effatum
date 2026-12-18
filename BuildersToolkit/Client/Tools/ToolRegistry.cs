@@ -24,6 +24,7 @@ namespace BuildersToolkit.Client.Tools
         ToolRegistration _active;
         SelectionContext _selection;
         bool _slotSelected;
+        bool _suspended;
 
         public IReadOnlyList<ToolRegistration> Tools => _tools;
 
@@ -62,6 +63,18 @@ namespace BuildersToolkit.Client.Tools
             if (_slotSelected == selected)
                 return;
             _slotSelected = selected;
+            Refresh();
+        }
+
+        /// <summary>
+        /// While the full-screen editor is open, which runs its own jobs: the current tool is deselected, dropping what
+        /// it had pending (a Move being placed, a paste, a half-made selection), and comes back fresh after.
+        /// </summary>
+        public void SetSuspended(bool suspended)
+        {
+            if (_suspended == suspended)
+                return;
+            _suspended = suspended;
             Refresh();
         }
 
@@ -114,7 +127,7 @@ namespace BuildersToolkit.Client.Tools
 
         void Refresh()
         {
-            ToolRegistration wanted = _slotSelected ? Current : null;
+            ToolRegistration wanted = _slotSelected && !_suspended ? Current : null;
             if (wanted == _active)
                 return;
             _clipboard.SetSlotActive(wanted != null);

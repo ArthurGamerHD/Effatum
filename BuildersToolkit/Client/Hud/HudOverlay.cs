@@ -1,6 +1,7 @@
 using Sandbox.Game;
 using BuildersToolkit.Client.Keybinding;
 using BuildersToolkit.Client.Building;
+using BuildersToolkit.Client.Editor;
 using System;
 using System.Collections.Generic;
 using Acrux.Core;
@@ -73,6 +74,9 @@ namespace BuildersToolkit.Client.Hud
         {
             if (_disposed)
                 return;
+            if (!ConfigScreen.IsShown && MyAPIGateway.Gui.ActiveGamePlayScreen == null &&
+                !MyAPIGateway.Gui.IsCursorVisible && !MyAPIGateway.Gui.ChatEntryVisible)
+                EditorScreen.HandleGameplayInput();
             if (ConfigScreen.IsShown)
             {
                 _selection.CancelPicker();
@@ -326,7 +330,7 @@ namespace BuildersToolkit.Client.Hud
         static bool IsToolbarVisible()
         {
             var session = MyAPIGateway.Session;
-            if (session == null || session.Config == null || session.Config.HudState == 0)
+            if (session == null || session.Config == null || session.Config.HudState == 0 || EditorScreen.IsShown)
                 return false;
             // As the vanilla HUD, which fades out under any screen opened over gameplay (menus, terminal, inventory,
             // toolbar config: they show the GUI cursor or a gameplay page); the chat line keeps it.

@@ -1,5 +1,6 @@
 using BuildersToolkit.Client;
 using BuildersToolkit.Client.Building;
+using BuildersToolkit.Client.Editor;
 using System;
 using System.IO;
 using Acrux.Styling;
@@ -99,7 +100,10 @@ namespace BuildersToolkit
         public override void Simulate()
         {
             if (MyAPIGateway.Session.IsServer)
+            {
                 JobServer.Update();
+                CharacterParking.Update();
+            }
             else
             {
                 StaticRestoreClient.Update();
@@ -128,6 +132,8 @@ namespace BuildersToolkit
 
         public override void Draw()
         {
+            ParkedCharacters.Update();
+            EditorScreen.DrawWorld();
             if (_hud != null)
                 _hud.Draw();
         }
@@ -149,6 +155,7 @@ namespace BuildersToolkit
                 if (IsUiReady)
                 {
                     ConfigScreen.Unload();
+                    EditorScreen.Unload();
                     if (_hud != null)
                         _hud.Dispose();
                     _hud = null;
@@ -163,6 +170,8 @@ namespace BuildersToolkit
                 _network.Dispose();
             _network = null;
             JobServer.Unload();
+            CharacterParking.Unload();
+            ParkedCharacters.Unload();
             JobClient.Unload();
             OptionsSync.Unload();
             StaticRestoreClient.Unload();

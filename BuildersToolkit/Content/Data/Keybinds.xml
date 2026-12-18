@@ -23,6 +23,21 @@
     <Bind Action="SettingsMenu" Keys="Ctrl+Alt" />
   </Context>
 
+  <!-- The full-screen editor. The camera drags are mouse chords held while the mouse moves. -->
+  <Context Name="Editor">
+    <Bind Action="Toggle" Keys="RightShift" />
+    <Bind Action="RotateCamera" Keys="RightButton" />
+    <Bind Action="ArcballCamera" Keys="MiddleButton" />
+    <Bind Action="PanCamera" Keys="Ctrl+MiddleButton" />
+    <Bind Action="AdjustSpeed" Keys="Alt+Wheel" />
+    <Bind Action="MoveCamera" Keys="Wheel" />
+    <Bind Action="UseTool" Keys="LeftButton" />
+    <Bind Action="ConfirmSelection" Keys="Enter" />
+    <Bind Action="Cut" Keys="Ctrl+X" />
+    <Bind Action="Duplicate" Keys="Ctrl+J" />
+    <Bind Action="CancelPlacement" Keys="Escape" />
+  </Context>
+
   <Context Name="Selection">
     <Bind Action="FirstCorner" Keys="LeftButton" />
     <Bind Action="SecondCorner" Keys="RightButton" />

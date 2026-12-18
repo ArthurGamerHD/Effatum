@@ -487,6 +487,29 @@ namespace BuildersToolkit.Client.Keybinding
             public static readonly Keybind SettingsMenu = new Keybind(NAME, "SettingsMenu");
         }
 
+        public static class Editor
+        {
+            const string NAME = "Editor";
+            public static readonly Keybind Toggle = new Keybind(NAME, "Toggle");
+            public static readonly Keybind RotateCamera = new Keybind(NAME, "RotateCamera");
+            /// <summary>Turns the camera around the point under the cursor where the drag began.</summary>
+            public static readonly Keybind ArcballCamera = new Keybind(NAME, "ArcballCamera");
+            public static readonly Keybind PanCamera = new Keybind(NAME, "PanCamera");
+            public static readonly Keybind AdjustSpeed = new Keybind(NAME, "AdjustSpeed");
+            /// <summary>Each wheel notch flies the camera forward or back, as a moment of W or S would.</summary>
+            public static readonly Keybind MoveCamera = new Keybind(NAME, "MoveCamera");
+            /// <summary>The current tool's click on the world, e.g. a Box Select corner.</summary>
+            public static readonly Keybind UseTool = new Keybind(NAME, "UseTool");
+            /// <summary>Confirms the box being made into the selection, or with none, clears the selection (Axiom's Enter).</summary>
+            public static readonly Keybind ConfirmSelection = new Keybind(NAME, "ConfirmSelection");
+            /// <summary>Removes the selected blocks and floats them where they were, to be placed (Axiom's Cut).</summary>
+            public static readonly Keybind Cut = new Keybind(NAME, "Cut");
+            /// <summary>Floats a copy of the selected blocks where they are, to be placed (Axiom's Duplicate).</summary>
+            public static readonly Keybind Duplicate = new Keybind(NAME, "Duplicate");
+            /// <summary>Drops the floating blocks without placing them.</summary>
+            public static readonly Keybind CancelPlacement = new Keybind(NAME, "CancelPlacement");
+        }
+
         public static class Selection
         {
             const string NAME = "Selection";
