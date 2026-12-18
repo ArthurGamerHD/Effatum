@@ -1,0 +1,72 @@
+<Styles xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+        xmlns:controls="using:BuildersToolkit.Client.Controls">
+  <!-- The foldable section (Client/Controls/Expander.cs): a 28 px header band across the top in the editor panels'
+       band colour, its title on the left and a chevron on the right, down while open and right while folded. The
+       content sits under the band (the top Padding). The whole band is the toggle. -->
+  <Design.PreviewWith>
+    <Border Padding="16" Background="#E627343B" Width="300">
+      <StackPanel Spacing="8">
+        <controls:Expander Header="ENVIRONMENT">
+          <TextBlock Text="Content" Margin="10" />
+        </controls:Expander>
+        <controls:Expander Header="FOLDED" IsExpanded="False">
+          <TextBlock Text="Hidden" Margin="10" />
+        </controls:Expander>
+      </StackPanel>
+    </Border>
+  </Design.PreviewWith>
+
+  <Style Selector="controls|Expander">
+    <!-- Never shorter than its title: a slot too small clips the content, not the header. -->
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="0 28 0 0" />
+    <Setter Property="ExpandedGlyphFill" Value="#00000000" />
+    <Setter Property="CollapsedGlyphFill" Value="#FFDCF4FC" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid VerticalAlignment="Top">
+          <Button Classes="expander-header" Command="{TemplateBinding ToggleCommand}">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0" Classes="expander-title" Text="{TemplateBinding Header}" />
+              <Grid Grid.Column="1" Width="10" Height="10" VerticalAlignment="Center">
+                <Path Fill="{TemplateBinding ExpandedGlyphFill}" Data="M0,2.5 L10,2.5 L5,8 Z" />
+                <Path Fill="{TemplateBinding CollapsedGlyphFill}" Data="M2.5,0 L8,5 L2.5,10 Z" />
+              </Grid>
+            </Grid>
+          </Button>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="controls|Expander:expanded">
+    <Setter Property="ExpandedGlyphFill" Value="#FFDCF4FC" />
+    <Setter Property="CollapsedGlyphFill" Value="#00000000" />
+  </Style>
+
+  <!-- The band: a flat button, its own template so no theme chrome draws on it; lighter under the cursor. -->
+  <Style Selector="Button.expander-header">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="Background" Value="#FF35444C" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="10 0 10 0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.expander-header:pointerover">
+    <Setter Property="Background" Value="#FF4E6470" />
+  </Style>
+  <Style Selector="TextBlock.expander-title">
+    <Setter Property="FontFamily" Value="White" />
+    <Setter Property="FontSize" Value="0.68" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+</Styles>

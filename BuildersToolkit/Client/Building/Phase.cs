@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Keybinding;
 using BuildersToolkit.Client.Editor;
 using BuildersToolkit.Client.Hud;
 using BuildersToolkit.Client.Networking;
@@ -347,7 +348,7 @@ namespace BuildersToolkit.Client.Building
             var spectator = MySpectator.Static;
             if (input == null || spectator == null)
                 return 0f;
-            int wheel = MyAPIGateway.Gui.ActiveGamePlayScreen == null ? input.DeltaMouseScrollWheelValue() : 0;
+            int wheel = MyAPIGateway.Gui.ActiveGamePlayScreen == null ? WheelInput.Delta(input) : 0;
             if (wheel != 0 && input.IsAnyShiftKeyPressed())
             {
                 spectator.SpeedModeLinear = MathHelper.Clamp(wheel > 0

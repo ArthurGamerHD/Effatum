@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:BuildersToolkit.Client.Controls"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.ToolSettings"
+             x:Class="BuildersToolkit.Client.View.Editor.ToolSettings.ToolSettingsView"
+             x:DataType="viewModel:ToolSettingsViewModel"
+             Design.DataContext="{x:Static viewModel:ToolSettingsViewModelPreview.Default}"
+             IsVisible="{Binding IsShown}">
+  <!-- Design only: the editor's styles, which the view takes from EditorView's window at run time. -->
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+
+  <!-- The current tool's settings, titled by the tool: the selection, Axiom's Box Select section (the box being made,
+       as numbers), the selection mode and the actions. -->
+  <controls:EditorWindow x:Name="Window" Header="{Binding ToolName}" CloseCommand="{Binding CloseCommand}">
+    <StackPanel Margin="10" Spacing="8">
+      <TextBlock Classes="editor-text" Text="{Binding SelectionText}" IsVisible="{Binding HasSelection}" />
+
+      <TextBlock Classes="editor-section" Text="Box Select" />
+      <Grid ColumnDefinitions="*,8,Auto">
+        <ComboBox x:Name="BoxInputBox" Grid.Column="0" Classes="editor-mode" ItemsSource="{Binding BoxInputs}"
+                  SelectedIndex="{Binding BoxInputIndex, Mode=TwoWay}" />
+        <TextBlock Grid.Column="2" Classes="editor-text" Text="Input" VerticalAlignment="Center" />
+      </Grid>
+      <Grid ColumnDefinitions="Auto,6,Auto,6,Auto,8,*" IsEnabled="{Binding HasBox}">
+        <NumericUpDown Grid.Column="0" Classes="editor-cell" Value="{Binding BoxFirst0, Mode=TwoWay}" />
+        <NumericUpDown Grid.Column="2" Classes="editor-cell" Value="{Binding BoxFirst1, Mode=TwoWay}" />
+        <NumericUpDown Grid.Column="4" Classes="editor-cell" Value="{Binding BoxFirst2, Mode=TwoWay}" />
+        <TextBlock Grid.Column="6" Classes="editor-text" Text="{Binding BoxFirstLabel}" VerticalAlignment="Center" />
+      </Grid>
+      <Grid ColumnDefinitions="Auto,6,Auto,6,Auto,8,*" IsEnabled="{Binding HasBox}">
+        <NumericUpDown Grid.Column="0" Classes="editor-cell" Value="{Binding BoxSecond0, Mode=TwoWay}" />
+        <NumericUpDown Grid.Column="2" Classes="editor-cell" Value="{Binding BoxSecond1, Mode=TwoWay}" />
+        <NumericUpDown Grid.Column="4" Classes="editor-cell" Value="{Binding BoxSecond2, Mode=TwoWay}" />
+        <TextBlock Grid.Column="6" Classes="editor-text" Text="{Binding BoxSecondLabel}" VerticalAlignment="Center" />
+      </Grid>
+      <Button Classes="editor-option" Command="{Binding ShrinkCommand}" IsEnabled="{Binding HasBox}"
+              ToolTip.Tip="Removes the box's outer layers that hold no blocks" ToolTip.ShowDelay="333">
+        <TextBlock Classes="se-button-text" Text="Shrink" />
+      </Button>
+
+      <TextBlock Classes="editor-section" Text="Selection" />
+      <Grid ColumnDefinitions="*,8,Auto">
+        <ComboBox x:Name="SelectionModeBox" Grid.Column="0" Classes="editor-mode"
+                  ItemsSource="{Binding SelectionModes}" SelectedIndex="{Binding SelectionModeIndex, Mode=TwoWay}" />
+        <TextBlock Grid.Column="2" Classes="editor-text" Text="Mode" VerticalAlignment="Center" />
+      </Grid>
+
+      <TextBlock Classes="editor-section" Text="Actions" />
+      <Button Classes="editor-option" Command="{Binding ConfirmSelectionCommand}" IsVisible="{Binding HasBox}">
+        <TextBlock Classes="se-button-text" Text="Confirm" />
+      </Button>
+      <Button Classes="editor-option" Command="{Binding UnconfirmCommand}" IsVisible="{Binding CanUnconfirm}">
+        <TextBlock Classes="se-button-text" Text="Unconfirm" />
+      </Button>
+      <Button Classes="editor-option" Command="{Binding ClearSelectionCommand}" IsEnabled="{Binding HasSelection}">
+        <TextBlock Classes="se-button-text" Text="Clear Selection" />
+      </Button>
+    </StackPanel>
+  </controls:EditorWindow>
+</UserControl>

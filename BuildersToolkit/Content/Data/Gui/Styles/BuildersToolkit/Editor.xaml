@@ -2,8 +2,10 @@
 <!-- The full-screen editor (EditorView): the toolkit's Space Engineers theme, and the editor's panels drawn as the
      HUD's tool panel (vanilla's context help colours: #27343B body, #35444C title band), in 1080p pixels. -->
 <Styles xmlns="https://github.com/ArthurGamerHD/AcruxUI"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:BuildersToolkit.Client.Controls">
   <StyleInclude Source="/Data/Gui/Styles/Acrux/SpaceEngineers/SpaceEngineersStyle.xaml" />
+  <StyleInclude Source="/Data/Gui/Styles/Controls/Expander.xaml" />
 
   <Style Selector="Window.editor">
     <Setter Property="Background" Value="#00000000" />
@@ -14,17 +16,6 @@
 
   <Style Selector="Border.editor-panel">
     <Setter Property="Background" Value="#E627343B" />
-  </Style>
-  <Style Selector="Border.editor-panel-band">
-    <Setter Property="Background" Value="#FF35444C" />
-    <Setter Property="Height" Value="28" />
-    <Setter Property="Padding" Value="10 0 10 0" />
-  </Style>
-  <Style Selector="TextBlock.editor-title">
-    <Setter Property="FontFamily" Value="White" />
-    <Setter Property="FontSize" Value="0.68" />
-    <Setter Property="Foreground" Value="White" />
-    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="TextBlock.editor-text">
     <Setter Property="FontFamily" Value="Blue" />
@@ -74,12 +65,6 @@
     <Setter Property="FontSize" Value="0.6" />
   </Style>
 
-  <!-- A window floating on the world, in the top right corner of the space between the columns. -->
-  <Style Selector="Border.editor-floating">
-    <Setter Property="Width" Value="300" />
-    <Setter Property="HorizontalAlignment" Value="Right" />
-    <Setter Property="VerticalAlignment" Value="Top" />
-  </Style>
   <Style Selector="Button.editor-close">
     <Setter Property="Width" Value="22" />
     <Setter Property="Height" Value="20" />
@@ -158,5 +143,52 @@
   </Style>
   <Style Selector="Slider.editor-speed:focus-visible Border.se-slider-rail-center">
     <Setter Property="Background" Value="#FF4E6470" />
+  </Style>
+
+  <!-- An editor window (Client/Controls/EditorWindow.cs): the Expander's title band, with a close button left of the
+       chevron when the window can close; the body under it in the panels' colour. The band alone is the template's,
+       so it covers nothing of the content. -->
+  <Style Selector="controls|EditorWindow">
+    <!-- Never shorter than its title: a slot too small clips the content, not the header. -->
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="0 28 0 0" />
+    <Setter Property="ExpandedGlyphFill" Value="#00000000" />
+    <Setter Property="CollapsedGlyphFill" Value="#FFDCF4FC" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid VerticalAlignment="Top">
+          <Button Classes="expander-header" Command="{TemplateBinding ToggleCommand}">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Grid.Column="0" Classes="expander-title" Text="{TemplateBinding Header}" />
+              <Grid Grid.Column="1" Classes="editor-window-glyph" Width="10" Height="10" VerticalAlignment="Center">
+                <Path Fill="{TemplateBinding ExpandedGlyphFill}" Data="M0,2.5 L10,2.5 L5,8 Z" />
+                <Path Fill="{TemplateBinding CollapsedGlyphFill}" Data="M2.5,0 L8,5 L2.5,10 Z" />
+              </Grid>
+            </Grid>
+          </Button>
+          <Button Classes="close-button editor-close" Command="{TemplateBinding CloseCommand}"
+                  IsVisible="{TemplateBinding HasClose}" HorizontalAlignment="Right" Margin="0 4 4 0" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <!-- The fold chevron steps left of the close button, which keeps the corner. -->
+  <Style Selector="controls|EditorWindow:closable Grid.editor-window-glyph">
+    <Setter Property="Margin" Value="0 0 20 0" />
+  </Style>
+  <Style Selector="controls|EditorWindow:expanded">
+    <Setter Property="ExpandedGlyphFill" Value="#FFDCF4FC" />
+    <Setter Property="CollapsedGlyphFill" Value="#00000000" />
+  </Style>
+  <Style Selector="Border.editor-window-body">
+    <Setter Property="Background" Value="#E627343B" />
+  </Style>
+  <Style Selector="controls|EditorWindow.clear Border.editor-window-body">
+    <Setter Property="Background" Value="#00000000" />
+  </Style>
+
+  <!-- A window's scrolling content: a narrow bar, as the theme's 46 px one would take a sixth of a 300 px column. -->
+  <Style Selector="ScrollViewer.editor-scroller ScrollBar.scroll-viewer-scrollbar:vertical">
+    <Setter Property="Width" Value="12" />
   </Style>
 </Styles>

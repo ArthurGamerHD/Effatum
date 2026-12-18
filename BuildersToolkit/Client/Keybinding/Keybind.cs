@@ -92,7 +92,7 @@ namespace BuildersToolkit.Client.Keybinding
         public int Wheel(Modifiers ignore = Modifiers.None)
         {
             var input = MyAPIGateway.Input;
-            return input != null && IsWheelHeld(ignore) ? input.DeltaMouseScrollWheelValue() : 0;
+            return IsWheelHeld(ignore) ? WheelInput.Delta(input) : 0;
         }
 
         /// <summary>The first chord's label, "" when unbound.</summary>

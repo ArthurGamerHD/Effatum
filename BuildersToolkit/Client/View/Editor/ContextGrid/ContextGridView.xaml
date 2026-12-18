@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:BuildersToolkit.Client.Controls"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.ContextGrid"
+             x:Class="BuildersToolkit.Client.View.Editor.ContextGrid.ContextGridView"
+             x:DataType="viewModel:ContextGridViewModel"
+             Design.DataContext="{x:Static viewModel:ContextGridViewModelPreview.Default}"
+             IsVisible="{Binding IsShown}">
+  <!-- Design only: the editor's styles, which the view takes from EditorView's window at run time. -->
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+
+  <!-- The context grid, titled by its name: what it is, and symmetry. -->
+  <controls:EditorWindow x:Name="Window" Header="{Binding GridName}" CloseCommand="{Binding CloseCommand}">
+    <StackPanel Margin="10" Spacing="8">
+      <TextBlock Classes="editor-text" Text="{Binding GridInfo}" />
+      <Button Classes="editor-option" Command="{Binding SymmetryCommand}">
+        <TextBlock Classes="se-button-text" Text="{Binding SymmetryText}" />
+      </Button>
+    </StackPanel>
+  </controls:EditorWindow>
+</UserControl>

@@ -288,7 +288,7 @@ namespace BuildersToolkit.Client.Tools
                 _rotation = _rotation.Then(GridRotation.Mirror(CameraAxis()));
 
             // Notches can arrive split across frames: keep the remainder.
-            _wheel += input.DeltaMouseScrollWheelValue();
+            _wheel += WheelInput.Delta(input);
             int notches = _wheel / WHEEL_NOTCH;
             if (notches != 0)
             {

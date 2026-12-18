@@ -60,9 +60,9 @@ namespace BuildersToolkit.Client.Tools
                 Send(false);
             else if (Keybinds.Extrude.IntrudeFace.IsNewPressed())
                 Send(true);
-            else if (input.DeltaMouseScrollWheelValue() != 0)
+            else if (WheelInput.Delta(input) != 0)
             {
-                var sign = input.DeltaMouseScrollWheelValue() > 0 ? 1 : -1;
+                var sign = WheelInput.Delta(input) > 0 ? 1 : -1;
                 int multi = Keybinds.Extrude.MaxBlocks.IsWheelHeld() ? 1
                     : Keybinds.Extrude.MaxBlocksBy10.IsWheelHeld() ? 10
                     : Keybinds.Extrude.MaxBlocksBy100.IsWheelHeld() ? 100

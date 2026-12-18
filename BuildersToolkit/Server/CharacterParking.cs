@@ -144,13 +144,22 @@ namespace BuildersToolkit.Server
             var stats = Stats(parked.Character);
             if (stats == null)
                 return;
-            // A fresh character's values: full health and food, but no radiation, whose full would be the worst.
+            // A fresh character's values: full health and food, but no radiation, whose full would be the worst. A
+            // stat that starts full fills to its maximum now, which buffs and mods can raise past the definition's.
             foreach (MyEntityStat stat in stats.Stats)
             {
-                float healthy = stat.StatDefinition != null ? stat.StatDefinition.DefaultValue : stat.MaxValue;
+                float healthy = Healthy(stat);
                 if (stat.Value != healthy)
                     stat.Value = healthy;
             }
+        }
+
+        static float Healthy(MyEntityStat stat)
+        {
+            var definition = stat.StatDefinition;
+            if (definition == null || definition.DefaultValue >= definition.MaxValue)
+                return stat.MaxValue;
+            return definition.DefaultValue;
         }
 
         static void RestoreNeeds(Parked parked)

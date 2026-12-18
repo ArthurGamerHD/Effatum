@@ -146,7 +146,7 @@ namespace BuildersToolkit.Client.Hud
 
             if (!IsPickerOpen)
                 return;
-            int wheel = input.DeltaMouseScrollWheelValue();
+            int wheel = WheelInput.Delta(input);
             if (wheel > 0)
                 _pickerPosition = Math.Max(0, _pickerPosition - 1);
             else if (wheel < 0)

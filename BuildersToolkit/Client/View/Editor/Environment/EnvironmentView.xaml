@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:BuildersToolkit.Client.Controls"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.Environment"
+             x:Class="BuildersToolkit.Client.View.Editor.Environment.EnvironmentView"
+             x:DataType="viewModel:EnvironmentViewModel"
+             Design.DataContext="{x:Static viewModel:EnvironmentViewModelPreview.Default}"
+             IsVisible="{Binding IsShown}">
+  <!-- Design only: the editor's styles, which the view takes from EditorView's window at run time. -->
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+
+  <!-- The world's sun and weather, for every player: the server makes each change. Weather is set and read at the
+       context grid, and only near a planet. -->
+  <controls:EditorWindow x:Name="Window" Header="ENVIRONMENT" CloseCommand="{Binding CloseCommand}">
+    <StackPanel Margin="10" Spacing="8">
+      <TextBlock Classes="editor-section" Text="Sun" />
+      <Grid ColumnDefinitions="*,8,Auto">
+        <Slider Grid.Column="0" Minimum="0" Maximum="360" Value="{Binding SunAngle, Mode=TwoWay}"
+                ToolTip.Tip="Where the sun is along its daily turn" ToolTip.ShowDelay="333" />
+        <TextBlock Grid.Column="2" Classes="editor-text" Text="{Binding SunAngleText}" Width="40"
+                   VerticalAlignment="Center" />
+      </Grid>
+      <Button Classes="editor-option" Command="{Binding SunMovesCommand}"
+              ToolTip.Tip="Whether the sun turns with the time of day" ToolTip.ShowDelay="333">
+        <TextBlock Classes="se-button-text" Text="{Binding SunMovesText}" />
+      </Button>
+
+      <TextBlock Classes="editor-section" Text="Weather" />
+      <TextBlock Classes="editor-text" Text="{Binding WeatherText}" />
+      <ComboBox x:Name="WeatherBox" Classes="editor-mode" ItemsSource="{Binding Weathers}"
+                SelectedIndex="{Binding WeatherIndex, Mode=TwoWay}" IsEnabled="{Binding HasPlanet}" />
+      <Grid ColumnDefinitions="*,8,*" IsEnabled="{Binding HasPlanet}">
+        <Button Grid.Column="0" Classes="editor-option" Command="{Binding SetWeatherCommand}">
+          <TextBlock Classes="se-button-text" Text="Set" />
+        </Button>
+        <Button Grid.Column="2" Classes="editor-option" Command="{Binding ClearWeatherCommand}">
+          <TextBlock Classes="se-button-text" Text="Clear" />
+        </Button>
+      </Grid>
+      <Button Classes="editor-option" Command="{Binding FreezeWeatherCommand}"
+              ToolTip.Tip="Frozen, weather neither comes nor goes on its own" ToolTip.ShowDelay="333">
+        <TextBlock Classes="se-button-text" Text="{Binding WeatherFrozenText}" />
+      </Button>
+    </StackPanel>
+  </controls:EditorWindow>
+</UserControl>

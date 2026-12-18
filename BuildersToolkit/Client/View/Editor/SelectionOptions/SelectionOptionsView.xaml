@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:BuildersToolkit.Client.Controls"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.SelectionOptions"
+             x:Class="BuildersToolkit.Client.View.Editor.SelectionOptions.SelectionOptionsView"
+             x:DataType="viewModel:SelectionOptionsViewModel"
+             Design.DataContext="{x:Static viewModel:SelectionOptionsViewModelPreview.Default}"
+             IsVisible="{Binding IsShown}">
+  <!-- Design only: the editor's styles, which the view takes from EditorView's window at run time. -->
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+
+  <!-- Axiom's Selection Options: shown while cells are confirmed, until closed. -->
+  <controls:EditorWindow x:Name="Window" Header="SELECTION OPTIONS" CloseCommand="{Binding CloseCommand}">
+    <StackPanel Margin="10" Spacing="8">
+      <Button Classes="editor-option" Command="{Binding ClearSelectionCommand}">
+        <TextBlock Classes="se-button-text" Text="Clear Selection" />
+      </Button>
+      <Button Classes="editor-option" Command="{Binding CopyEmptyCommand}">
+        <TextBlock Classes="se-button-text" Text="{Binding CopyEmptyText}" />
+      </Button>
+      <Grid ColumnDefinitions="*,8,*,8,*">
+        <Button Grid.Column="0" Classes="editor-option" Command="{Binding CopyCommand}">
+          <TextBlock Classes="se-button-text" Text="Copy" />
+        </Button>
+        <Button Grid.Column="2" Classes="editor-option" Command="{Binding CutCommand}">
+          <TextBlock Classes="se-button-text" Text="Cut" />
+        </Button>
+        <Button Grid.Column="4" Classes="editor-option" Command="{Binding DuplicateCommand}">
+          <TextBlock Classes="se-button-text" Text="Duplicate" />
+        </Button>
+      </Grid>
+    </StackPanel>
+  </controls:EditorWindow>
+</UserControl>

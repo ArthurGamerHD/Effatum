@@ -222,7 +222,7 @@ namespace BuildersToolkit.Client.Hud
                         return;
                     }
                 }
-                if (input.DeltaMouseScrollWheelValue() != 0)
+                if (WheelInput.Delta(input) != 0)
                     Assign(Chord.ForWheel(held));
                 else
                     ShowHeld(held == Modifiers.None ? (Chord?)null : Chord.ForModifiers(held));

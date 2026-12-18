@@ -1,0 +1,104 @@
+<Window xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor"
+        xmlns:tools="using:BuildersToolkit.Client.View.Editor.Tools"
+        xmlns:toolSettings="using:BuildersToolkit.Client.View.Editor.ToolSettings"
+        xmlns:selectionOptions="using:BuildersToolkit.Client.View.Editor.SelectionOptions"
+        xmlns:placementOptions="using:BuildersToolkit.Client.View.Editor.PlacementOptions"
+        xmlns:clipboard="using:BuildersToolkit.Client.View.Editor.Clipboard"
+        xmlns:contextGrid="using:BuildersToolkit.Client.View.Editor.ContextGrid"
+        xmlns:environment="using:BuildersToolkit.Client.View.Editor.Environment"
+        xmlns:footer="using:BuildersToolkit.Client.View.Editor.Footer"
+        x:Class="BuildersToolkit.Client.View.Editor.EditorView"
+        x:DataType="viewModel:EditorViewModel"
+        Design.DataContext="{x:Static viewModel:EditorViewModelPreview.Default}"
+        Classes="editor"
+        Title="Effatum Editor"
+        WindowState="FullScreen"
+        CanMaximize="False"
+        CanMinimize="False">
+  <!-- The full-screen editor over the world, in 1080p pixels: the menu bar across the top and the editor's windows,
+       each its own view (Editor/<window>): the tools and the current tool's settings on the left; the selection or
+       placement options floating beside the right column; the clipboard, the context grid and the environment on
+       the right; the footer's keybind tips and flight speed. The rest is the world, where the mouse drives the
+       camera. This view only lays the windows out. -->
+  <Window.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,*,Auto">
+    <Menu x:Name="MenuBar" Grid.Row="0">
+      <MenuItem Header="File">
+        <MenuItem Header="Close Editor" Command="{Binding CloseCommand}" />
+      </MenuItem>
+      <MenuItem Header="Edit">
+        <MenuItem Header="Undo" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" />
+        <MenuItem Header="Redo" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" />
+        <MenuItem Header="Cut" Command="{Binding CutCommand}" IsEnabled="{Binding CanCopy}" />
+        <MenuItem Header="Copy" Command="{Binding CopyCommand}" IsEnabled="{Binding CanCopy}" />
+        <MenuItem Header="Paste" Command="{Binding PasteCommand}" IsEnabled="{Binding CanPaste}" />
+        <MenuItem Header="Duplicate" Command="{Binding DuplicateCommand}" IsEnabled="{Binding CanCopy}" />
+      </MenuItem>
+      <MenuItem Header="Select">
+        <MenuItem Header="Clear Selection" Command="{Binding ClearSelectionCommand}" IsEnabled="{Binding HasSelection}" />
+      </MenuItem>
+      <MenuItem Header="View">
+        <MenuItem Header="Toggle Symmetry" Command="{Binding SymmetryCommand}" />
+      </MenuItem>
+      <MenuItem Header="Window">
+        <!-- Opens a closed window again; a window with nothing to show (no confirmed selection, no placement) stays
+             disabled. -->
+        <MenuItem Header="Tools" Command="{Binding OpenToolsCommand}"
+                  IsEnabled="{Binding CanOpenTools}" />
+        <MenuItem Header="Tool Settings" Command="{Binding OpenToolSettingsCommand}"
+                  IsEnabled="{Binding CanOpenToolSettings}" />
+        <MenuItem Header="Selection Options" Command="{Binding OpenSelectionOptionsCommand}"
+                  IsEnabled="{Binding CanOpenSelectionOptions}" />
+        <MenuItem Header="Placement Options" Command="{Binding OpenPlacementOptionsCommand}"
+                  IsEnabled="{Binding CanOpenPlacementOptions}" />
+        <MenuItem Header="Clipboard" Command="{Binding OpenClipboardCommand}"
+                  IsEnabled="{Binding CanOpenClipboard}" />
+        <MenuItem Header="Context Grid" Command="{Binding OpenContextGridCommand}"
+                  IsEnabled="{Binding CanOpenContextGrid}" />
+        <MenuItem Header="Environment" Command="{Binding OpenEnvironmentCommand}"
+                  IsEnabled="{Binding CanOpenEnvironment}" />
+      </MenuItem>
+      <MenuItem Header="Help">
+        <MenuItem Header="Keybinds" Command="{Binding KeybindsCommand}" />
+      </MenuItem>
+    </Menu>
+
+    <Grid Grid.Row="1" ColumnDefinitions="300,8,*,8,300" Margin="8">
+      <!-- Every gap between windows is a splitter: the ones beside the columns resize their width, the ones between
+           stacked windows the upper one's height, down to the window's title. A window scrolls when its slot is
+           shorter than it. -->
+      <Grid Grid.Column="0" RowDefinitions="Auto,8,*" MinWidth="272">
+        <tools:ToolsView x:Name="ToolsPanel" MinHeight="28" Grid.Row="0" DataContext="{Binding Tools}" />
+        <GridSplitter x:Name="LeftRowSplitter" Grid.Row="1" />
+        <toolSettings:ToolSettingsView x:Name="SettingsPanel" MinHeight="28" Grid.Row="2" DataContext="{Binding ToolSettings}"
+                                       VerticalAlignment="Top" />
+      </Grid>
+
+      <!-- Floating on the world in the top right corner of the space between the columns, stacked: the game shows
+           one at a time, but either could stay open beside the other. -->
+      <StackPanel Grid.Column="2" Width="300" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Top">
+        <selectionOptions:SelectionOptionsView x:Name="SelectionOptionsPanel" DataContext="{Binding SelectionOptions}" />
+        <placementOptions:PlacementOptionsView x:Name="PlacementOptionsPanel" DataContext="{Binding PlacementOptions}" />
+      </StackPanel>
+
+      <GridSplitter x:Name="LeftSplitter" Grid.Column="1" />
+      <GridSplitter x:Name="RightSplitter" Grid.Column="3" />
+
+      <Grid Grid.Column="4" RowDefinitions="220,8,Auto,8,*" MinWidth="240">
+        <clipboard:ClipboardView x:Name="ClipboardPanel" MinHeight="28" Grid.Row="0" DataContext="{Binding Clipboard}" />
+        <GridSplitter x:Name="RightRowSplitter" Grid.Row="1" />
+        <contextGrid:ContextGridView x:Name="GridPanel" MinHeight="28" Grid.Row="2" DataContext="{Binding ContextGrid}" />
+        <GridSplitter x:Name="EnvironmentSplitter" Grid.Row="3" />
+        <environment:EnvironmentView x:Name="EnvironmentPanel" MinHeight="28" Grid.Row="4" DataContext="{Binding Environment}"
+                                     VerticalAlignment="Top" />
+      </Grid>
+    </Grid>
+
+    <footer:FooterView x:Name="Footer" Grid.Row="2" DataContext="{Binding Footer}" />
+  </Grid>
+</Window>

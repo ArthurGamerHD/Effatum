@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using BuildersToolkit.Client.Hud;
 using BuildersToolkit.Client.Tools;
-using BuildersToolkit.Client.ViewModel;
+using BuildersToolkit.Client.ViewModel.Editor.Clipboard;
 using BuildersToolkit.Common.Editing;
 using BuildersToolkit.Common.Grids;
 using VRage.Game;
@@ -23,13 +23,13 @@ namespace BuildersToolkit.Client.Editor
         // The plate behind the model: the editor panels' background (editor-panel in Editor.xaml).
         static readonly Vector4 Plate = new Color(0x27, 0x34, 0x3B).ToVector4();
 
-        readonly EditorClipboardViewModel _model;
+        readonly ClipboardViewModel _model;
         readonly Clipboard _clipboard;
         readonly GridThumbnail _thumbnail = new GridThumbnail();
         ClipboardContent _shown;
         DateTime _spinFrom;
 
-        public EditorClipboard(EditorClipboardViewModel model, Clipboard clipboard)
+        public EditorClipboard(ClipboardViewModel model, Clipboard clipboard)
         {
             _model = model;
             _clipboard = clipboard;

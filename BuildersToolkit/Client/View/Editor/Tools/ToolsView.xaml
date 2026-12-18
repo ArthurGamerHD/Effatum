@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:BuildersToolkit.Client.Controls"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.Tools"
+             x:Class="BuildersToolkit.Client.View.Editor.Tools.ToolsView"
+             x:DataType="viewModel:ToolsViewModel"
+             Design.DataContext="{x:Static viewModel:ToolsViewModelPreview.Default}"
+             IsVisible="{Binding IsShown}">
+  <!-- Design only: the editor's styles, which the view takes from EditorView's window at run time. -->
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+
+  <!-- The tools: a grid of icons, the current one lit; a click picks one, resting on one tells what it does. -->
+  <controls:EditorWindow x:Name="Window" Header="TOOLS" CloseCommand="{Binding CloseCommand}">
+    <ItemsControl ItemsSource="{Binding Tools}" Margin="8">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <UniformGrid Columns="4" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="viewModel:ToolItemViewModel">
+          <Button Classes="editor-tool" Command="{Binding SelectCommand}" ToolTip.Tip="{Binding ToolTip}">
+            <Grid>
+              <Border Classes="editor-tool-frame" Classes.selected="{Binding IsSelected}" />
+              <Image Classes="editor-tool-icon" Source="{Binding Icon}" />
+            </Grid>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </controls:EditorWindow>
+</UserControl>

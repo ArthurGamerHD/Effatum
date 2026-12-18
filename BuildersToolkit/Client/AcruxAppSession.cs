@@ -9,6 +9,7 @@ using Acrux.Toolkit;
 using BuildersToolkit.Client.Hud;
 using BuildersToolkit.Client.Keybinding;
 using BuildersToolkit.Client.Networking;
+using BuildersToolkit.Common;
 using BuildersToolkit.Server;
 using Generated;
 using BuildersToolkit.Client.Tools;
@@ -109,6 +110,7 @@ namespace BuildersToolkit
                 StaticRestoreClient.Update();
                 BlocksAddedClient.Update();
             }
+            WorldEnvironment.Update();
         }
 
         public override void HandleInput()
@@ -171,6 +173,8 @@ namespace BuildersToolkit
             _network = null;
             JobServer.Unload();
             CharacterParking.Unload();
+            EnvironmentServer.Unload();
+            WorldEnvironment.Unload();
             ParkedCharacters.Unload();
             JobClient.Unload();
             OptionsSync.Unload();
