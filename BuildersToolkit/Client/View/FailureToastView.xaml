@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel"
+             x:Class="BuildersToolkit.Client.View.FailureToastView"
+             x:DataType="viewModel:FailureToastViewModel"
+             Design.DataContext="{x:Static viewModel:FailureToastViewModelPreview.Default}"
+             IsVisible="{Binding IsShown}">
+  <!-- Its own colours, not the HUD's panel styles: it shows in the editor too, which has no HUD opacity. It takes no
+       clicks: the editor's world input skips only its listed panels (EditorView.IsOverUi). -->
+  <Border Width="420" Background="#E0461A1A" BorderBrush="#FFC03030" BorderThickness="2" Padding="12 8 12 10">
+    <StackPanel Spacing="4">
+      <TextBlock FontFamily="White" FontSize="0.8" Foreground="#FFFF6A6A" Text="{Binding Title}" />
+      <TextBlock FontFamily="White" FontSize="0.68" Foreground="White" Text="{Binding Reason}" TextWrapping="Wrap" />
+    </StackPanel>
+  </Border>
+</UserControl>

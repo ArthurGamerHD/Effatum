@@ -10,6 +10,16 @@
             <Selectable>false</Selectable>
         </LCDTextureDefinition>
         <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Pivot"/>
+            <SpritePath>Textures/BuildersToolkit/Tools/Pivot.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Link"/>
+            <SpritePath>Textures/BuildersToolkit/Tools/Link.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
             <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Clone"/>
             <SpritePath>Textures/BuildersToolkit/Tools/Clone.dds</SpritePath>
             <Selectable>false</Selectable>

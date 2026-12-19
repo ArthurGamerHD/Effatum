@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Helpers;
 using Sandbox.Game;
 using BuildersToolkit.Client.Keybinding;
 using BuildersToolkit.Client.Building;
@@ -61,7 +62,7 @@ namespace BuildersToolkit.Client.Hud
             for (int i = 0; i < SIMPLE_ROWS; i++)
                 _simpleRows.Add(new HintItemViewModel());
             _hintsModel = new ToolHintsViewModel(_simpleRows);
-            _hud = new HudViewModel(_model, _hintsModel);
+            _hud = new HudViewModel(_model, _hintsModel, FailureToast.Model);
             _optionsModel = _hud.Options;
             _modesModel = _hud.Modes;
             _view = new HudView { DataContext = _hud };
@@ -142,7 +143,7 @@ namespace BuildersToolkit.Client.Hud
                 input.IsGameControlPressed(MyControlsSpace.SYMMETRY_SWITCH_MODE) ||
                 MyAPIGateway.Session?.ControlledObject is Sandbox.ModAPI.Ingame.IMyShipController)
                 return;
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
             MyAPIGateway.CubeBuilder.UseSymmetry = !MyAPIGateway.CubeBuilder.UseSymmetry;
         }
 
@@ -207,6 +208,7 @@ namespace BuildersToolkit.Client.Hud
             bool shown = CreativeState.IsCreative && IsToolbarVisible() && viewport.Width > 0f && viewport.Height > 0f &&
                          _view.Place(viewport, scale);
             _toast.Update(shown);
+            FailureToast.Update();
             if (!shown)
             {
                 _hintsModel.HasSimple = false;

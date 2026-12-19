@@ -1,33 +1,36 @@
-using System;
 using System.Collections.Generic;
-using Acrux.Core;
+using System;
+using Acrux.Controls;
 using Acrux.Core.Invalidation;
+using Acrux.Core;
 using Acrux.Extensions.SpaceEngineers;
 using Acrux.ScreenSpace;
 using BuildersToolkit.Client.Building;
 using BuildersToolkit.Client.Editing;
+using BuildersToolkit.Client.Editor.ToolSettings;
+using BuildersToolkit.Client.Helpers;
 using BuildersToolkit.Client.Hud;
 using BuildersToolkit.Client.Keybinding;
 using BuildersToolkit.Client.Networking;
 using BuildersToolkit.Client.Tools;
 using BuildersToolkit.Client.View.Editor;
-using BuildersToolkit.Client.ViewModel.Editor;
 using BuildersToolkit.Client.ViewModel.Editor.Clipboard;
 using BuildersToolkit.Client.ViewModel.Editor.ContextGrid;
 using BuildersToolkit.Client.ViewModel.Editor.Environment;
 using BuildersToolkit.Client.ViewModel.Editor.Footer;
 using BuildersToolkit.Client.ViewModel.Editor.PlacementOptions;
 using BuildersToolkit.Client.ViewModel.Editor.SelectionOptions;
-using BuildersToolkit.Client.ViewModel.Editor.Tools;
 using BuildersToolkit.Client.ViewModel.Editor.ToolSettings;
+using BuildersToolkit.Client.ViewModel.Editor.Tools;
+using BuildersToolkit.Client.ViewModel.Editor;
 using BuildersToolkit.Common.Editing;
 using BuildersToolkit.Common.Networking;
 using Sandbox.Game;
 using Sandbox.ModAPI;
-using VRage;
-using VRage.Game;
 using VRage.Game.ModAPI;
+using VRage.Game;
 using VRage.ModAPI;
+using VRage;
 using VRageMath;
 using GuiHost = Acrux.Gui;
 
@@ -51,7 +54,8 @@ namespace BuildersToolkit.Client.Editor
     {
         // As the tools' aim (SelectionContext).
         const double REACH = 100.0;
-        const int NOTICE_MS = 2000;
+        // How long a closed context grid's comeback is waited for: the server makes it a frame or more after.
+        const int AWAIT_COMEBACK_FRAMES = 120;
         // How far ahead of the camera a paste floats with no block aimed at.
         const double PASTE_DISTANCE = 15.0;
 
@@ -68,24 +72,31 @@ namespace BuildersToolkit.Client.Editor
         EditorView _view;
         EditorViewModel _model;
         ToolSettingsViewModel _settings;
+        readonly List<UserControl> _settingsViews = new List<UserControl>();
         EditorClipboard _clipboard;
         EditorEnvironment _environment;
         EditorSelection _selection;
         EditorPlacement _placement;
         int _currentTool;
-        int _shownSelectionVersion = -1;
         // The confirmation and placement the option windows last opened for: a new one opens them again.
         int _optionsOpenedFor = -1;
         bool _placementOptionsOpened;
-        bool _boxShown;
-        bool _shownStartEnd;
-        Vector3I _shownBoxFirst;
-        Vector3I _shownBoxSecond;
         ScreenSpaceInputSource _input;
         float _shownSpeedPosition = -1f;
         string _shownGridName;
         IMyCharacter _character;
         IMyCubeGrid _grid;
+        // The grid the context grid was merged into (Move Pivot rebuilds it so): the editor moves over to it.
+        IMyCubeGrid _mergedInto;
+        // The grid Move Pivot swapped with the context grid. Its undo and redo swap them back, the server closing one
+        // and making the other again with its own id: when the context grid closes, the editor waits a moment for that
+        // one; and, until another grid is picked, for the closed grid itself, which an undo of erasing it makes again.
+        long _swappedId;
+        long _awaitedId;
+        long _awaitedLostId;
+        int _awaitFrames;
+        List<string> _weatherIds;
+        int _cameraHolds;
         bool _wasFirstPerson;
         bool _restoreCamera;
 
@@ -100,7 +111,7 @@ namespace BuildersToolkit.Client.Editor
 
         public static bool IsShown => _shown != null && _shown.IsOpen;
 
-        /// <summary>The grid the open editor works on; null while it is closed.</summary>
+        /// <summary>The grid the open editor works on; null while it is closed or has none.</summary>
         public static IMyCubeGrid Grid => IsShown ? _shown._grid : null;
 
         /// <summary>From gameplay input: the toggle key opens the editor when it may open.</summary>
@@ -113,12 +124,8 @@ namespace BuildersToolkit.Client.Editor
             if (!CreativeState.IsCreative || character == null || character.IsDead || session.Camera == null ||
                 session.CameraController == null)
                 return;
+            // With no grid aimed at, the editor opens with no context grid: tools that need one ask for a click on it.
             IMyCubeGrid grid = AimedGrid(session.Camera.WorldMatrix);
-            if (grid == null)
-            {
-                MyAPIGateway.Utilities.ShowNotification("Aim at a grid to open the editor on it", NOTICE_MS);
-                return;
-            }
             _shown = new EditorScreen { _character = character, _grid = grid };
             _shown.Open();
         }
@@ -138,16 +145,149 @@ namespace BuildersToolkit.Client.Editor
             MatrixD start = session.Camera.WorldMatrix;
             session.SetCameraController(MyCameraControllerEnum.SpectatorFixed, null, start.Translation);
             _camera.Begin(_grid, start);
+            // The game's block placer and hand tools would go on aiming and acting from the parked character.
+            ToolbarSlotSelection.Holster();
             AcruxAppSession.Tools?.SetSuspended(true);
-            _selection = new EditorSelection(_grid);
-            _placement = new EditorPlacement(_grid);
-            _tools.Add(new BoxSelectTool(_grid, _selection));
+            UseContext(_grid);
             _currentTool = 0;
             CreateView();
             JobClient.Notify(new EditorParkPacket { Park = true });
             // The vanilla HUD (crosshair, toolbar, stats) draws over any screen that hides the cursor, as a drag does.
             MyVisualScriptLogicProvider.ShowHud(false, 0);
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
+        }
+
+        // In the same order each time: the tools window's items refer to them by index. Without a context grid, the
+        // tools that work on one stand by for a click on a grid.
+        void CreateTools()
+        {
+            _tools.Add(_grid != null
+                ? (IEditorTool)new BoxSelectTool(_grid, _selection, CreateSelectionSettings(), Shrink)
+                : new ContextPickTool(BoxSelectTool.NAME, BoxSelectTool.ICON, BoxSelectTool.DESCRIPTION, PickContext));
+            _tools.Add(new GridMoveTool(HoldCamera, ReleaseCamera));
+            _tools.Add(_grid != null
+                ? (IEditorTool)new PivotTool(_grid)
+                : new ContextPickTool(PivotTool.NAME, PivotTool.ICON, PivotTool.DESCRIPTION, PickContext));
+            _tools.Add(new LinkTool(HoldCamera, ReleaseCamera));
+        }
+
+        SelectionSettings CreateSelectionSettings()
+        {
+            return new SelectionSettings(_selection, new SelectionSettingsCommands
+            {
+                Confirm = ConfirmSelection,
+                Unconfirm = Unconfirm,
+                ClearSelection = ClearSelection
+            });
+        }
+
+        void UseContext(IMyCubeGrid grid)
+        {
+            _grid = grid;
+            if (grid != null)
+            {
+                grid.OnGridMerge += OnGridMerge;
+                _selection = new EditorSelection(grid);
+                _placement = new EditorPlacement(grid);
+            }
+            CreateTools();
+        }
+
+        // The context grid changes (null: none), the current tool staying the current one.
+        void ChangeContext(IMyCubeGrid grid)
+        {
+            if (_grid != null)
+                _grid.OnGridMerge -= OnGridMerge;
+            foreach (IEditorTool tool in _tools)
+                tool.Cancel();
+            _tools.Clear();
+            _placement?.Dispose();
+            _placement = null;
+            _selection?.Dispose();
+            _selection = null;
+            _aim.Clear();
+            _cameraHolds = 0;
+            _camera.Follow(grid);
+            UseContext(grid);
+            _shownGridName = null;
+            _optionsOpenedFor = -1;
+        }
+
+        void PickContext(IMyCubeGrid grid)
+        {
+            if (grid == null || grid.MarkedForClose)
+                return;
+            _swappedId = 0;
+            _awaitFrames = 0;
+            _awaitedLostId = 0;
+            ChangeContext(grid);
+            AudioHelper.Play(AudioHelper.HudClick);
+        }
+
+        void HoldCamera()
+        {
+            _cameraHolds++;
+            _camera.HoldInWorld();
+        }
+
+        // Answers can arrive after the editor closed or its grid changed.
+        void ReleaseCamera()
+        {
+            if (_cameraHolds > 0)
+                _cameraHolds--;
+            if (_cameraHolds == 0 && _grid != null && !_grid.MarkedForClose)
+                _camera.Follow(_grid);
+        }
+
+        void OnGridMerge(IMyCubeGrid kept, IMyCubeGrid merged)
+        {
+            if (merged != _grid || kept == null || kept == _grid)
+                return;
+            _mergedInto = kept;
+            // Now, while the closing grid still has its place: by the next frame it may not.
+            _camera.HoldInWorld();
+        }
+
+        // Before anything uses the grid this frame: the old one is closing.
+        void MoveToMergedGrid()
+        {
+            IMyCubeGrid grid = _mergedInto;
+            _mergedInto = null;
+            if (grid == null || grid.MarkedForClose || _tools.Count == 0)
+                return;
+            _swappedId = _grid.EntityId;
+            ChangeContext(grid);
+        }
+
+        void AwaitComeback()
+        {
+            if (_grid != null)
+                return;
+            IMyCubeGrid grid = _awaitFrames > 0 ? LiveGrid(_awaitedId) : null;
+            if (grid != null)
+            {
+                _swappedId = _awaitedLostId;
+                _awaitedLostId = 0;
+                _awaitFrames = 0;
+                ChangeContext(grid);
+                return;
+            }
+            if (_awaitFrames > 0 && --_awaitFrames == 0)
+                _swappedId = 0;
+            grid = LiveGrid(_awaitedLostId);
+            if (grid != null)
+            {
+                _awaitedLostId = 0;
+                _awaitFrames = 0;
+                ChangeContext(grid);
+            }
+        }
+
+        static IMyCubeGrid LiveGrid(long id)
+        {
+            IMyEntity entity;
+            var grid = id != 0 && MyAPIGateway.Entities.TryGetEntityById(id, out entity) ? entity as IMyCubeGrid : null;
+            return grid != null && !grid.MarkedForClose ? grid : null;
         }
 
         void CreateView()
@@ -173,19 +313,13 @@ namespace BuildersToolkit.Client.Editor
             AddHint(Keybinds.Editor.ConfirmSelection, "Confirm / clear selection");
             AddHint(Keybinds.Editor.Toggle, "Close");
 
-            var weatherIds = new List<string>();
+            _weatherIds = new List<string>();
             var weatherNames = new List<string>();
-            EditorEnvironment.Weathers(weatherIds, weatherNames);
+            EditorEnvironment.Weathers(_weatherIds, weatherNames);
             var windows = new EditorWindows
             {
                 Tools = new ToolsViewModel(_toolItems),
-                ToolSettings = new ToolSettingsViewModel(new ToolSettingsCommands
-                {
-                    Shrink = Shrink,
-                    ConfirmSelection = ConfirmSelection,
-                    Unconfirm = Unconfirm,
-                    ClearSelection = ClearSelection
-                }),
+                ToolSettings = new ToolSettingsViewModel(),
                 SelectionOptions = new SelectionOptionsViewModel(new SelectionOptionsCommands
                 {
                     ClearSelection = ClearSelection,
@@ -198,8 +332,8 @@ namespace BuildersToolkit.Client.Editor
                 {
                     Cancel = CancelPlacement,
                     ToggleKeepExisting = ToggleKeepExisting,
-                    Paste = () => _placement.Paste(false),
-                    PasteCopy = () => _placement.Paste(true)
+                    Paste = () => _placement?.Paste(false),
+                    PasteCopy = () => _placement?.Paste(true)
                 }),
                 Clipboard = new ClipboardViewModel(),
                 ContextGrid = new ContextGridViewModel(ToggleSymmetry),
@@ -210,7 +344,8 @@ namespace BuildersToolkit.Client.Editor
                     ClearWeather = () => _environment?.ClearWeather(),
                     ToggleWeatherFrozen = () => _environment?.ToggleWeatherFrozen()
                 }),
-                Footer = new FooterViewModel(_hints)
+                Footer = new FooterViewModel(_hints),
+                Failure = FailureToast.Model
             };
             var commands = new EditorCommands
             {
@@ -232,15 +367,21 @@ namespace BuildersToolkit.Client.Editor
             SpaceEngineersWindow.SetCloseOnEscape(_view, false);
             ToolRegistry tools = AcruxAppSession.Tools;
             _clipboard = new EditorClipboard(_model.Clipboard, tools != null ? tools.Clipboard : null);
-            _environment = new EditorEnvironment(_model.Environment, _grid, weatherIds);
+            _environment = new EditorEnvironment(_model.Environment, EnvironmentPlace, _weatherIds);
             _tree = _gui.CreateVisualTree(_view);
             _view.Show();
             _shownSpeedPosition = -1f;
             _shownGridName = null;
-            _shownSelectionVersion = -1;
-            _boxShown = false;
             Refresh();
             Layout();
+        }
+
+        Vector3D EnvironmentPlace()
+        {
+            if (_grid != null && !_grid.MarkedForClose)
+                return _grid.WorldAABB.Center;
+            var camera = MyAPIGateway.Session?.Camera;
+            return camera != null ? camera.Position : Vector3D.Zero;
         }
 
         void AddHint(Keybind bind, string text)
@@ -255,18 +396,21 @@ namespace BuildersToolkit.Client.Editor
                 return;
             _tools[_currentTool].Cancel();
             _currentTool = index;
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         void ClearSelection()
         {
             _tools[_currentTool].Cancel();
-            _selection.Clear();
+            _selection?.Clear();
         }
 
-        // Axiom's Enter: the box joins the selection; with no box, the selection goes.
+        // Axiom's Enter: the current tool's, if it has a use for it; else the box joins the selection, and with no box,
+        // the selection goes.
         void ConfirmSelection()
         {
+            if (_tools[_currentTool].Confirm() || _selection == null)
+                return;
             if (!_selection.HasBox)
             {
                 ClearSelection();
@@ -274,17 +418,17 @@ namespace BuildersToolkit.Client.Editor
             }
             _tools[_currentTool].Cancel();
             _selection.Confirm();
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         // As Axiom's Copy: the confirmed cells.
         void CopySelection()
         {
             Clipboard clipboard = AcruxAppSession.Tools?.Clipboard;
-            if (clipboard == null || _placement.IsActive || !_selection.HasConfirmed)
+            if (clipboard == null || _selection == null || _placement.IsActive || !_selection.HasConfirmed)
                 return;
             clipboard.Copy(_grid, _selection.ConfirmedRegions);
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         // Axiom's Cut and Duplicate: the confirmed cells' blocks float where they are, to be moved and placed; Cut has
@@ -292,7 +436,7 @@ namespace BuildersToolkit.Client.Editor
         void Lift(bool cut)
         {
             Clipboard clipboard = AcruxAppSession.Tools?.Clipboard;
-            if (clipboard == null || _placement.IsActive || !_selection.HasConfirmed)
+            if (clipboard == null || _selection == null || _placement.IsActive || !_selection.HasConfirmed)
                 return;
             var regions = new List<BoundingBoxI>(_selection.ConfirmedRegions);
             Vector3I origin = ClipboardContent.Bounds(regions).Min;
@@ -305,7 +449,7 @@ namespace BuildersToolkit.Client.Editor
                 _selection.Clear();
                 placement.Begin(content, origin, !cut);
             }, !cut);
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         void PasteClipboard()
@@ -313,20 +457,23 @@ namespace BuildersToolkit.Client.Editor
             ClipboardContent content = AcruxAppSession.Tools?.Clipboard?.Content;
             if (content == null)
             {
-                MyAPIGateway.Utilities.ShowNotification("The clipboard is empty: copy a selection first", NOTICE_MS,
-                    MyFontEnum.Red);
+                FailureToast.Show("The clipboard is empty: copy a selection first");
+                return;
+            }
+            if (_grid == null)
+            {
+                FailureToast.Show("Click a grid with Box Select first: pastes go onto it");
                 return;
             }
             if (content.GridSize != _grid.GridSizeEnum)
             {
-                MyAPIGateway.Utilities.ShowNotification("The clipboard holds " +
-                                                        (content.GridSize == MyCubeSize.Large ? "large" : "small") +
-                                                        " grid blocks", NOTICE_MS, MyFontEnum.Red);
+                FailureToast.Show("The clipboard holds " +
+                                  (content.GridSize == MyCubeSize.Large ? "large" : "small") + " grid blocks");
                 return;
             }
             _tools[_currentTool].Cancel();
             _placement.Begin(content, PasteAnchor(content), false);
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         // Against the aimed face, as the in-game paste: the box's lowest corner on the cell before the face, reaching
@@ -355,89 +502,39 @@ namespace BuildersToolkit.Client.Editor
 
         void Shrink()
         {
-            if (!_selection.HasBox)
+            if (_selection == null || !_selection.HasBox)
                 return;
             _tools[_currentTool].Cancel();
             if (_selection.Shrink())
-                HudSounds.Click();
+                AudioHelper.Play(AudioHelper.HudClick);
             else
-                MyAPIGateway.Utilities.ShowNotification("Nothing to shrink to: the box holds no blocks", NOTICE_MS,
-                    MyFontEnum.Red);
-        }
-
-        // Box Select's numbers: edited since the last refresh, they set the box; otherwise they show it. Position &
-        // Size gives the lowest cell and the size, Start & End the box's two ends.
-        void RefreshBoxInput()
-        {
-            bool startEnd = _settings.BoxInputIndex == 1;
-            if (!_boxShown || startEnd != _shownStartEnd)
-            {
-                _shownStartEnd = startEnd;
-                _boxShown = false;
-                _settings.BoxFirstLabel = startEnd ? "Start" : "Position";
-                _settings.BoxSecondLabel = startEnd ? "End" : "Size";
-            }
-            var first = new Vector3I(Whole(_settings.BoxFirst0), Whole(_settings.BoxFirst1),
-                Whole(_settings.BoxFirst2));
-            var second = new Vector3I(Whole(_settings.BoxSecond0), Whole(_settings.BoxSecond1),
-                Whole(_settings.BoxSecond2));
-            if (_boxShown && _selection.HasBox && (first != _shownBoxFirst || second != _shownBoxSecond))
-            {
-                if (startEnd)
-                    _selection.SetCorners(first, second);
-                else
-                    _selection.SetBounds(first, first + Vector3I.Max(second, Vector3I.One) - Vector3I.One);
-            }
-
-            Vector3I shownFirst = Vector3I.Zero;
-            Vector3I shownSecond = Vector3I.Zero;
-            if (_selection.HasBox)
-            {
-                shownFirst = startEnd ? _selection.First : _selection.Min;
-                shownSecond = startEnd ? _selection.Second : _selection.Size;
-            }
-            if (_boxShown && shownFirst == _shownBoxFirst && shownSecond == _shownBoxSecond)
-                return;
-            _boxShown = true;
-            _shownBoxFirst = shownFirst;
-            _shownBoxSecond = shownSecond;
-            _settings.BoxFirst0 = shownFirst.X;
-            _settings.BoxFirst1 = shownFirst.Y;
-            _settings.BoxFirst2 = shownFirst.Z;
-            _settings.BoxSecond0 = shownSecond.X;
-            _settings.BoxSecond1 = shownSecond.Y;
-            _settings.BoxSecond2 = shownSecond.Z;
-        }
-
-        static int Whole(double value)
-        {
-            return (int)Math.Round(value);
+                FailureToast.Show("Nothing to shrink to: the box holds no blocks");
         }
 
         void CancelPlacement()
         {
-            if (!_placement.IsActive)
+            if (_placement == null || !_placement.IsActive)
                 return;
             _placement.End();
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         static void ToggleKeepExisting()
         {
             PlacementOptions.KeepExisting = !PlacementOptions.KeepExisting;
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         static void ToggleCopyEmpty()
         {
             PlacementOptions.CopyEmpty = !PlacementOptions.CopyEmpty;
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         void Unconfirm()
         {
             _tools[_currentTool].Cancel();
-            _selection.Unconfirm();
+            _selection?.Unconfirm();
         }
 
         /// <summary>
@@ -445,10 +542,11 @@ namespace BuildersToolkit.Client.Editor
         /// </summary>
         public static void DrawWorld()
         {
-            if (!IsShown || _shown._selection == null)
+            if (!IsShown || _shown._tools.Count == 0)
                 return;
-            _shown._selection.Draw();
-            if (_shown._placement.IsActive)
+            _shown.MoveToMergedGrid();
+            _shown._selection?.Draw();
+            if (_shown._placement != null && _shown._placement.IsActive)
                 _shown._placement.Draw();
             else
                 _shown._tools[_shown._currentTool].Draw(_shown._aim);
@@ -459,34 +557,35 @@ namespace BuildersToolkit.Client.Editor
             if (MyAPIGateway.CubeBuilder == null)
                 return;
             MyAPIGateway.CubeBuilder.UseSymmetry = !MyAPIGateway.CubeBuilder.UseSymmetry;
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         // The windows' models follow the game: the current tool, the selection, undo, symmetry, the grid's name, the
         // sun and weather and the camera's speed. Setters that do not change a value raise nothing.
         void Refresh()
         {
+            FailureToast.Update();
             IEditorTool tool = _tools[_currentTool];
             for (int i = 0; i < _toolItems.Count; i++)
                 _toolItems[i].IsSelected = i == _currentTool;
             _settings.ToolName = tool.Name.ToUpperInvariant();
-            RefreshBoxInput();
-            RefreshSelection();
-            _model.HasSelection = _settings.HasSelection;
-            bool placing = _placement.IsActive;
+            RefreshToolSettings(tool);
+            _model.HasSelection = _selection != null && !_selection.IsEmpty;
+            bool placing = _placement != null && _placement.IsActive;
+            bool confirmed = _selection != null && _selection.HasConfirmed;
             if (placing && !_placementOptionsOpened)
                 _model.PlacementOptions.IsOpen = true;
             _placementOptionsOpened = placing;
             _model.PlacementOptions.IsAvailable = placing;
-            _model.CanCopy = !placing && _selection.HasConfirmed;
+            _model.CanCopy = !placing && confirmed;
             ClipboardContent content = AcruxAppSession.Tools?.Clipboard?.Content;
-            _model.CanPaste = !placing && content != null && content.GridSize == _grid.GridSizeEnum;
-            if (_selection.HasConfirmed && _optionsOpenedFor != _selection.ConfirmCount)
+            _model.CanPaste = !placing && content != null && _grid != null && content.GridSize == _grid.GridSizeEnum;
+            if (confirmed && _optionsOpenedFor != _selection.ConfirmCount)
             {
                 _optionsOpenedFor = _selection.ConfirmCount;
                 _model.SelectionOptions.IsOpen = true;
             }
-            _model.SelectionOptions.IsAvailable = !placing && _selection.HasConfirmed;
+            _model.SelectionOptions.IsAvailable = !placing && confirmed;
             _model.PlacementOptions.KeepExistingText =
                 "Keep Existing: " + PlacementOptions.YesNo(PlacementOptions.KeepExisting);
             _model.SelectionOptions.CopyEmptyText =
@@ -499,14 +598,14 @@ namespace BuildersToolkit.Client.Editor
             bool symmetry = MyAPIGateway.CubeBuilder != null && MyAPIGateway.CubeBuilder.UseSymmetry;
             _model.ContextGrid.SymmetryText = symmetry ? "Symmetry: On" : "Symmetry: Off";
 
-            string name = _grid.CustomName ?? _grid.DisplayName;
+            string name = _grid != null ? _grid.CustomName ?? _grid.DisplayName : "";
             if (name != _shownGridName)
             {
                 _shownGridName = name;
-                _model.ContextGrid.GridName = name;
-                _model.ContextGrid.GridInfo =
-                    (_grid.GridSizeEnum == MyCubeSize.Large ? "Large grid" : "Small grid") +
-                    (_grid.IsStatic ? ", station" : ", ship");
+                _model.ContextGrid.GridName = _grid != null ? name : "No grid";
+                _model.ContextGrid.GridInfo = _grid == null ? "Click a grid with a tool that needs one"
+                    : (_grid.GridSizeEnum == MyCubeSize.Large ? "Large grid" : "Small grid") +
+                      (_grid.IsStatic ? ", station" : ", ship");
             }
 
             // The slider moved since the last frame: it sets the speed; otherwise it shows the camera's (Alt+Wheel).
@@ -522,39 +621,16 @@ namespace BuildersToolkit.Client.Editor
             }
         }
 
-        void RefreshSelection()
+        // The window shows the current tool's sections, each kept in step by its own refresh.
+        void RefreshToolSettings(IEditorTool tool)
         {
-            // The drop-down moved since the last refresh: it sets the mode; otherwise it shows the selection's.
-            var picked = (SelectionMode)_settings.SelectionModeIndex;
-            if (_shownSelectionVersion >= 0 && picked != _selection.Mode)
-                _selection.Mode = picked;
-            if (_selection.Version == _shownSelectionVersion)
-                return;
-            _shownSelectionVersion = _selection.Version;
-            _settings.SelectionModeIndex = (int)_selection.Mode;
-            _settings.HasSelection = !_selection.IsEmpty;
-            _settings.HasBox = _selection.HasBox;
-            _settings.CanUnconfirm = _selection.CanUnconfirm;
-            if (_selection.IsEmpty)
+            _settingsViews.Clear();
+            foreach (IToolSettings section in tool.Settings)
             {
-                _settings.SelectionText = "No selection";
-                return;
+                section.Refresh();
+                _settingsViews.Add(section.View);
             }
-            string text = _selection.ConfirmedBlockCount > 0 || !_selection.HasBox
-                ? "Selected: " + Blocks(_selection.ConfirmedBlockCount)
-                : null;
-            if (_selection.HasBox)
-            {
-                Vector3I size = _selection.Size;
-                string box = "Box: " + size.X + " x " + size.Y + " x " + size.Z + ", " + Blocks(_selection.BoxBlockCount);
-                text = text == null ? box : text + "\n" + box;
-            }
-            _settings.SelectionText = text;
-        }
-
-        static string Blocks(int count)
-        {
-            return count + (count == 1 ? " block" : " blocks");
+            _view.ShowToolSettings(_settingsViews);
         }
 
         protected override void OnLayoutChanged()
@@ -587,11 +663,15 @@ namespace BuildersToolkit.Client.Editor
 
         protected override void OnUpdate(bool hasFocus)
         {
-            if (_grid == null || _grid.MarkedForClose || _grid.Closed)
+            MoveToMergedGrid();
+            if (_grid != null && (_grid.MarkedForClose || _grid.Closed))
             {
-                Close();
-                return;
+                _awaitedLostId = _grid.EntityId;
+                _awaitedId = _swappedId;
+                _awaitFrames = AWAIT_COMEBACK_FRAMES;
+                ChangeContext(null);
             }
+            AwaitComeback();
             if (!CanStayOpen())
             {
                 // Something else took the camera or the character: leave the camera with it.
@@ -611,6 +691,7 @@ namespace BuildersToolkit.Client.Editor
                 Close();
                 return;
             }
+            MoveToMergedGrid();
             Vector2 cursor;
             if (!MyScreenSpace.TryGetCursorPositionPixels(out cursor))
                 cursor = MyScreenSpace.NormalizedToPixels(new Vector2(0.5f));
@@ -632,10 +713,20 @@ namespace BuildersToolkit.Client.Editor
         // After the camera's input, so the aim is from where the camera is now.
         void HandleToolInput(Vector2 cursor, bool overUi)
         {
-            if (_selection == null)
+            if (_tools.Count == 0)
                 return;
             bool free = !overUi && !_camera.IsDragging;
             _aim.Update(_grid, cursor, free);
+            if (_selection == null)
+            {
+                if (free && Keybinds.Editor.ConfirmSelection.IsNewPressed())
+                    _tools[_currentTool].Confirm();
+                else if (free && Keybinds.Clipboard.Paste.IsNewPressed())
+                    PasteClipboard();
+                else
+                    _tools[_currentTool].HandleInput(_aim, free);
+                return;
+            }
             // A placement takes the mouse and the keys from the tool until it is pasted or dropped.
             if (_placement.IsActive)
             {
@@ -695,7 +786,7 @@ namespace BuildersToolkit.Client.Editor
             if (!isUnloading)
             {
                 JobClient.Notify(new EditorParkPacket { Park = false });
-                HudSounds.Click();
+                AudioHelper.Play(AudioHelper.HudClick);
             }
             _tree?.ResetInput();
             AcruxAppSession.Tools?.SetSuspended(false);
@@ -703,6 +794,11 @@ namespace BuildersToolkit.Client.Editor
                 tool.Cancel();
             _tools.Clear();
             _aim.Clear();
+            if (_grid != null)
+                _grid.OnGridMerge -= OnGridMerge;
+            _mergedInto = null;
+            _cameraHolds = 0;
+            _weatherIds = null;
             _placement?.Dispose();
             _placement = null;
             _selection?.Dispose();

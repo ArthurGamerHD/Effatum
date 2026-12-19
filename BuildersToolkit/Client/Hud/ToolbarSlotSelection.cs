@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Helpers;
 using BuildersToolkit.Client.Keybinding;
 using System;
 using BuildersToolkit.Client.Tools;
@@ -87,7 +88,7 @@ namespace BuildersToolkit.Client.Hud
                 // SLOT0 from another key (0) empties the hands, our slot included (our key is handled above); the
                 // game's holster plays no click (MyToolbar.ActivateItemAtSlot, Unselect), a slot does.
                 if (IsSelected || vanillaActive)
-                    HudSounds.Click();
+                    AudioHelper.Play(AudioHelper.HudClick);
                 IsSelected = false;
             }
             else if (IsSelected && (IsNewVanillaSlotPressed(input) || (vanillaActive && !_vanillaWasActive)))
@@ -167,7 +168,7 @@ namespace BuildersToolkit.Client.Hud
             Holster();
             IsSelected = true;
             _blinkStart = DateTime.UtcNow;
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         public void CancelPicker()
@@ -196,7 +197,7 @@ namespace BuildersToolkit.Client.Hud
         // hand tool (SwitchToWeapon(null)). Mods cannot reach the holster slot, but activating an empty slot of the
         // page runs the same Unselect (MyToolbar.ActivateItemAtIndex). With the page full, only the block placer can
         // be put away.
-        static void Holster()
+        internal static void Holster()
         {
             var toolbar = ToolbarPages.Current;
             if (toolbar != null)

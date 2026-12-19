@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.ToolSettings"
+             x:Class="BuildersToolkit.Client.View.Editor.ToolSettings.PivotSettingsView"
+             x:DataType="viewModel:PivotSettingsViewModel"
+             Design.DataContext="{x:Static viewModel:PivotSettingsViewModelPreview.Default}">
+  <!-- Design only: the editor's styles, which the view takes from EditorView's window at run time. -->
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+
+  <!-- The new pivot, as numbers, and its actions. -->
+  <StackPanel Spacing="8">
+    <TextBlock Classes="editor-section" Text="New Pivot" />
+    <Grid ColumnDefinitions="Auto,6,Auto,6,Auto,8,*">
+      <NumericUpDown Grid.Column="0" Classes="editor-cell" Value="{Binding Pivot0, Mode=TwoWay}" />
+      <NumericUpDown Grid.Column="2" Classes="editor-cell" Value="{Binding Pivot1, Mode=TwoWay}" />
+      <NumericUpDown Grid.Column="4" Classes="editor-cell" Value="{Binding Pivot2, Mode=TwoWay}" />
+      <TextBlock Grid.Column="6" Classes="editor-text" Text="Cell" VerticalAlignment="Center" />
+    </Grid>
+    <TextBlock Classes="editor-section" Text="Actions" />
+    <Button Classes="editor-option" Command="{Binding ConfirmCommand}" IsEnabled="{Binding HasPendingPivot}">
+      <TextBlock Classes="se-button-text" Text="Confirm" />
+    </Button>
+    <Button Classes="editor-option" Command="{Binding ResetCommand}" IsEnabled="{Binding HasPendingPivot}">
+      <TextBlock Classes="se-button-text" Text="Reset" />
+    </Button>
+  </StackPanel>
+</UserControl>

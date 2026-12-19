@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Helpers;
 using BuildersToolkit.Client.Keybinding;
 using System;
 using System.Collections.Generic;
@@ -327,7 +328,7 @@ namespace BuildersToolkit.Client.Hud
             slots[slot] = _colorMaskHsv;
             player.BuildColorSlots = slots;
             _setSlots.Add(slot);
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         int SwatchUnder(Vector2 cursor)

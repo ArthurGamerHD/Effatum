@@ -65,6 +65,13 @@
     <Setter Property="FontSize" Value="0.6" />
   </Style>
 
+  <!-- A panel's checkbox: the theme's (ToggleSwitch, drawn as vanilla's checkbox), at the option buttons' height. -->
+  <Style Selector="ToggleSwitch.editor-check">
+    <Setter Property="Width" Value="36" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
   <Style Selector="Button.editor-close">
     <Setter Property="Width" Value="22" />
     <Setter Property="Height" Value="20" />

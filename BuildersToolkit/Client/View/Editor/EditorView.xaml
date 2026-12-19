@@ -9,6 +9,7 @@
         xmlns:contextGrid="using:BuildersToolkit.Client.View.Editor.ContextGrid"
         xmlns:environment="using:BuildersToolkit.Client.View.Editor.Environment"
         xmlns:footer="using:BuildersToolkit.Client.View.Editor.Footer"
+        xmlns:view="using:BuildersToolkit.Client.View"
         x:Class="BuildersToolkit.Client.View.Editor.EditorView"
         x:DataType="viewModel:EditorViewModel"
         Design.DataContext="{x:Static viewModel:EditorViewModelPreview.Default}"
@@ -100,5 +101,9 @@
     </Grid>
 
     <footer:FooterView x:Name="Footer" Grid.Row="2" DataContext="{Binding Footer}" />
+
+    <!-- A failed action's reason, over the world at the top centre, between the columns. -->
+    <view:FailureToastView Grid.Row="1" DataContext="{Binding Failure}" Margin="0 16 0 0"
+                           HorizontalAlignment="Center" VerticalAlignment="Top" />
   </Grid>
 </Window>

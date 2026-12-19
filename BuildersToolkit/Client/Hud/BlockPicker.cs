@@ -1,4 +1,5 @@
 using BuildersToolkit.Client.Building;
+using BuildersToolkit.Client.Helpers;
 using BuildersToolkit.Client.Keybinding;
 using Sandbox.Definitions;
 using Sandbox.Game.Entities;
@@ -68,7 +69,7 @@ namespace BuildersToolkit.Client.Hud
             {
                 MyCubeBuilder.Static.Activate(definition.Id);
             }
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         // A slot of the current page already holding the block or its group is selected by the game itself once the

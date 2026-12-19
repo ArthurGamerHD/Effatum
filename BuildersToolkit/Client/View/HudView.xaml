@@ -35,6 +35,9 @@
       </Border>
       <view:CopyToastView x:Name="Toast" DataContext="{Binding Toast}" Margin="0 12 0 0" VerticalAlignment="Top" />
     </Grid>
+    <!-- A failed action's reason, at the top centre. -->
+    <view:FailureToastView DataContext="{Binding Failure}" Margin="0 120 0 0" HorizontalAlignment="Center"
+                           VerticalAlignment="Top" />
     <!-- Over the toolbar's plate, as wide as its inventory bar: the build modes centred on it, the placement options
          across it. -->
     <StackPanel x:Name="ToolbarRows" Width="660" Spacing="4" Margin="630 0 0 90" HorizontalAlignment="Left"

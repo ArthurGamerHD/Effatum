@@ -7,7 +7,7 @@ namespace BuildersToolkit.Server.Editing
 {
     public static class JobLimits
     {
-        public const int MAX_PLACED_BLOCKS = 8096;
+        public const int MAX_PLACED_BLOCKS = 8192;
 
         // Havok's grid shape holds at most ~65k child shapes. Mods cannot read the real count (MyGridShape.ShapeCount,
         // Havok is not whitelisted), so it is estimated from the blocks: armor merges into few boxes (1113 armor blocks

@@ -13,6 +13,7 @@
 
   <!-- The tools: a grid of icons, the current one lit; a click picks one, resting on one tells what it does. -->
   <controls:EditorWindow x:Name="Window" Header="TOOLS" CloseCommand="{Binding CloseCommand}">
+    <Grid RowDefinitions="*,8,auto" Margin="10">
     <ItemsControl ItemsSource="{Binding Tools}" Margin="8">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate>
@@ -30,5 +31,7 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
+      <TextBlock Grid.Row="2" TextAlignment="Center" HorizontalAlignment="Center" Classes="editor-section" Text="Work In Progress - More tools will be added in future updates" TextWrapping="Wrap" />
+    </Grid>
   </controls:EditorWindow>
 </UserControl>

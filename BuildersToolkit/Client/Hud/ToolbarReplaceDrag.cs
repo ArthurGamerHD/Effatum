@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Helpers;
 using BuildersToolkit.Client.Keybinding;
 using Acrux.ScreenSpace;
 using System;
@@ -203,7 +204,7 @@ namespace BuildersToolkit.Client.Hud
                 }
                 int index = ToolbarPages.CurrentPage * toolbar.SlotCount + i;
                 if (toolbar.BeginChanges().Set(index, MyToolbarItemInfo.Definition(_block.Id)).Apply())
-                    HudSounds.Click();
+                    AudioHelper.Play(AudioHelper.HudClick);
                 return;
             }
         }

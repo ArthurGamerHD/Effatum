@@ -67,6 +67,9 @@ namespace BuildersToolkit.Client.Editor
         Keybind _dragBind;
         Vector3D _pivot;
         double _panDistance;
+        // Held: the camera stays put in the world while the grid moves under it (HoldInWorld).
+        bool _held;
+        MatrixD _heldFrame;
 
         /// <summary>Flight speed in m/s, without the sprint boost.</summary>
         public float Speed
@@ -89,7 +92,7 @@ namespace BuildersToolkit.Client.Editor
             return MIN_SPEED * (float)Math.Pow(MAX_SPEED / MIN_SPEED, MathHelper.Clamp(position, 0f, 1f));
         }
 
-        /// <summary>Starts at the current camera's place and look, in <paramref name="grid"/>'s frame.</summary>
+        /// <summary>Starts at the current camera's place and look, in <paramref name="grid"/>'s frame (null: the world's).</summary>
         public void Begin(IMyCubeGrid grid, MatrixD start)
         {
             _grid = grid;
@@ -97,8 +100,33 @@ namespace BuildersToolkit.Client.Editor
             _forward = start.Forward;
             _cameraUp = start.Up;
             _drag = Drag.None;
+            _held = false;
             SaveLocal();
             Apply();
+        }
+
+        /// <summary>
+        /// Keeps the camera where it is in the world, not on the grid, until <see cref="Follow"/>: the editor is about
+        /// to move the grid itself, and the view should not jump along with it.
+        /// </summary>
+        public void HoldInWorld()
+        {
+            if (_held)
+                return;
+            _heldFrame = Frame;
+            _held = true;
+        }
+
+        /// <summary>
+        /// Rides <paramref name="grid"/> from where the camera is now in the world: after a hold, or when the context
+        /// grid is replaced. Null: the camera stays in the world's frame.
+        /// </summary>
+        public void Follow(IMyCubeGrid grid)
+        {
+            LoadWorld();
+            _held = false;
+            _grid = grid;
+            SaveLocal();
         }
 
         /// <summary>Drops a drag in progress: the editor lost focus or closes.</summary>
@@ -132,9 +160,11 @@ namespace BuildersToolkit.Client.Editor
             Apply();
         }
 
+        MatrixD Frame => _held ? _heldFrame : _grid != null ? _grid.WorldMatrix : MatrixD.Identity;
+
         void LoadWorld()
         {
-            MatrixD frame = _grid.WorldMatrix;
+            MatrixD frame = Frame;
             _position = Vector3D.Transform(_localPosition, frame);
             _forward = Vector3D.TransformNormal(_localForward, frame);
             _cameraUp = Vector3D.TransformNormal(_localCameraUp, frame);
@@ -143,7 +173,7 @@ namespace BuildersToolkit.Client.Editor
 
         void SaveLocal()
         {
-            MatrixD frame = _grid.WorldMatrix;
+            MatrixD frame = Frame;
             MatrixD toLocal = MatrixD.Invert(frame);
             _localPosition = Vector3D.Transform(_position, toLocal);
             _localForward = Vector3D.Normalize(Vector3D.TransformNormal(_forward, toLocal));

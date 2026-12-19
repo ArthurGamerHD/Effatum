@@ -26,6 +26,18 @@ namespace BuildersToolkit.Client.Editor
         /// <summary>The aimed face's normal, in the world; while <see cref="IsSet"/>.</summary>
         public Vector3D HitNormal { get; private set; }
 
+        /// <summary>
+        /// The nearest block under the cursor on any grid, the context grid's included; null when there is none or
+        /// the cursor is off the world.
+        /// </summary>
+        public IMySlimBlock AnyBlock { get; private set; }
+
+        /// <summary>The cell of <see cref="AnyBlock"/>'s grid the ray met, while it is set.</summary>
+        public Vector3I AnyCell { get; private set; }
+
+        /// <summary>Where the ray met <see cref="AnyBlock"/>, in the world, while it is set.</summary>
+        public Vector3D AnyHitPosition { get; private set; }
+
         /// <summary>Whether <see cref="Ray"/> is there: the camera was.</summary>
         public bool HasRay { get; private set; }
 
@@ -35,6 +47,7 @@ namespace BuildersToolkit.Client.Editor
         public void Clear()
         {
             IsSet = false;
+            AnyBlock = null;
             HasRay = false;
         }
 
@@ -43,6 +56,7 @@ namespace BuildersToolkit.Client.Editor
         public void Update(IMyCubeGrid grid, Vector2 cursor, bool free)
         {
             IsSet = false;
+            AnyBlock = null;
             HasRay = false;
             var camera = MyAPIGateway.Session?.Camera;
             if (camera == null || MyAPIGateway.Physics == null)
@@ -63,6 +77,12 @@ namespace BuildersToolkit.Client.Editor
                     continue;
                 Vector3I cell;
                 IMySlimBlock block = AimHit.GetBlock(hit, out cell);
+                if (block != null)
+                {
+                    AnyBlock = block;
+                    AnyCell = cell;
+                    AnyHitPosition = hit.Position;
+                }
                 if (block != null && block.CubeGrid == grid)
                 {
                     IsSet = true;

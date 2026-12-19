@@ -1,4 +1,5 @@
 using System;
+using BuildersToolkit.Client.Helpers;
 using BuildersToolkit.Client.Hud;
 using BuildersToolkit.Client.Keybinding;
 using BuildersToolkit.Common.Grids;
@@ -35,6 +36,19 @@ namespace BuildersToolkit.Client.Editor
 
         /// <summary>The drag of a ring has turned what it moves by <paramref name="turn"/> since it began.</summary>
         void Rotate(GridRotation turn);
+    }
+
+    /// <summary>A <see cref="IGizmoTarget"/> whose rings may turn it by any angle, not only in quarter turns.</summary>
+    interface IFreeGizmoTarget : IGizmoTarget
+    {
+        /// <summary>Whether the rings turn freely now: <see cref="RotateFree"/> then, else <see cref="IGizmoTarget.Rotate"/>.</summary>
+        bool FreeRotation { get; }
+
+        /// <summary>
+        /// The drag of the ring about <paramref name="axis"/> (0 X, 1 Y, 2 Z) has turned what it moves by
+        /// <paramref name="radians"/> since it began, right-handed.
+        /// </summary>
+        void RotateFree(int axis, double radians);
     }
 
     /// <summary>
@@ -94,7 +108,8 @@ namespace BuildersToolkit.Client.Editor
             Node
         }
 
-        readonly IMyCubeGrid _grid;
+        readonly Func<MatrixD> _frame;
+        readonly double _cellSize;
         readonly IGizmoTarget _target;
         int _node;
         Part _hover;
@@ -105,10 +120,18 @@ namespace BuildersToolkit.Client.Editor
         Vector3I _dragSigns;
         Vector2D _dragStart;
         int _dragTurns;
+        MatrixD _dragFrame;
 
-        public CellGizmo(IMyCubeGrid grid, IGizmoTarget target)
+        public CellGizmo(IMyCubeGrid grid, IGizmoTarget target) : this(() => grid.WorldMatrix, grid.GridSize, target)
         {
-            _grid = grid;
+        }
+
+        /// <param name="frame">The world frame the nodes are in and the handles point along, which may turn.</param>
+        /// <param name="cellSize">In metres: what one cell of a drag is.</param>
+        public CellGizmo(Func<MatrixD> frame, double cellSize, IGizmoTarget target)
+        {
+            _frame = frame;
+            _cellSize = cellSize;
             _target = target;
             _node = target.DefaultNode;
         }
@@ -155,7 +178,7 @@ namespace BuildersToolkit.Client.Editor
             if (_hover == Part.Node)
             {
                 _node = _hoverNode;
-                HudSounds.Click();
+                AudioHelper.Play(AudioHelper.HudClick);
                 return true;
             }
             BeginDrag(_hover, aim.Ray, camera.Position);
@@ -175,6 +198,7 @@ namespace BuildersToolkit.Client.Editor
             _dragSigns = signs;
             _dragStart = start;
             _dragTurns = 0;
+            _dragFrame = _frame();
             _target.BeginDrag();
         }
 
@@ -189,7 +213,7 @@ namespace BuildersToolkit.Client.Editor
                 UpdateTurn(_drag - Part.RingX, delta.X);
                 return;
             }
-            double size = _grid.GridSize;
+            double size = _cellSize;
             var offset = Vector3I.Zero;
             if (_drag <= Part.AxisZ)
             {
@@ -207,6 +231,12 @@ namespace BuildersToolkit.Client.Editor
         void UpdateTurn(int axis, double radians)
         {
             radians = Math.IEEERemainder(radians, 2 * Math.PI);
+            var free = _target as IFreeGizmoTarget;
+            if (free != null && free.FreeRotation)
+            {
+                free.RotateFree(axis, radians);
+                return;
+            }
             int turns = ((int)Math.Round(radians / (Math.PI / 2)) % 4 + 4) % 4;
             if (turns == _dragTurns)
                 return;
@@ -459,7 +489,7 @@ namespace BuildersToolkit.Client.Editor
             double distance = Vector3D.Distance(eye, position);
             if (distance < 1e-3)
                 return;
-            MatrixD matrix = _grid.WorldMatrix;
+            MatrixD matrix = Frame();
             matrix.Translation = eye + (position - eye) * (NODE_DISTANCE / distance);
             double half = NODE_HALF * NODE_DISTANCE;
             var box = new BoundingBoxD(new Vector3D(-half), new Vector3D(half));
@@ -516,13 +546,25 @@ namespace BuildersToolkit.Client.Editor
 
         Vector3D Axis(int index)
         {
-            MatrixD matrix = _grid.WorldMatrix;
+            MatrixD matrix = Frame();
             return index == 0 ? matrix.Right : index == 1 ? matrix.Up : matrix.Backward;
         }
 
         Vector3D NodeWorld(int node)
         {
-            return Vector3D.Transform(_target.NodeLocal(node), _grid.WorldMatrix);
+            return Vector3D.Transform(_target.NodeLocal(node), Frame());
+        }
+
+        // A drag keeps the axes it began with, so a ring turning the frame does not turn under the cursor; the frame's
+        // origin still follows.
+        MatrixD Frame()
+        {
+            MatrixD live = _frame();
+            if (_drag == Part.None)
+                return live;
+            MatrixD held = _dragFrame;
+            held.Translation = live.Translation;
+            return held;
         }
     }
 }

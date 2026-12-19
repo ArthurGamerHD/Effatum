@@ -1,3 +1,4 @@
+using BuildersToolkit.Client.Helpers;
 using BuildersToolkit.Client;
 using BuildersToolkit.Client.Building;
 using BuildersToolkit.Client.Editor;
@@ -180,7 +181,8 @@ namespace BuildersToolkit
             OptionsSync.Unload();
             StaticRestoreClient.Unload();
             BlocksAddedClient.Unload();
-            HudSounds.Unload();
+            AudioHelper.Unload();
+            FailureToast.Unload();
             ToolbarPages.Unload();
             BlockStageMemory.Unload();
             KeybindActions.Clear();

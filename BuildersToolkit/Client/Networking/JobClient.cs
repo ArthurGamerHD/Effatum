@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BuildersToolkit.Client.Hud;
 using BuildersToolkit.Common.Networking;
 using Generated;
 using Sandbox.ModAPI;
@@ -73,60 +74,13 @@ namespace BuildersToolkit.Client.Networking
         public static event Action Undone;
 
         /// <param name="onResult">Called with the server's answer, after its message is shown.</param>
-        public static void Send(PlacementJobPacket job, Action<JobResultPacket> onResult = null)
-        {
-            job.RequestId = Expect(onResult);
-            Transmit(job);
-        }
-
-        public static void Send(EraseJobPacket job, Action<JobResultPacket> onResult = null)
-        {
-            job.RequestId = Expect(onResult);
-            Transmit(job);
-        }
-
-        public static void Send(ExtrudeJobPacket job, Action<JobResultPacket> onResult = null)
-        {
-            job.RequestId = Expect(onResult);
-            Transmit(job);
-        }
-
-        public static void Send(ReplaceJobPacket job, Action<JobResultPacket> onResult = null)
-        {
-            job.RequestId = Expect(onResult);
-            Transmit(job);
-        }
-
-        public static void Send(PaintJobPacket job, Action<JobResultPacket> onResult = null)
-        {
-            job.RequestId = Expect(onResult);
-            Transmit(job);
-        }
-
-        public static void Send(PlaceBlockJobPacket job, Action<JobResultPacket> onResult = null)
-        {
-            job.RequestId = Expect(onResult);
-            Transmit(job);
-        }
-
-        public static void Send(TinkerJobPacket job, Action<JobResultPacket> onResult = null)
-        {
-            job.RequestId = Expect(onResult);
-            Transmit(job);
-        }
-
         /// <param name="showsSuccess">
         /// The caller shows the message of a job that went through without error itself; errors are still notified.
         /// </param>
-        public static void Send(CopyJobPacket job, Action<JobResultPacket> onResult = null, bool showsSuccess = false)
+        public static void Send<T>(T job, Action<JobResultPacket> onResult = null, bool showsSuccess = false)
+            where T : NetworkPackage, IJobPacket
         {
             job.RequestId = Expect(onResult, showsSuccess);
-            Transmit(job);
-        }
-
-        public static void Send(PasteJobPacket job, Action<JobResultPacket> onResult = null)
-        {
-            job.RequestId = Expect(onResult);
             Transmit(job);
         }
 
@@ -141,12 +95,12 @@ namespace BuildersToolkit.Client.Networking
 
         public static void Undo()
         {
-            Transmit(new UndoJobPacket { RequestId = Expect(null) });
+            Send(new UndoJobPacket());
         }
 
         public static void Redo()
         {
-            Transmit(new UndoJobPacket { RequestId = Expect(null), Redo = true });
+            Send(new UndoJobPacket { Redo = true });
         }
 
         public static void Unload()
@@ -200,9 +154,10 @@ namespace BuildersToolkit.Client.Networking
             UndoCount = result.UndoCount;
             RedoCount = result.RedoCount;
             bool shownBySender = job.ShowsSuccess && result.Success && !result.IsError;
-            if (!string.IsNullOrEmpty(result.Message) && !shownBySender)
-                MyAPIGateway.Utilities.ShowNotification(result.Message, 2000,
-                    result.IsError ? MyFontEnum.Red : MyFontEnum.White);
+            if (result.IsError)
+                FailureToast.Show(result.Message, result.Success);
+            else if (!string.IsNullOrEmpty(result.Message) && !shownBySender)
+                MyAPIGateway.Utilities.ShowNotification(result.Message, 2000, MyFontEnum.White);
             if (result.IsUndo && result.Success && Undone != null)
                 Undone();
             if (job.OnResult != null)

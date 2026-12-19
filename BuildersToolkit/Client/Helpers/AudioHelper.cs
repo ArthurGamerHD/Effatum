@@ -3,21 +3,34 @@ using Sandbox.ModAPI;
 using VRage.Game.Entity;
 using VRage.ModAPI;
 
-namespace BuildersToolkit.Client.Hud
+namespace BuildersToolkit.Client.Helpers
 {
     /// <summary>
-    /// The vanilla HUD sounds, played flat (2D) on the local player's entity: MyGuiAudio, which the game's toolbar uses,
-    /// is prohibited to mods (as in Arthur's LCD mod, AudioHelper).
+    /// The mod's sounds, all played flat (2D) through one emitter on the local player's entity, made again when that
+    /// entity changes: MyGuiAudio, which the game's own HUD uses, is prohibited to mods (as in Arthur's LCD mod,
+    /// AudioHelper).
     /// </summary>
-    public static class HudSounds
+    public static class AudioHelper
     {
-        static readonly MySoundPair ClickSound = new MySoundPair("HudClick");
+        /// <summary>The toolbar's slot click (MyToolbar.ActivateItemAtSlot).</summary>
+        public static readonly MySoundPair HudClick = new MySoundPair("HudClick");
+
+        public static readonly MySoundPair HudMouseClick = new MySoundPair("HudMouseClick");
+
+        /// <summary>A refused action.</summary>
+        public static readonly MySoundPair HudUnable = new MySoundPair("HudUnable");
+
+        /// <summary>The cube builder's turn of a block (MyCubeBuilder.RotateAxis).</summary>
+        public static readonly MySoundPair HudRotateBlock = new MySoundPair("HudRotateBlock");
+
+        public static readonly MySoundPair HudColorBlock = new MySoundPair("HudColorBlock");
+
+        public static readonly MySoundPair HudItem = new MySoundPair("HudItem");
 
         static MyEntity3DSoundEmitter _sEmitter;
         static IMyEntity _sOwner;
 
-        /// <summary>The toolbar's slot click (MyToolbar.ActivateItemAtSlot).</summary>
-        public static void Click()
+        public static void Play(MySoundPair sound)
         {
             var session = MyAPIGateway.Session;
             IMyEntity entity = session != null && session.ControlledObject != null ? session.ControlledObject.Entity
@@ -34,7 +47,7 @@ namespace BuildersToolkit.Client.Hud
                 _sEmitter.EmitterMethods[(int)MyEntity3DSoundEmitter.MethodsEnum.ImplicitEffect].ClearImmediate();
                 _sOwner = entity;
             }
-            _sEmitter.PlaySound(ClickSound, force2D: true);
+            _sEmitter.PlaySound(sound, force2D: true);
         }
 
         public static void Unload()

@@ -27,6 +27,7 @@ namespace BuildersToolkit.Server.Editing
         const int IN_MEMORY = 4;
         internal const int PAINT_BATCH = 256;
         const long MAX_OFFLOADED_BYTES = 16L * 1024 * 1024;
+        const int MAX_CLOSE_FRAMES = 10;
 
         public static readonly TimeSpan MaxAge = TimeSpan.FromMinutes(30);
 
@@ -48,6 +49,9 @@ namespace BuildersToolkit.Server.Editing
             public readonly List<long> Created = new List<long>();
             public List<MyObjectBuilder_EntityBase> Removed = new List<MyObjectBuilder_EntityBase>();
             public readonly List<KeyValuePair<long, MatrixD>> Moved = new List<KeyValuePair<long, MatrixD>>();
+            // Pairs of parts (block entity ids) the edit joined, which undo parts, and parted, which undo joins.
+            public readonly List<KeyValuePair<long, long>> Linked = new List<KeyValuePair<long, long>>();
+            public readonly List<KeyValuePair<long, long>> Unlinked = new List<KeyValuePair<long, long>>();
             // Set for a paint: the blocks' colours before it, and nothing else changed.
             public List<Painted> Colors;
         }
@@ -216,6 +220,20 @@ namespace BuildersToolkit.Server.Editing
                 _entries[_entries.Count - 1].Moved.Add(new KeyValuePair<long, MatrixD>(entity.EntityId, previous));
         }
 
+        /// <summary>Two parts the last snapshot's edit joined (see <see cref="LinkEdit"/>): undo parts them first.</summary>
+        public void RecordLinked(IMyCubeBlock first, IMyCubeBlock second)
+        {
+            if (_entries.Count > 0 && first != null && second != null)
+                _entries[_entries.Count - 1].Linked.Add(new KeyValuePair<long, long>(first.EntityId, second.EntityId));
+        }
+
+        /// <summary>Two joined parts the last snapshot's edit parted: undo joins them again, once the grids are back.</summary>
+        public void RecordUnlinked(IMyCubeBlock first, IMyCubeBlock second)
+        {
+            if (_entries.Count > 0 && first != null && second != null)
+                _entries[_entries.Count - 1].Unlinked.Add(new KeyValuePair<long, long>(first.EntityId, second.EntityId));
+        }
+
         public IEnumerable<JobStep> Undo(JobContext context)
         {
             return Apply(context, _entries, _redo, "undo", "Undid ");
@@ -268,8 +286,12 @@ namespace BuildersToolkit.Server.Editing
             if (entry.Regions.Length == 0)
             {
                 SaveEntities(entry, inverse);
-                RestoreEntities(entry);
                 Push(to, inverse);
+                Unlink(entry);
+                foreach (var step in RestoreEntities(entry))
+                    yield return step;
+                foreach (var step in Relink(entry))
+                    yield return step;
                 context.Outcome = JobOutcome.Done(done + entry.Label);
                 yield break;
             }
@@ -289,7 +311,11 @@ namespace BuildersToolkit.Server.Editing
             SaveEntities(entry, inverse);
             Push(to, inverse);
 
-            RestoreEntities(entry);
+            Unlink(entry);
+            foreach (var step in RestoreEntities(entry))
+                yield return step;
+            foreach (var step in Relink(entry))
+                yield return step;
             yield return JobStep.Next;
             foreach (var step in Restore(grid, entry))
                 yield return step;
@@ -362,6 +388,33 @@ namespace BuildersToolkit.Server.Editing
             foreach (var moved in entry.Moved)
                 if (MyAPIGateway.Entities.TryGetEntityById(moved.Key, out entity) && !entity.MarkedForClose)
                     inverse.Moved.Add(new KeyValuePair<long, MatrixD>(moved.Key, entity.WorldMatrix));
+            inverse.Linked.AddRange(entry.Unlinked);
+            inverse.Unlinked.AddRange(entry.Linked);
+        }
+
+        static void Unlink(Entry entry)
+        {
+            IMyCubeBlock first, second;
+            foreach (var pair in entry.Linked)
+                if (TryGetParts(pair, out first, out second))
+                    LinkEdit.Part(first, second);
+        }
+
+        static IEnumerable<JobStep> Relink(Entry entry)
+        {
+            IMyCubeBlock first, second;
+            foreach (var pair in entry.Unlinked)
+                if (TryGetParts(pair, out first, out second))
+                    foreach (var step in LinkEdit.Join(first, second))
+                        yield return step;
+        }
+
+        static bool TryGetParts(KeyValuePair<long, long> pair, out IMyCubeBlock first, out IMyCubeBlock second)
+        {
+            IMyEntity entity;
+            first = MyAPIGateway.Entities.TryGetEntityById(pair.Key, out entity) ? entity as IMyCubeBlock : null;
+            second = MyAPIGateway.Entities.TryGetEntityById(pair.Value, out entity) ? entity as IMyCubeBlock : null;
+            return first != null && second != null && !first.MarkedForClose && !second.MarkedForClose;
         }
 
         static void Unpack(Entry entry, byte[] bytes)
@@ -431,15 +484,32 @@ namespace BuildersToolkit.Server.Editing
             }
         }
 
-        static void RestoreEntities(Entry entry)
+        // Closed entities leave only at the end of a frame. A saved grid can share ids with one just closed: Move Pivot
+        // moves the blocks themselves, ids and all, into the grid it creates. Making it again waits for them to go.
+        static IEnumerable<JobStep> RestoreEntities(Entry entry)
         {
             IMyEntity entity;
+            bool closed = false;
             foreach (long id in entry.Created)
                 if (MyAPIGateway.Entities.TryGetEntityById(id, out entity) && !entity.MarkedForClose)
+                {
                     entity.Close();
+                    closed = true;
+                }
+            if (closed)
+                for (int frame = 0; frame < MAX_CLOSE_FRAMES && AnyTaken(entry.Removed); frame++)
+                    yield return JobStep.Next;
             foreach (var builder in entry.Removed)
-                if (!MyAPIGateway.Entities.EntityExists(builder.EntityId))
-                    MyAPIGateway.Entities.CreateFromObjectBuilderAndAdd(builder);
+            {
+                if (IsTaken(builder))
+                {
+                    LogHelper.Log(MyLogSeverity.Warning, "BuildersToolkit: " + entry.Label +
+                                                         " could not bring back entity " + builder.EntityId +
+                                                         ": its ids are still in use");
+                    continue;
+                }
+                MyAPIGateway.Entities.CreateFromObjectBuilderAndAdd(builder);
+            }
             foreach (var moved in entry.Moved)
             {
                 if (!MyAPIGateway.Entities.TryGetEntityById(moved.Key, out entity) || entity.MarkedForClose)
@@ -451,6 +521,28 @@ namespace BuildersToolkit.Server.Editing
                     entity.Physics.AngularVelocity = Vector3.Zero;
                 }
             }
+        }
+
+        static bool AnyTaken(List<MyObjectBuilder_EntityBase> builders)
+        {
+            foreach (var builder in builders)
+                if (IsTaken(builder))
+                    return true;
+            return false;
+        }
+
+        // The entity's own id, or for a grid one of its blocks'.
+        static bool IsTaken(MyObjectBuilder_EntityBase builder)
+        {
+            if (MyAPIGateway.Entities.EntityExists(builder.EntityId))
+                return true;
+            var grid = builder as MyObjectBuilder_CubeGrid;
+            if (grid == null)
+                return false;
+            foreach (var block in grid.CubeBlocks)
+                if (block.EntityId != 0 && MyAPIGateway.Entities.EntityExists(block.EntityId))
+                    return true;
+            return false;
         }
 
         static void Add(IMyCubeGrid grid, Saved saved)

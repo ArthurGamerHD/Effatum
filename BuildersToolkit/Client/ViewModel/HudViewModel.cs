@@ -11,10 +11,11 @@ namespace BuildersToolkit.Client.ViewModel
     [PreviewWith("Hints.Simple", 4)]
     public sealed partial class HudViewModel : ObservableObject
     {
-        public HudViewModel(ToolbarSlotViewModel slot, ToolHintsViewModel hints)
+        public HudViewModel(ToolbarSlotViewModel slot, ToolHintsViewModel hints, FailureToastViewModel failure)
         {
             Slot = slot;
             Hints = hints;
+            Failure = failure;
         }
 
         public ToolbarSlotViewModel Slot { get; }
@@ -22,5 +23,6 @@ namespace BuildersToolkit.Client.ViewModel
         public ToolOptionsViewModel Options { get; } = new ToolOptionsViewModel();
         public BuildModesViewModel Modes { get; } = new BuildModesViewModel();
         public CopyToastViewModel Toast { get; } = new CopyToastViewModel();
+        public FailureToastViewModel Failure { get; }
     }
 }

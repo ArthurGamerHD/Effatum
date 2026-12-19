@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.ToolSettings"
+             x:Class="BuildersToolkit.Client.View.Editor.ToolSettings.SelectionSettingsView"
+             x:DataType="viewModel:SelectionSettingsViewModel"
+             Design.DataContext="{x:Static viewModel:SelectionSettingsViewModelPreview.Default}">
+  <!-- Design only: the editor's styles, which the view takes from EditorView's window at run time. -->
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+
+  <!-- What is selected, the selection mode and the actions. -->
+  <StackPanel Spacing="8">
+    <TextBlock Classes="editor-section" Text="Selection" />
+    <TextBlock Classes="editor-text" Text="{Binding SelectionText}" />
+    <Grid ColumnDefinitions="*,8,Auto">
+      <ComboBox x:Name="SelectionModeBox" Grid.Column="0" Classes="editor-mode"
+                ItemsSource="{Binding SelectionModes}" SelectedIndex="{Binding SelectionModeIndex, Mode=TwoWay}" />
+      <TextBlock Grid.Column="2" Classes="editor-text" Text="Mode" VerticalAlignment="Center" />
+    </Grid>
+
+    <TextBlock Classes="editor-section" Text="Actions" />
+    <Button Classes="editor-option" Command="{Binding ConfirmCommand}" IsVisible="{Binding HasBox}">
+      <TextBlock Classes="se-button-text" Text="Confirm" />
+    </Button>
+    <Button Classes="editor-option" Command="{Binding UnconfirmCommand}" IsVisible="{Binding CanUnconfirm}">
+      <TextBlock Classes="se-button-text" Text="Unconfirm" />
+    </Button>
+    <Button Classes="editor-option" Command="{Binding ClearSelectionCommand}" IsEnabled="{Binding HasSelection}">
+      <TextBlock Classes="se-button-text" Text="Clear Selection" />
+    </Button>
+  </StackPanel>
+</UserControl>

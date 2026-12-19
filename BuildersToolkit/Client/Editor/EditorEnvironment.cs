@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BuildersToolkit.Client.Helpers;
 using BuildersToolkit.Client.Hud;
 using BuildersToolkit.Client.Networking;
 using BuildersToolkit.Client.ViewModel.Editor.Environment;
@@ -27,10 +28,9 @@ namespace BuildersToolkit.Client.Editor
         static readonly TimeSpan Hold = TimeSpan.FromSeconds(1);
         // The weather at the grid is read again this often.
         const int WEATHER_FRAMES = 30;
-        const int NOTICE_MS = 3000;
 
         readonly EnvironmentViewModel _model;
-        readonly IMyCubeGrid _grid;
+        readonly Func<Vector3D> _place;
         readonly IReadOnlyList<string> _weatherIds;
         float _shownAngle = -1f;
         float? _pendingAngle;
@@ -38,10 +38,11 @@ namespace BuildersToolkit.Client.Editor
         DateTime _holdUntil;
         int _weatherWait;
 
-        public EditorEnvironment(EnvironmentViewModel model, IMyCubeGrid grid, IReadOnlyList<string> weatherIds)
+        /// <param name="place">Where the weather is read and set: the context grid, or the camera without one.</param>
+        public EditorEnvironment(EnvironmentViewModel model, Func<Vector3D> place, IReadOnlyList<string> weatherIds)
         {
             _model = model;
-            _grid = grid;
+            _place = place;
             _weatherIds = weatherIds;
             Refresh();
         }
@@ -79,7 +80,7 @@ namespace BuildersToolkit.Client.Editor
                 return;
             if (state.Notice != null)
             {
-                MyAPIGateway.Utilities.ShowNotification(state.Notice, NOTICE_MS, MyFontEnum.Red);
+                FailureToast.Show(state.Notice);
                 return;
             }
             WorldEnvironment.Apply(state);
@@ -120,7 +121,7 @@ namespace BuildersToolkit.Client.Editor
             if (_weatherWait-- > 0)
                 return;
             _weatherWait = WEATHER_FRAMES;
-            Vector3D center = _grid.WorldAABB.Center;
+            Vector3D center = _place();
             float gravity;
             _model.HasPlanet = MyAPIGateway.Physics.CalculateNaturalGravityAt(center, out gravity).LengthSquared() > 0.0;
             var effects = MyAPIGateway.Session.WeatherEffects;
@@ -143,14 +144,14 @@ namespace BuildersToolkit.Client.Editor
         {
             JobClient.Notify(new EnvironmentPacket
                 { Change = EnvironmentPacket.SUN_MOVES, Enabled = !WorldEnvironment.SunMoves });
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         public void ToggleWeatherFrozen()
         {
             JobClient.Notify(new EnvironmentPacket
                 { Change = EnvironmentPacket.WEATHER_FROZEN, Enabled = WorldEnvironment.WeatherSystem });
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         public void SetWeather()
@@ -169,9 +170,9 @@ namespace BuildersToolkit.Client.Editor
         void SendWeather(string weather)
         {
             JobClient.Notify(new EnvironmentPacket
-                { Change = EnvironmentPacket.WEATHER, Weather = weather, Position = _grid.WorldAABB.Center });
+                { Change = EnvironmentPacket.WEATHER, Weather = weather, Position = _place() });
             _weatherWait = WEATHER_FRAMES;
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
     }
 }

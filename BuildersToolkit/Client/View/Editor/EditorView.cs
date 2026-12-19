@@ -19,6 +19,12 @@ namespace BuildersToolkit.Client.View.Editor
             _scale = scale;
         }
 
+        /// <summary>Shows the current tool's settings sections in the tool settings window.</summary>
+        internal void ShowToolSettings(System.Collections.Generic.IReadOnlyList<UserControl> sections)
+        {
+            SettingsPanel.SetSections(sections);
+        }
+
         /// <summary>The clipboard window is open, with its model to draw.</summary>
         internal bool ShowsClipboardModel => ClipboardPanel.IsVisible && ClipboardPanel.ShowsModel;
 

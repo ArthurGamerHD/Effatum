@@ -22,7 +22,7 @@ namespace BuildersToolkit.Common.Editing
     public static class ReplaceSets
     {
         /// <summary>The most blocks one replace takes.</summary>
-        public const int MAX_BLOCKS = 8096;
+        public const int MAX_BLOCKS = 8192;
 
         public static HashSet<IMySlimBlock> Find(IMyCubeGrid grid, Vector3I cell, ReplaceMode mode,
             List<CellTransform> mirrors)

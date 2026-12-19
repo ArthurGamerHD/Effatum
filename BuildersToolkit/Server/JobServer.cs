@@ -440,6 +440,117 @@ namespace BuildersToolkit.Server
             Run(args.SenderId, job.RequestId, grid, context => TinkerEdit.Run(context, grid, cell));
         }
 
+        // The editor drags grids within sight of its camera, not across the world.
+        const double MAX_MOVE = 100000.0;
+
+        [NetworkCallback(typeof(GridMoveJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnGridMoveJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<GridMoveJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid grid;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.GridId, out grid, out denied) ||
+                !CanEditGroup(args.SenderId, grid, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            Vector3D offset = job.Offset;
+            Vector3D forward = job.Forward, up = job.Up;
+            if (!offset.IsValid() || offset.Length() > MAX_MOVE || !forward.IsValid() || !up.IsValid() ||
+                Math.Abs(forward.Length() - 1) > 1e-3 || Math.Abs(up.Length() - 1) > 1e-3 ||
+                Math.Abs(Vector3D.Dot(forward, up)) > 1e-3)
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Invalid job"));
+                return;
+            }
+
+            MatrixD rotation = MatrixD.CreateWorld(Vector3D.Zero, forward, up);
+            Run(args.SenderId, job.RequestId, grid, context => GridMoveEdits.Move(context, grid, rotation, offset,
+                job.IncludeConnected, job.IncludeMagnetic, job.IncludeMechanical, job.CheckCollision));
+        }
+
+        [NetworkCallback(typeof(GridPivotJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnGridPivotJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<GridPivotJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid grid;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.GridId, out grid, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            Vector3I cell = job.Cell;
+            if (!IsNearGrid(grid, cell))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Invalid job"));
+                return;
+            }
+
+            Run(args.SenderId, job.RequestId, grid, context => GridMoveEdits.MovePivot(context, grid, cell));
+        }
+
+        [NetworkCallback(typeof(LinkJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnLinkJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<LinkJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid first, second;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.FirstGridId, out first, out denied) ||
+                !TryGetEditableGrid(args.SenderId, job.SecondGridId, out second, out denied) ||
+                !CanEditGroup(args.SenderId, first, out denied) || !CanEditGroup(args.SenderId, second, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            Vector3I firstCell = job.FirstCell, secondCell = job.SecondCell;
+            Run(args.SenderId, job.RequestId, first, context => Link(context, first, firstCell, second, secondCell));
+        }
+
+        // The blocks are found when the job starts: the grids may have changed while it waited.
+        static IEnumerable<JobStep> Link(JobContext context, IMyCubeGrid firstGrid, Vector3I firstCell,
+            IMyCubeGrid secondGrid, Vector3I secondCell)
+        {
+            IMySlimBlock first = firstGrid.GetCubeBlock(firstCell);
+            IMySlimBlock second = secondGrid.MarkedForClose ? null : secondGrid.GetCubeBlock(secondCell);
+            if (first == null || second == null || first.FatBlock == null || second.FatBlock == null)
+            {
+                context.Outcome = JobOutcome.Failed("A part is gone");
+                return new JobStep[0];
+            }
+
+            return LinkEdit.Run(context, first.FatBlock, second.FatBlock);
+        }
+
+        // Move and Link carry along every grid joined to the one picked: none of them may be an enemy's.
+        static bool CanEditGroup(ulong sender, IMyCubeGrid grid, out string denied)
+        {
+            denied = null;
+            if (MyAPIGateway.Session.GetUserPromoteLevel(sender) >= MyPromoteLevel.SpaceMaster)
+                return true;
+            var group = new List<IMyCubeGrid>();
+            MyAPIGateway.GridGroups.GetGroup(grid, GridLinkTypeEnum.Physical, group);
+            foreach (IMyCubeGrid member in group)
+            {
+                if (!IsEnemyGrid(sender, member))
+                    continue;
+                denied = "A grid joined to this one belongs to an enemy";
+                return false;
+            }
+
+            return true;
+        }
+
         // Angel places blocks off the grid, but not across the world.
         static bool IsNearGrid(IMyCubeGrid grid, Vector3I cell)
         {

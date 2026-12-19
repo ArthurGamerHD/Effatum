@@ -11,10 +11,16 @@ namespace BuildersToolkit.Common.Networking
     // edit. Each job answers with a JobResultPacket of the same RequestId, a random GUID: a client accepts only
     // answers to its own jobs, so results relayed from other clients cannot be forged.
 
+    /// <summary>A job: the server answers it with a <see cref="JobResultPacket"/> of the same request id.</summary>
+    public interface IJobPacket
+    {
+        string RequestId { get; set; }
+    }
+
     /// <summary>Move, Clone, Stack or Smear the blocks inside a box of a grid (<see cref="Editing.PlacementPlan"/>).</summary>
     [ProtoContract]
     [NetworkPayload(1)]
-    public partial class PlacementJobPacket
+    public partial class PlacementJobPacket : IJobPacket
     {
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public long GridId { get; set; }
@@ -51,7 +57,7 @@ namespace BuildersToolkit.Common.Networking
     /// </summary>
     [ProtoContract]
     [NetworkPayload(2)]
-    public partial class EraseJobPacket
+    public partial class EraseJobPacket : IJobPacket
     {
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public long GridId { get; set; }
@@ -70,7 +76,7 @@ namespace BuildersToolkit.Common.Networking
     /// <summary>Extrude (or intrude) the face at a cell's side (<see cref="Editing.ExtrudeFace"/>).</summary>
     [ProtoContract]
     [NetworkPayload(3)]
-    public partial class ExtrudeJobPacket
+    public partial class ExtrudeJobPacket : IJobPacket
     {
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public long GridId { get; set; }
@@ -90,7 +96,7 @@ namespace BuildersToolkit.Common.Networking
     /// </summary>
     [ProtoContract]
     [NetworkPayload(4)]
-    public partial class UndoJobPacket
+    public partial class UndoJobPacket : IJobPacket
     {
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public bool Redo { get; set; }
@@ -102,7 +108,7 @@ namespace BuildersToolkit.Common.Networking
     /// </summary>
     [ProtoContract]
     [NetworkPayload(6)]
-    public partial class ReplaceJobPacket
+    public partial class ReplaceJobPacket : IJobPacket
     {
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public long GridId { get; set; }
@@ -120,7 +126,7 @@ namespace BuildersToolkit.Common.Networking
     /// </summary>
     [ProtoContract]
     [NetworkPayload(20)]
-    public partial class PaintJobPacket
+    public partial class PaintJobPacket : IJobPacket
     {
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public long GridId { get; set; }
@@ -158,7 +164,7 @@ namespace BuildersToolkit.Common.Networking
     /// </summary>
     [ProtoContract]
     [NetworkPayload(9)]
-    public partial class PlaceBlockJobPacket
+    public partial class PlaceBlockJobPacket : IJobPacket
     {
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public long GridId { get; set; }
@@ -197,7 +203,7 @@ namespace BuildersToolkit.Common.Networking
     /// <summary>The aimed block's quick action (Tinker, <see cref="Server.Editing.TinkerEdit"/>).</summary>
     [ProtoContract]
     [NetworkPayload(12)]
-    public partial class TinkerJobPacket
+    public partial class TinkerJobPacket : IJobPacket
     {
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public long GridId { get; set; }
@@ -244,7 +250,7 @@ namespace BuildersToolkit.Common.Networking
     /// </summary>
     [ProtoContract]
     [NetworkPayload(18)]
-    public partial class CopyJobPacket
+    public partial class CopyJobPacket : IJobPacket
     {
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public long GridId { get; set; }
@@ -279,7 +285,7 @@ namespace BuildersToolkit.Common.Networking
     /// </summary>
     [ProtoContract]
     [NetworkPayload(19)]
-    public partial class PasteJobPacket
+    public partial class PasteJobPacket : IJobPacket
     {
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public long GridId { get; set; }

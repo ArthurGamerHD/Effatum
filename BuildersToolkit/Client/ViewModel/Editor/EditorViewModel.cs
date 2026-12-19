@@ -28,6 +28,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor
             ContextGrid = windows.ContextGrid;
             Environment = windows.Environment;
             Footer = windows.Footer;
+            Failure = windows.Failure;
             CloseCommand = new DelegateCommand(_ => commands.Close());
             UndoCommand = new DelegateCommand(_ => commands.Undo());
             RedoCommand = new DelegateCommand(_ => commands.Redo());
@@ -55,6 +56,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor
         public ContextGridViewModel ContextGrid { get; }
         public EnvironmentViewModel Environment { get; }
         public FooterViewModel Footer { get; }
+        public FailureToastViewModel Failure { get; }
 
         public ICommand CloseCommand { get; }
         public ICommand UndoCommand { get; }
@@ -123,6 +125,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor
         public ContextGridViewModel ContextGrid;
         public EnvironmentViewModel Environment;
         public FooterViewModel Footer;
+        public FailureToastViewModel Failure;
     }
 
     /// <summary>What the menu bar's commands do, given by the screen that hosts the view.</summary>

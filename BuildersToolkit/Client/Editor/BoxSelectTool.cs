@@ -1,4 +1,8 @@
+using System.Collections.Generic;
+using System;
 using BuildersToolkit.Client.Editing;
+using BuildersToolkit.Client.Editor.ToolSettings;
+using BuildersToolkit.Client.Helpers;
 using BuildersToolkit.Client.Hud;
 using BuildersToolkit.Client.Keybinding;
 using BuildersToolkit.Client.Tools;
@@ -29,21 +33,33 @@ namespace BuildersToolkit.Client.Editor
         Vector3I _firstMin;
         Vector3I _firstMax;
 
-        public BoxSelectTool(IMyCubeGrid grid, EditorSelection selection)
+        /// <param name="selectionSettings">The selection's section, which the tools that select share.</param>
+        /// <param name="shrink">Box Select's Shrink, as the editor does it.</param>
+        public BoxSelectTool(IMyCubeGrid grid, EditorSelection selection, SelectionSettings selectionSettings,
+            Action shrink)
         {
             _grid = grid;
             _selection = selection;
             _gizmo = new CellGizmo(grid, selection);
+            Settings = new IToolSettings[] { new BoxInputSettings(selection, shrink), selectionSettings };
         }
 
-        public string Name => "Box Select";
+        public const string NAME = "Box Select";
 
-        public string Icon => "BuildersToolkit_BoxSelection";
+        public const string ICON = "BuildersToolkit_BoxSelection";
 
-        public string Description => "Selects the box between two blocks: click one corner, then the other, or drag " +
-                                     "from one to the other. Drag the arrows or squares on a corner to resize the box, or on its " +
-                                     "centre to move it; click a corner or the centre to put them there. Confirm joins the box to the " +
-                                     "selection by the mode.";
+        public const string DESCRIPTION =
+            "Selects the box between two blocks: click one corner, then the other, or drag from one to the other. " +
+            "Drag the arrows or squares on a corner to resize the box, or on its centre to move it; click a corner or " +
+            "the centre to put them there. Confirm joins the box to the selection by the mode.";
+
+        public string Name => NAME;
+
+        public string Icon => ICON;
+
+        public string Description => DESCRIPTION;
+
+        public IReadOnlyList<IToolSettings> Settings { get; }
 
         public void HandleInput(EditorAim aim, bool free)
         {
@@ -74,7 +90,7 @@ namespace BuildersToolkit.Client.Editor
             _firstMin = aim.Min;
             _firstMax = aim.Max;
             _selection.ClearBox();
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         void Complete(EditorAim aim)
@@ -83,7 +99,7 @@ namespace BuildersToolkit.Client.Editor
             _held = false;
             _selection.Set(_firstMin, _firstMax, aim.Min, aim.Max);
             _gizmo.Reset();
-            HudSounds.Click();
+            AudioHelper.Play(AudioHelper.HudClick);
         }
 
         public void Draw(EditorAim aim)
@@ -109,6 +125,11 @@ namespace BuildersToolkit.Client.Editor
         {
             SelectionContext.DrawRegion(_grid, min, max, color, CORNER_ALPHA, CORNER_INFLATE, false, null,
                 MyBillboard.BlendTypeEnum.PostPP);
+        }
+
+        public bool Confirm()
+        {
+            return false;
         }
 
         public void Cancel()
