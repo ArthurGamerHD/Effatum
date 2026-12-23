@@ -28,7 +28,7 @@
 
     <!-- Acrux UI: ClientApi source + the two generators, from packages/ (update with update-acrux.sh / .bat). -->
     <ItemGroup>
-        <PackageReference Include="Acrux.Sdk" Version="0.0.14-dev.20261222190545" PrivateAssets="all"/>
+        <PackageReference Include="Acrux.Sdk" Version="0.0.14-dev.20261223014956" PrivateAssets="all"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -55,7 +55,7 @@
         <Compile Update="Client/View/PickedToolNameView.cs">
             <DependentUpon>PickedToolNameView.xaml</DependentUpon>
         </Compile>
-        <Compile Update="Client/View/SimpleHintsView.cs">
+        <Compile Update="Client\View\SimpleHintsView.acs">
             <DependentUpon>SimpleHintsView.xaml</DependentUpon>
         </Compile>
         <Compile Update="Client/View/ToolPanelView.cs">
@@ -64,7 +64,7 @@
         <Compile Update="Client/View/ToolOptionsView.cs">
             <DependentUpon>ToolOptionsView.xaml</DependentUpon>
         </Compile>
-        <Compile Update="Client/View/BuildModesView.cs">
+        <Compile Update="Client\View\BuildModesView.acs">
             <DependentUpon>BuildModesView.xaml</DependentUpon>
         </Compile>
         <Compile Update="Client/View/ToolPickerView.cs">
@@ -82,6 +82,15 @@
         </Compile>
         <Compile Update="Client\View\EditorView.cs">
           <DependentUpon>EditorView.xaml</DependentUpon>
+        </Compile>
+        <Compile Update="Client\View\FailureToastView.cs">
+          <DependentUpon>FailureToastView.xaml</DependentUpon>
+        </Compile>
+        <Compile Update="Client\View\SimpleHintsView.cs">
+          <DependentUpon>SimpleHintsView.xaml</DependentUpon>
+        </Compile>
+        <Compile Update="Client\View\BuildModesView.cs">
+          <DependentUpon>BuildModesView.xaml</DependentUpon>
         </Compile>
     </ItemGroup>
 

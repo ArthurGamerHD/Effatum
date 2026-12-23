@@ -1,10 +1,7 @@
 using Acrux.Controls;
-using Acrux.Controls.Primitives;
-using Acrux.Core;
 using Acrux.Core.Input;
 using Acrux.Core.Invalidation;
 using Acrux.Core.PropertySystem;
-using Acrux.Layout;
 
 namespace BuildersToolkit.Client.Controls
 {
@@ -12,16 +9,13 @@ namespace BuildersToolkit.Client.Controls
     /// One of the full-screen editor's windows: an <see cref="Expander"/> whose header is the window's title, over its
     /// content in the panels' body, scrolling when the window is shorter than it (unless <see cref="CanScroll"/> is
     /// off: content drawn in the world behind the window cannot scroll, so it shrinks with the window instead). Each
-    /// window's view gives only its
-    /// content, so a window can move into a dock as it is. The template (Editor.xaml) draws the title band, and a close
-    /// button on it when <see cref="CloseCommand"/> is set; the class <c>clear</c> leaves the body without a
-    /// background, for content drawn in 3D behind it.
+    /// window's view gives only its content, so a window can move into a dock as it is. The template (Editor.xaml)
+    /// draws the title band, and a close button on it when <see cref="CloseCommand"/> is set; the class <c>clear</c>
+    /// leaves the body without a background, for content drawn in 3D behind it. Open unless set otherwise.
+    /// Pseudo-classes, besides the Expander's: :closable, and :fixed while <see cref="CanScroll"/> is off.
     /// </summary>
     public sealed class EditorWindow : Expander
     {
-        public const string BODY_CLASS = "editor-window-body";
-        public const string SCROLLER_CLASS = "editor-scroller";
-
         public static readonly StyledProperty<ICommand> CloseCommandProperty =
             StyledProperty.Register<EditorWindow, ICommand>(nameof(CloseCommand), null);
 
@@ -30,14 +24,15 @@ namespace BuildersToolkit.Client.Controls
             StyledProperty.Register<EditorWindow, bool>(nameof(HasClose), false,
                 UiInvalidation.Style | UiInvalidation.Measure);
 
-        /// <summary>
-        /// The content scrolls when the window is shorter than it; off, it is given the body's height. Read when the
-        /// template is applied.
-        /// </summary>
+        /// <summary>The content scrolls when the window is shorter than it; off, it is given the body's height.</summary>
         public static readonly StyledProperty<bool> CanScrollProperty =
-            StyledProperty.Register<EditorWindow, bool>(nameof(CanScroll), true);
+            StyledProperty.Register<EditorWindow, bool>(nameof(CanScroll), true,
+                UiInvalidation.Style | UiInvalidation.Measure);
 
-        Border _body;
+        public EditorWindow()
+        {
+            IsExpanded = true;
+        }
 
         public bool CanScroll
         {
@@ -68,33 +63,7 @@ namespace BuildersToolkit.Client.Controls
         {
             base.UpdatePseudoClasses();
             PseudoClasses.Set(":closable", HasClose);
-        }
-
-        // The template draws over the child (Decorator keeps it last), so the body and scroller are the child, built
-        // here around the markup's content once both are in.
-        protected override void OnApplyTemplate()
-        {
-            VisualElement content = Child;
-            if (content != null && !ReferenceEquals(content, _body))
-            {
-                Child = null;
-                VisualElement inner = content;
-                if (CanScroll)
-                {
-                    var scroller = new ScrollViewer
-                    {
-                        HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                        VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                        Child = content
-                    };
-                    scroller.Classes.Add(SCROLLER_CLASS);
-                    inner = scroller;
-                }
-                _body = new Border { Child = inner };
-                _body.Classes.Add(BODY_CLASS);
-                Child = _body;
-            }
-            base.OnApplyTemplate();
+            PseudoClasses.Set(":fixed", !CanScroll);
         }
     }
 }

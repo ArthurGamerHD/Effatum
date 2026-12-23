@@ -213,7 +213,7 @@ namespace BuildersToolkit.Server
         {
             var packet = new ParkedCharacterPacket { EntityId = parked.Character.EntityId, Parked = true };
             Players.Clear();
-            MyAPIGateway.Players.GetPlayers(Players);
+            MyAPIGateway.Players.GetPlayers(Players, p => !p.IsBot);
             foreach (IMyPlayer player in Players)
                 if (parked.Told.Add(player.SteamUserId))
                     Send(packet, player.SteamUserId);
@@ -223,7 +223,7 @@ namespace BuildersToolkit.Server
         static void Broadcast(ParkedCharacterPacket packet)
         {
             Players.Clear();
-            MyAPIGateway.Players.GetPlayers(Players);
+            MyAPIGateway.Players.GetPlayers(Players, p => !p.IsBot);
             foreach (IMyPlayer player in Players)
                 Send(packet, player.SteamUserId);
             Players.Clear();
@@ -237,11 +237,7 @@ namespace BuildersToolkit.Server
 
         static IMyPlayer FindPlayer(ulong steamId)
         {
-            Players.Clear();
-            MyAPIGateway.Players.GetPlayers(Players, p => p.SteamUserId == steamId);
-            IMyPlayer player = Players.Count > 0 ? Players[0] : null;
-            Players.Clear();
-            return player;
+            return HumanPlayers.Find(steamId);
         }
     }
 }

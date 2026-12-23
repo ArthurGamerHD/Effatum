@@ -22,7 +22,10 @@
     <Grid Height="58" Margin="86 0 14 0" VerticalAlignment="Top">
       <TextBlock Classes="hud-panel-text" Text="{Binding Title}" FontSize="0.81" VerticalAlignment="Center" />
     </Grid>
-    <TextBlock Classes="hud-panel-text" Text="{Binding HelpText}" TextWrapping="Wrap" Margin="14 91 14 0"
-               VerticalAlignment="Top" />
+    <!-- A Viewbox measures its child unbounded, so the text is given the panel's inner width to wrap at (324 less the
+         14 px insets); a help text taller than the panel then shrinks to fit rather than running out of it. -->
+    <Viewbox StretchDirection="DownOnly" Margin="14 91 14 14" HorizontalAlignment="Left" VerticalAlignment="Top">
+      <TextBlock Classes="hud-panel-text" Text="{Binding HelpText}" TextWrapping="Wrap" Width="296" />
+    </Viewbox>
   </Grid>
 </UserControl>
