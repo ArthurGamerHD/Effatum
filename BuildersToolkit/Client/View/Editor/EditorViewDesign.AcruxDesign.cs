@@ -1,0 +1,90 @@
+using System;
+using Acrux.Controls;
+using Acrux.Core;
+using BuildersToolkit.Client.Dock.Model;
+using BuildersToolkit.Client.Editor;
+using BuildersToolkit.Client.View.Editor.Clipboard;
+using BuildersToolkit.Client.View.Editor.ContextGrid;
+using BuildersToolkit.Client.View.Editor.Environment;
+using BuildersToolkit.Client.View.Editor.Fill;
+using BuildersToolkit.Client.View.Editor.PlacementOptions;
+using BuildersToolkit.Client.View.Editor.SelectionOptions;
+using BuildersToolkit.Client.View.Editor.Tools;
+using BuildersToolkit.Client.View.Editor.ToolSettings;
+using BuildersToolkit.Client.ViewModel.Editor;
+using BuildersToolkit.Client.ViewModel.Editor.Clipboard;
+using BuildersToolkit.Client.ViewModel.Editor.ContextGrid;
+using BuildersToolkit.Client.ViewModel.Editor.Environment;
+using BuildersToolkit.Client.ViewModel.Editor.Fill;
+using BuildersToolkit.Client.ViewModel.Editor.PlacementOptions;
+using BuildersToolkit.Client.ViewModel.Editor.SelectionOptions;
+using BuildersToolkit.Client.ViewModel.Editor.Tools;
+using BuildersToolkit.Client.ViewModel.Editor.ToolSettings;
+
+namespace BuildersToolkit.Client.View.Editor
+{
+    /// <summary>
+    /// EditorView's preview data: the editor's preview model with every window open in the default layout, each
+    /// window its own view over its preview model. A *.AcruxDesign.cs file: MDK does not pack it.
+    /// </summary>
+    internal static class EditorViewDesign
+    {
+        public static EditorViewModelPreviewModel Default
+        {
+            get
+            {
+                EditorViewModelPreviewModel model = EditorViewModelPreview.Default;
+                var factory = new DockFactory(new RootDock("editor"));
+                EditorLayout.Default(factory, new ViewportDock(),
+                    Window("TOOLS", () => new ToolsView(), ToolsViewModelPreview.Default),
+                    Window(ToolSettingsViewModelPreview.ToolName, BoxSelectSettings,
+                        ToolSettingsViewModelPreview.Default),
+                    Window("SELECTION OPTIONS", () => new SelectionOptionsView(), SelectionOptionsViewModelPreview.Default),
+                    Window("PLACEMENT OPTIONS", () => new PlacementOptionsView(), PlacementOptionsViewModelPreview.Default),
+                    Window("CLIPBOARD", () => new ClipboardView(), ClipboardViewModelPreview.Default),
+                    Window(ContextGridViewModelPreview.GridName, () => new ContextGridView(),
+                        ContextGridViewModelPreview.Default),
+                    Window("FILL", () => new FillView(), FillViewModelPreview.Default),
+                    Window("ENVIRONMENT", () => new EnvironmentView(), EnvironmentViewModelPreview.Default));
+                model.Dock = factory;
+                return model;
+            }
+        }
+
+        // The settings window as Box Select fills it in game: its box input section over the selection's.
+        static VisualElement BoxSelectSettings()
+        {
+            var view = new ToolSettingsView();
+            view.SetSections(new UserControl[]
+            {
+                new BoxInputSettingsView { DataContext = BoxInputSettingsViewModelPreview.Default },
+                new SelectionSettingsView { DataContext = SelectionSettingsViewModelPreview.Default }
+            });
+            return view;
+        }
+
+        // A view the preview host cannot build shows why in its window, and the rest of the layout still previews.
+        static Tool Window(string title, Func<VisualElement> create, object model)
+        {
+            VisualElement view;
+            try
+            {
+                view = create();
+                view.DataContext = model;
+            }
+            catch (Exception e)
+            {
+                view = new TextBlock { Text = e.GetType().Name + ": " + e.Message };
+            }
+            return new DesignWindow(title) { Content = view };
+        }
+
+        sealed class DesignWindow : Tool
+        {
+            public DesignWindow(string title) : base(title)
+            {
+                Title = title;
+            }
+        }
+    }
+}

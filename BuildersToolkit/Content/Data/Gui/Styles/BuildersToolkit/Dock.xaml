@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dock (Client/Dock/Controls) in the editor's panel colours, in 1080p pixels: a tool dock's tab band in the
+     panels' band colour (#35444C), the shown tab lighter, the body in the panels' colour (#27343B); splitters show only
+     under the cursor; the drag's targets and drop preview in the text colour (#DCF4FC). -->
+<Styles xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:dock="using:BuildersToolkit.Client.Dock.Controls">
+
+  <Style Selector="dock|DockTabStrip">
+    <Setter Property="Background" Value="#FF1E292F" />
+  </Style>
+  <Style Selector="dock|DockTab">
+    <Setter Property="Background" Value="#FF1E292F" />
+  </Style>
+  <Style Selector="dock|DockTab:pointerover">
+    <Setter Property="Background" Value="#FF2B3840" />
+  </Style>
+  <Style Selector="dock|DockTab.active">
+    <Setter Property="Background" Value="#FF35444C" />
+  </Style>
+  <Style Selector="dock|DockTab.active:pointerover">
+    <Setter Property="Background" Value="#FF4E6470" />
+  </Style>
+  <!-- A dock's only tool: its tab is the window's title band. -->
+  <Style Selector="dock|DockTab.single">
+    <Setter Property="Background" Value="#FF35444C" />
+  </Style>
+  <Style Selector="dock|DockTab.single:pointerover">
+    <Setter Property="Background" Value="#FF4E6470" />
+  </Style>
+
+  <Style Selector="TextBlock.dock-tab-title">
+    <Setter Property="FontFamily" Value="White" />
+    <Setter Property="FontSize" Value="0.68" />
+    <Setter Property="Foreground" Value="#FF8FA3AD" />
+  </Style>
+  <Style Selector="dock|DockTab.active TextBlock.dock-tab-title">
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="dock|DockTab.single TextBlock.dock-tab-title">
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+
+  <Style Selector="Button.dock-tab-close">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="20" />
+  </Style>
+
+  <!-- A tool dock's fold button: the game's combobox arrow (as combobox_default_right draws it, #6B747A) as a
+       three-point stroke, pointing down while the dock is open and turned to point right while it is folded. Flat, in
+       the band's colour; under the cursor the band and the arrow lighten. -->
+  <Style Selector="Button.dock-collapse">
+    <Setter Property="Background" Value="#FF35444C" />
+    <Setter Property="Foreground" Value="#FF6B747A" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}">
+          <Path Classes="dock-collapse-glyph" Width="14" Height="14" HorizontalAlignment="Center"
+                VerticalAlignment="Center" RenderTransformOrigin="50%,50%" Data="M1,4 L7,10 L13,4"
+                Stroke="{TemplateBinding Foreground}" StrokeThickness="2" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.dock-collapse:pointerover">
+    <Setter Property="Background" Value="#FF4E6470" />
+    <Setter Property="Foreground" Value="#FFDCF4FC" />
+  </Style>
+  <Style Selector="Button.dock-collapse.collapsed Path.dock-collapse-glyph">
+    <Setter Property="RenderTransform" Value="rotate(-90deg)" />
+  </Style>
+
+  <Style Selector="Panel.dock-content">
+    <Setter Property="Background" Value="#E627343B" />
+  </Style>
+
+  <!-- Transparent but hit: the gap between docks is the splitter's grip. Under the cursor its bar shows, 2 px in
+       from every side so it never touches the docks beside it. -->
+  <Style Selector="dock|DockSplitter">
+    <Setter Property="Background" Value="#00000000" />
+  </Style>
+  <Style Selector="Border.dock-splitter-bar">
+    <Setter Property="Margin" Value="2" />
+    <Setter Property="Background" Value="#00000000" />
+  </Style>
+  <Style Selector="dock|DockSplitter:pointerover Border.dock-splitter-bar">
+    <Setter Property="Background" Value="#FF4E6470" />
+  </Style>
+  <Style Selector="dock|DockSplitter:pressed Border.dock-splitter-bar">
+    <Setter Property="Background" Value="#FFDCF4FC" />
+  </Style>
+
+  <Style Selector="dock|DockResizeGrip">
+    <Setter Property="Background" Value="#00000000" />
+  </Style>
+  <Style Selector="dock|DockWindowControl">
+    <Setter Property="Background" Value="#FF35444C" />
+  </Style>
+
+  <Style Selector="Border.dock-indicator">
+    <Setter Property="Background" Value="#B327343B" />
+    <Setter Property="BorderBrush" Value="#FFDCF4FC" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="Border.dock-indicator.hover">
+    <Setter Property="Background" Value="#FF4E6470" />
+  </Style>
+  <!-- Each side's target marks the side it docks to with a thicker edge. -->
+  <Style Selector="Border.dock-indicator-left">
+    <Setter Property="BorderThickness" Value="8 2 2 2" />
+  </Style>
+  <Style Selector="Border.dock-indicator-right">
+    <Setter Property="BorderThickness" Value="2 2 8 2" />
+  </Style>
+  <Style Selector="Border.dock-indicator-top">
+    <Setter Property="BorderThickness" Value="2 8 2 2" />
+  </Style>
+  <Style Selector="Border.dock-indicator-bottom">
+    <Setter Property="BorderThickness" Value="2 2 2 8" />
+  </Style>
+  <Style Selector="Border.dock-indicator-fill">
+    <Setter Property="BorderThickness" Value="6" />
+  </Style>
+
+  <Style Selector="Border.dock-preview">
+    <Setter Property="Background" Value="#40DCF4FC" />
+    <Setter Property="BorderBrush" Value="#FFDCF4FC" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="Border.dock-ghost">
+    <Setter Property="Background" Value="#3327343B" />
+    <Setter Property="BorderBrush" Value="#B3DCF4FC" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+</Styles>

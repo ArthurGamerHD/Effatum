@@ -9,6 +9,10 @@ namespace BuildersToolkit.Client.ViewModel.Editor.Clipboard
     /// </summary>
     public sealed partial class ClipboardViewModel : EditorWindowViewModel
     {
+        public ClipboardViewModel() : base("CLIPBOARD")
+        {
+        }
+
         [PreviewWith(true)] [ObservableProperty]
         bool _hasContent;
 

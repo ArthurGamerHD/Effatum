@@ -1,6 +1,7 @@
 using System;
 using Acrux.Core.Input;
 using Adk.Mvvm;
+using BuildersToolkit.Client.Dock.Model;
 using BuildersToolkit.Client.ViewModel.Editor.Clipboard;
 using BuildersToolkit.Client.ViewModel.Editor.ContextGrid;
 using BuildersToolkit.Client.ViewModel.Editor.Fill;
@@ -41,6 +42,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor
             ClearSelectionCommand = new DelegateCommand(_ => commands.ClearSelection());
             SymmetryCommand = new DelegateCommand(_ => commands.ToggleSymmetry());
             KeybindsCommand = new DelegateCommand(_ => commands.Keybinds());
+            ResetLayoutCommand = new DelegateCommand(_ => commands.ResetLayout());
             ForwardCanOpen(Tools, nameof(CanOpenTools));
             ForwardCanOpen(ToolSettings, nameof(CanOpenToolSettings));
             ForwardCanOpen(SelectionOptions, nameof(CanOpenSelectionOptions));
@@ -62,6 +64,9 @@ namespace BuildersToolkit.Client.ViewModel.Editor
         public FooterViewModel Footer { get; }
         public FailureToastViewModel Failure { get; }
 
+        /// <summary>The windows' dock layout, which the view's dock shows.</summary>
+        public DockFactory Dock { get; set; }
+
         public ICommand CloseCommand { get; }
         public ICommand UndoCommand { get; }
         public ICommand RedoCommand { get; }
@@ -72,6 +77,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor
         public ICommand ClearSelectionCommand { get; }
         public ICommand SymmetryCommand { get; }
         public ICommand KeybindsCommand { get; }
+        public ICommand ResetLayoutCommand { get; }
 
         // The Window menu's entries, one per window: Acrux bindings take one-segment paths only, so the windows'
         // own CanOpen and OpenCommand are given again here.
@@ -148,5 +154,6 @@ namespace BuildersToolkit.Client.ViewModel.Editor
         public Action ClearSelection = () => { };
         public Action ToggleSymmetry = () => { };
         public Action Keybinds = () => { };
+        public Action ResetLayout = () => { };
     }
 }

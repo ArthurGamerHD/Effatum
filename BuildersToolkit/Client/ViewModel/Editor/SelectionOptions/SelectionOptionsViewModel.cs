@@ -10,7 +10,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor.SelectionOptions
     /// </summary>
     public sealed partial class SelectionOptionsViewModel : EditorWindowViewModel
     {
-        public SelectionOptionsViewModel(SelectionOptionsCommands commands)
+        public SelectionOptionsViewModel(SelectionOptionsCommands commands) : base("SELECTION OPTIONS")
         {
             ClearSelectionCommand = new DelegateCommand(_ => commands.ClearSelection());
             CopyEmptyCommand = new DelegateCommand(_ => commands.ToggleCopyEmpty());

@@ -10,7 +10,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor.PlacementOptions
     /// </summary>
     public sealed partial class PlacementOptionsViewModel : EditorWindowViewModel
     {
-        public PlacementOptionsViewModel(PlacementOptionsCommands commands)
+        public PlacementOptionsViewModel(PlacementOptionsCommands commands) : base("PLACEMENT OPTIONS")
         {
             CancelCommand = new DelegateCommand(_ => commands.Cancel());
             KeepExistingCommand = new DelegateCommand(_ => commands.ToggleKeepExisting());

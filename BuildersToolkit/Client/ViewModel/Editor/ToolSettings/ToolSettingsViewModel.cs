@@ -8,6 +8,15 @@ namespace BuildersToolkit.Client.ViewModel.Editor.ToolSettings
     /// </summary>
     public sealed partial class ToolSettingsViewModel : EditorWindowViewModel
     {
+        public ToolSettingsViewModel() : base("")
+        {
+            PropertyChanged += (_, property) =>
+            {
+                if (property == nameof(ToolName))
+                    Title = ToolName ?? "";
+            };
+        }
+
         [PreviewWith("BOX SELECT")] [ObservableProperty]
         string _toolName;
     }

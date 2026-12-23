@@ -12,7 +12,7 @@
   </Design.Styles>
 
   <!-- The context grid, titled by its name: what it is, and symmetry. -->
-  <controls:EditorWindow x:Name="Window" Header="{Binding GridName}" CloseCommand="{Binding CloseCommand}">
+  <controls:EditorWindow x:Name="Window">
     <StackPanel Margin="10" Spacing="8">
       <TextBlock Classes="editor-text" Text="{Binding GridInfo}" />
       <Button Classes="editor-option" Command="{Binding SymmetryCommand}">

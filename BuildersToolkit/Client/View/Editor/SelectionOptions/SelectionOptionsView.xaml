@@ -12,7 +12,7 @@
   </Design.Styles>
 
   <!-- Axiom's Selection Options: shown while cells are confirmed, until closed. -->
-  <controls:EditorWindow x:Name="Window" Header="SELECTION OPTIONS" CloseCommand="{Binding CloseCommand}">
+  <controls:EditorWindow x:Name="Window">
     <StackPanel Margin="10" Spacing="8">
       <Button Classes="editor-option" Command="{Binding ClearSelectionCommand}">
         <TextBlock Classes="se-button-text" Text="Clear Selection" />

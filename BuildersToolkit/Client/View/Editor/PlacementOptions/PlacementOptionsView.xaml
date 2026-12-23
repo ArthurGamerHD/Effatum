@@ -13,7 +13,7 @@
 
   <!-- Axiom's Placement Options: shown while blocks float to be placed. Closing only hides it (the Window menu
        brings it back); Cancel drops the blocks. -->
-  <controls:EditorWindow x:Name="Window" Header="PLACEMENT OPTIONS" CloseCommand="{Binding CloseCommand}">
+  <controls:EditorWindow x:Name="Window">
     <StackPanel Margin="10" Spacing="8">
       <Button Classes="editor-option" Command="{Binding KeepExistingCommand}">
         <TextBlock Classes="se-button-text" Text="{Binding KeepExistingText}" />

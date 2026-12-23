@@ -12,7 +12,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor.Environment
     /// </summary>
     public sealed partial class EnvironmentViewModel : EditorWindowViewModel
     {
-        public EnvironmentViewModel(IReadOnlyList<string> weathers, EnvironmentCommands commands)
+        public EnvironmentViewModel(IReadOnlyList<string> weathers, EnvironmentCommands commands) : base("ENVIRONMENT")
         {
             Weathers = weathers;
             SunMovesCommand = new DelegateCommand(_ => commands.ToggleSunMoves());

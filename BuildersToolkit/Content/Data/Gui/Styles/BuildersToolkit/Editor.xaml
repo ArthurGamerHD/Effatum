@@ -72,12 +72,6 @@
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
-  <Style Selector="Button.editor-close">
-    <Setter Property="Width" Value="22" />
-    <Setter Property="Height" Value="20" />
-    <Setter Property="VerticalAlignment" Value="Center" />
-  </Style>
-
   <!-- A section's name in a panel, as Axiom's separators: dimmer than the text under it. -->
   <Style Selector="TextBlock.editor-section">
     <Setter Property="FontFamily" Value="Blue" />
@@ -158,37 +152,18 @@
     <Setter Property="Background" Value="#FF4E6470" />
   </Style>
 
-  <!-- An editor window (Client/Controls/EditorWindow.cs), an Acrux Expander: a 28 px title band (PART_ToggleButton)
-       in the panels' band colour, the title on the left and a chevron on the right, down while open and right while
-       folded, with a close button left of the chevron when the window can close; the body under it in the panels'
-       colour, scrolling (PART_ContentPresenter in a ScrollViewer) unless the window is :fixed. The title and chevron
-       let the pointer through, so the whole band is the toggle. -->
+  <!-- An editor window's body (Client/Controls/EditorWindow.cs), an Acrux Expander kept open: the content in the
+       panels' colour, scrolling (PART_ContentPresenter in a ScrollViewer) unless the window is :fixed. The title band
+       is the window's tab in the dock (Dock.xaml). -->
   <Style Selector="controls|EditorWindow">
-    <!-- Never shorter than its title: a slot too small clips the content, not the header. -->
-    <Setter Property="MinHeight" Value="28" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Grid RowDefinitions="28,*">
-          <ToggleButton Name="PART_ToggleButton" Classes="editor-window-header" />
-          <Grid ColumnDefinitions="*,Auto" Margin="10 0 10 0" IsHitTestVisible="False">
-            <TextBlock Grid.Column="0" Classes="editor-window-title" Text="{TemplateBinding Header}" />
-            <Border Grid.Column="1" Classes="editor-window-glyph" Width="9" Height="9" VerticalAlignment="Center"
-                    Background="#FFDCF4FC">
-              <Border.OpacityMask>
-                <ImageBrush Source="Triangle" />
-              </Border.OpacityMask>
-            </Border>
-          </Grid>
-          <Button Classes="close-button editor-close" Command="{TemplateBinding CloseCommand}"
-                  IsVisible="{TemplateBinding HasClose}" HorizontalAlignment="Right" VerticalAlignment="Top"
-                  Margin="0 4 4 0" />
-          <Border Grid.Row="1" Classes="editor-window-body" IsVisible="{TemplateBinding IsExpanded}">
-            <ScrollViewer Classes="editor-scroller" HorizontalScrollBarVisibility="Disabled"
-                          VerticalScrollBarVisibility="Auto">
-              <ContentPresenter Name="PART_ContentPresenter" />
-            </ScrollViewer>
-          </Border>
-        </Grid>
+        <Border Classes="editor-window-body">
+          <ScrollViewer Classes="editor-scroller" HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto">
+            <ContentPresenter Name="PART_ContentPresenter" />
+          </ScrollViewer>
+        </Border>
       </ControlTemplate>
     </Setter>
   </Style>
@@ -196,57 +171,11 @@
   <Style Selector="controls|EditorWindow:fixed">
     <Setter Property="Template">
       <ControlTemplate>
-        <Grid RowDefinitions="28,*">
-          <ToggleButton Name="PART_ToggleButton" Classes="editor-window-header" />
-          <Grid ColumnDefinitions="*,Auto" Margin="10 0 10 0" IsHitTestVisible="False">
-            <TextBlock Grid.Column="0" Classes="editor-window-title" Text="{TemplateBinding Header}" />
-            <Border Grid.Column="1" Classes="editor-window-glyph" Width="9" Height="9" VerticalAlignment="Center"
-                    Background="#FFDCF4FC">
-              <Border.OpacityMask>
-                <ImageBrush Source="Triangle" />
-              </Border.OpacityMask>
-            </Border>
-          </Grid>
-          <Button Classes="close-button editor-close" Command="{TemplateBinding CloseCommand}"
-                  IsVisible="{TemplateBinding HasClose}" HorizontalAlignment="Right" VerticalAlignment="Top"
-                  Margin="0 4 4 0" />
-          <Border Grid.Row="1" Classes="editor-window-body" IsVisible="{TemplateBinding IsExpanded}">
-            <ContentPresenter Name="PART_ContentPresenter" />
-          </Border>
-        </Grid>
+        <Border Classes="editor-window-body">
+          <ContentPresenter Name="PART_ContentPresenter" />
+        </Border>
       </ControlTemplate>
     </Setter>
-  </Style>
-  <!-- The fold chevron steps left of the close button, which keeps the corner. -->
-  <Style Selector="controls|EditorWindow:closable Border.editor-window-glyph">
-    <Setter Property="Margin" Value="0 0 20 0" />
-  </Style>
-  <!-- The game's Triangle texture points up: turned to point down while open and right while folded. -->
-  <Style Selector="controls|EditorWindow Border.editor-window-glyph">
-    <Setter Property="RenderTransform" Value="rotate(90deg)" />
-  </Style>
-  <Style Selector="controls|EditorWindow:expanded Border.editor-window-glyph">
-    <Setter Property="RenderTransform" Value="rotate(180deg)" />
-  </Style>
-  <!-- The band: a flat toggle, its own template so no theme chrome draws on it; lighter under the cursor. -->
-  <Style Selector="ToggleButton.editor-window-header">
-    <Setter Property="Template">
-      <ControlTemplate>
-        <Border Background="{TemplateBinding Background}" />
-      </ControlTemplate>
-    </Setter>
-    <Setter Property="Background" Value="#FF35444C" />
-    <Setter Property="HorizontalAlignment" Value="Stretch" />
-    <Setter Property="VerticalAlignment" Value="Stretch" />
-  </Style>
-  <Style Selector="ToggleButton.editor-window-header:pointerover">
-    <Setter Property="Background" Value="#FF4E6470" />
-  </Style>
-  <Style Selector="TextBlock.editor-window-title">
-    <Setter Property="FontFamily" Value="White" />
-    <Setter Property="FontSize" Value="0.68" />
-    <Setter Property="Foreground" Value="White" />
-    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="Border.editor-window-body">
     <Setter Property="Background" Value="#E627343B" />

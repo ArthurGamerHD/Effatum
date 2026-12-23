@@ -14,7 +14,7 @@
   <!-- The clipboard. No background over the model: EditorClipboard draws a plate and the copied blocks in the world
        behind the frame, where nothing scrolls or clips, so the window does not scroll: the frame takes what height
        the window has. -->
-  <controls:EditorWindow x:Name="Window" Classes="clear" Header="CLIPBOARD" CloseCommand="{Binding CloseCommand}"
+  <controls:EditorWindow x:Name="Window" Classes="clear"
                          CanScroll="False">
     <Grid RowDefinitions="*,Auto">
       <Grid x:Name="Frame" Grid.Row="0">

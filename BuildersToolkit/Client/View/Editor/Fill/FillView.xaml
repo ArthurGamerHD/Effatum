@@ -14,7 +14,7 @@
 
   <!-- What the building tools fill with: the block, the skin, then the colour, the build colour slots as samples in
        vanilla's 7 columns. -->
-  <controls:EditorWindow x:Name="Window" Header="FILL" CloseCommand="{Binding CloseCommand}">
+  <controls:EditorWindow x:Name="Window">
     <StackPanel Margin="10" Spacing="8">
       <ComboBox x:Name="BlockBox" Classes="editor-mode" ItemsSource="{Binding Blocks}"
                 SelectedIndex="{Binding BlockIndex, Mode=TwoWay}"

@@ -13,7 +13,7 @@
 
   <!-- The world's sun and weather, for every player: the server makes each change. Weather is set and read at the
        context grid, and only near a planet. -->
-  <controls:EditorWindow x:Name="Window" Header="ENVIRONMENT" CloseCommand="{Binding CloseCommand}">
+  <controls:EditorWindow x:Name="Window">
     <StackPanel Margin="10" Spacing="8">
       <TextBlock Classes="editor-section" Text="Sun" />
       <Grid ColumnDefinitions="*,8,Auto">

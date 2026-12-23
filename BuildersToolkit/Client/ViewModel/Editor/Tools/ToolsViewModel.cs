@@ -8,7 +8,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor.Tools
     /// </summary>
     public sealed partial class ToolsViewModel : EditorWindowViewModel
     {
-        public ToolsViewModel(IReadOnlyList<ToolItemViewModel> tools)
+        public ToolsViewModel(IReadOnlyList<ToolItemViewModel> tools) : base("TOOLS")
         {
             Tools = tools;
         }

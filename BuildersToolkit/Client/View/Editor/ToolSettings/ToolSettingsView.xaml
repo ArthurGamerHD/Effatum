@@ -13,7 +13,7 @@
 
   <!-- The current tool's settings, titled by the tool: its sections (Editor.IEditorTool.Settings), one under the
        other, which the code-behind puts in SectionHost. Tools may share a section, as the selection's. -->
-  <controls:EditorWindow x:Name="Window" Header="{Binding ToolName}" CloseCommand="{Binding CloseCommand}">
+  <controls:EditorWindow x:Name="Window">
     <StackPanel x:Name="SectionHost" Margin="10" Spacing="12" />
   </controls:EditorWindow>
 </UserControl>

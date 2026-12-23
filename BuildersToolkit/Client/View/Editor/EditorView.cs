@@ -1,4 +1,9 @@
 using Acrux.Controls;
+using BuildersToolkit.Client.View.Editor.Clipboard;
+using BuildersToolkit.Client.View.Editor.Environment;
+using BuildersToolkit.Client.View.Editor.Fill;
+using BuildersToolkit.Client.View.Editor.ToolSettings;
+using BuildersToolkit.Client.ViewModel.Editor;
 
 namespace BuildersToolkit.Client.View.Editor
 {
@@ -23,14 +28,22 @@ namespace BuildersToolkit.Client.View.Editor
             _scale = scale;
         }
 
+        EditorViewModel Model => (EditorViewModel)DataContext;
+
+        // Each window's view is the dock's, built from its model by the view locator.
+        ToolSettingsView SettingsPanel => (ToolSettingsView)DockHost.GetView(Model.ToolSettings);
+        ClipboardView ClipboardPanel => (ClipboardView)DockHost.GetView(Model.Clipboard);
+        FillView FillPanel => (FillView)DockHost.GetView(Model.Fill);
+        EnvironmentView EnvironmentPanel => (EnvironmentView)DockHost.GetView(Model.Environment);
+
         /// <summary>Shows the current tool's settings sections in the tool settings window.</summary>
         internal void ShowToolSettings(System.Collections.Generic.IReadOnlyList<UserControl> sections)
         {
             SettingsPanel.SetSections(sections);
         }
 
-        /// <summary>The clipboard window is open, with its model to draw.</summary>
-        internal bool ShowsClipboardModel => ClipboardPanel.IsVisible && ClipboardPanel.ShowsModel;
+        /// <summary>The clipboard window is on screen (open, and its dock's shown tab), with its model to draw.</summary>
+        internal bool ShowsClipboardModel => DockHost.IsShown(Model.Clipboard) && ClipboardPanel.ShowsModel;
 
         /// <summary>
         /// Where the clipboard's model goes, in pixels from the viewport's top left, as last arranged.
@@ -45,10 +58,10 @@ namespace BuildersToolkit.Client.View.Editor
         }
 
         /// <summary>
-        /// The cursor is on the editor's panels, a splitter or an open menu, not on the world. Tested against the
-        /// panels' bounds: an empty stretch of a panel hits nothing in the tree, but is no place to start a camera
-        /// drag. An open menu or drop-down takes the whole screen: the wheel scrolls its list and a click away only
-        /// closes it.
+        /// The cursor is on the menu bar, the footer, the dock's windows or splitters, or an open menu, not on the
+        /// world. Tested against bounds: an empty stretch of a window hits nothing in the tree, but is no place to
+        /// start a camera drag. An open menu or drop-down takes the whole screen: the wheel scrolls its list and a
+        /// click away only closes it.
         /// </summary>
         /// <param name="cursor">In pixels from the viewport's top left.</param>
         internal bool IsOverUi(VRageMath.Vector2 cursor)
@@ -57,14 +70,7 @@ namespace BuildersToolkit.Client.View.Editor
                 FillPanel.IsDropDownOpen || EnvironmentPanel.IsDropDownOpen)
                 return true;
             VRageMath.Vector2 point = cursor / _scale + _origin;
-            return Contains(MenuBar, point) || Contains(ToolsPanel, point) || Contains(SettingsPanel, point) ||
-                   Contains(ClipboardPanel, point) || Contains(GridPanel, point) || Contains(FillPanel, point) ||
-                   Contains(EnvironmentPanel, point) ||
-                   Contains(Footer, point) ||
-                   Contains(SelectionOptionsPanel, point) || Contains(PlacementOptionsPanel, point) ||
-                   Contains(LeftSplitter, point) || Contains(RightSplitter, point) ||
-                   Contains(LeftRowSplitter, point) || Contains(RightRowSplitter, point) ||
-                   Contains(FillSplitter, point) || Contains(EnvironmentSplitter, point);
+            return Contains(MenuBar, point) || Contains(Footer, point) || DockHost.IsOverUi(point);
         }
 
         static bool Contains(Acrux.Core.VisualElement element, VRageMath.Vector2 point)

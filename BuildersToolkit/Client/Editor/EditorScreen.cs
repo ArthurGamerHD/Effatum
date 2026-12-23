@@ -81,6 +81,7 @@ namespace BuildersToolkit.Client.Editor
         VisualTree _tree;
         EditorView _view;
         EditorViewModel _model;
+        EditorLayout _layout;
         ToolSettingsViewModel _settings;
         readonly List<UserControl> _settingsViews = new List<UserControl>();
         EditorClipboard _clipboard;
@@ -386,7 +387,9 @@ namespace BuildersToolkit.Client.Editor
                 ToggleSymmetry = ToggleSymmetry,
                 Keybinds = ConfigScreen.Show
             };
-            _model = new EditorViewModel(windows, commands);
+            _layout = new EditorLayout(windows);
+            commands.ResetLayout = _layout.Reset;
+            _model = new EditorViewModel(windows, commands) { Dock = _layout.Factory };
             _settings = _model.ToolSettings;
             _input = new ScreenSpaceInputSource(MyAPIGateway.Input);
             _view = new EditorView { DataContext = _model, Platform = HostedWindowPlatform.Instance };
@@ -920,6 +923,8 @@ namespace BuildersToolkit.Client.Editor
             _clipboard = null;
             _environment = null;
             _fill = null;
+            _layout?.Save();
+            _layout = null;
             _view?.Dispose();
             _tree = null;
             _view = null;

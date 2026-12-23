@@ -10,7 +10,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor.Fill
     /// </summary>
     public sealed partial class FillViewModel : EditorWindowViewModel
     {
-        public FillViewModel(IReadOnlyList<string> skins)
+        public FillViewModel(IReadOnlyList<string> skins) : base("FILL")
         {
             Skins = skins;
         }

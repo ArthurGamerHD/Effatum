@@ -10,9 +10,14 @@ namespace BuildersToolkit.Client.ViewModel.Editor.ContextGrid
     /// </summary>
     public sealed partial class ContextGridViewModel : EditorWindowViewModel
     {
-        public ContextGridViewModel(Action toggleSymmetry)
+        public ContextGridViewModel(Action toggleSymmetry) : base("")
         {
             SymmetryCommand = new DelegateCommand(_ => toggleSymmetry());
+            PropertyChanged += (_, property) =>
+            {
+                if (property == nameof(GridName))
+                    Title = GridName ?? "";
+            };
         }
 
         public ICommand SymmetryCommand { get; }
