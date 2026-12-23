@@ -139,7 +139,8 @@ namespace BuildersToolkit.Client.Editor
         /// <summary>The mouse and keys while the editor has focus.</summary>
         /// <param name="cursor">Where the cursor is, in window pixels; drags look under it.</param>
         /// <param name="overUi">The cursor is on the editor's panels: no drag starts and the wheel is theirs.</param>
-        public void HandleInput(Vector2 cursor, bool overUi)
+        /// <param name="keys">The keys fly and roll the camera; not while a field takes them.</param>
+        public void HandleInput(Vector2 cursor, bool overUi, bool keys)
         {
             var input = MyAPIGateway.Input;
             if (input == null)
@@ -148,8 +149,11 @@ namespace BuildersToolkit.Client.Editor
             if (!overUi)
                 HandleWheel(input);
             HandleDrag(input, cursor, overUi);
-            Fly(input);
-            Roll(input);
+            if (keys)
+            {
+                Fly(input);
+                Roll(input);
+            }
             SaveLocal();
         }
 

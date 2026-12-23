@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:addons="using:Acrux.Addons"
+             xmlns:controls="using:BuildersToolkit.Client.Controls"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.Fill"
+             x:Class="BuildersToolkit.Client.View.Editor.Fill.FillView"
+             x:DataType="viewModel:FillViewModel"
+             Design.DataContext="{x:Static viewModel:FillViewModelPreview.Default}"
+             IsVisible="{Binding IsShown}">
+  <!-- Design only: the editor's styles, which the view takes from EditorView's window at run time. -->
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+
+  <!-- What the building tools fill with: the block, the skin, then the colour, the build colour slots as samples in
+       vanilla's 7 columns. -->
+  <controls:EditorWindow x:Name="Window" Header="FILL" CloseCommand="{Binding CloseCommand}">
+    <StackPanel Margin="10" Spacing="8">
+      <ComboBox x:Name="BlockBox" Classes="editor-mode" ItemsSource="{Binding Blocks}"
+                SelectedIndex="{Binding BlockIndex, Mode=TwoWay}"
+                ToolTip.Tip="The block the shapes are built of" ToolTip.ShowDelay="333" />
+      <ComboBox x:Name="SkinBox" Classes="editor-mode" ItemsSource="{Binding Skins}"
+                SelectedIndex="{Binding SkinIndex, Mode=TwoWay}"
+                ToolTip.Tip="The armor skin the blocks get" ToolTip.ShowDelay="333" />
+      <addons:ColorView Color="{Binding Color, Mode=TwoWay}" PaletteColors="{Binding PaletteColors}"
+                        PaletteColumnCount="7" IsAlphaVisible="False" />
+    </StackPanel>
+  </controls:EditorWindow>
+</UserControl>

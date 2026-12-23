@@ -43,6 +43,7 @@ namespace BuildersToolkit.Server
             SnapshotFiles.Load();
             JobRunner.Finished += Reply;
             JobRunner.StillWorking += ReportStillWorking;
+            JobRunner.Stepped += ReportStep;
         }
 
         public static void Unload()
@@ -401,6 +402,83 @@ namespace BuildersToolkit.Server
                 context => PlaceBlockEdit.Run(context, grid, definition, min, orientation, color, identity, source));
         }
 
+        [NetworkCallback(typeof(ShapeJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnShapeJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<ShapeJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid grid;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.GridId, out grid, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            MyCubeBlockDefinition definition;
+            if (!TryGetBuildable(args.SenderId, job.TypeId, job.SubtypeId, grid, out definition, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            if (definition.Size != Vector3I.One)
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Shapes are built of one-cell blocks"));
+                return;
+            }
+
+            var spec = new ShapeSpec
+            {
+                Kind = (ShapeKind)job.Kind, Anchor = job.Anchor, Face = job.Face, Size = job.Size,
+                Hollow = job.Hollow, Thickness = job.Thickness, Parameter = job.Parameter,
+                Parameter2 = job.Parameter2, SeparateHv = job.SeparateHv, Smooth = job.Smooth
+            };
+            if (!ShapeCells.IsValid(spec) || !IsNearGrid(grid, spec.Anchor))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Invalid job"));
+                return;
+            }
+
+            MyStringHash skin;
+            if (!TryGetSkin(args.SenderId, job.SkinSubtypeId, out skin))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("That skin is not yours to use"));
+                return;
+            }
+
+            ulong sender = args.SenderId;
+            Dictionary<MyCubeTopology, MyCubeBlockDefinition> family = spec.Smooth
+                ? ArmorFamily.Of(definition, block => MyAPIGateway.DLC.HasDefinitionDLC(block, sender))
+                : new Dictionary<MyCubeTopology, MyCubeBlockDefinition> { { MyCubeTopology.Box, definition } };
+            MyCubeBlockDefinition column =
+                ArmorFamily.Column(definition, block => MyAPIGateway.DLC.HasDefinitionDLC(block, sender));
+            long identity = MyAPIGateway.Players.TryGetIdentityId(args.SenderId);
+            Vector3 color = job.ColorMaskHsv;
+            Run(args.SenderId, job.RequestId, grid,
+                context => ShapeEdit.Run(context, grid, spec, definition, family, column, color, skin, identity,
+                    job.KeepExisting));
+        }
+
+        // An armor skin (the game names them *_Armor) of a DLC the sender owns. Skins from the game inventory are not
+        // allowed: a mod cannot read a player's inventory to check them.
+        static bool TryGetSkin(ulong sender, string subtypeId, out MyStringHash skin)
+        {
+            skin = MyStringHash.NullOrEmpty;
+            if (string.IsNullOrEmpty(subtypeId))
+                return true;
+            if (!subtypeId.EndsWith("_Armor", StringComparison.Ordinal))
+                return false;
+            MyAssetModifierDefinition definition = MyDefinitionManager.Static.GetAssetModifierDefinition(
+                new MyDefinitionId(typeof(MyObjectBuilder_AssetModifierDefinition), subtypeId));
+            if (definition == null || definition.DLCs == null || definition.DLCs.Length == 0 ||
+                !MyAPIGateway.DLC.HasDefinitionDLC(definition, sender))
+                return false;
+            skin = definition.Id.SubtypeId;
+            return true;
+        }
+
         // The block the vanilla placer built for an Angel click: only one the sender built, of the requested type,
         // near the place it moves to, is taken (and removed) by the job.
         const double MAX_ANGEL_SOURCE = 200.0;
@@ -588,9 +666,8 @@ namespace BuildersToolkit.Server
             if (request == null || args.SenderId == MyAPIGateway.Multiplayer.MyId ||
                 !CanUseTools(args.SenderId, out denied))
                 return;
-            var players = new List<IMyPlayer>();
-            MyAPIGateway.Players.GetPlayers(players, p => p.SteamUserId == args.SenderId);
-            var character = players.Count > 0 ? players[0].Character : null;
+            IMyPlayer player = HumanPlayers.Find(args.SenderId);
+            var character = player != null ? player.Character : null;
             Vector3D position = request.Position;
             if (character == null || character.IsDead ||
                 Vector3D.Distance(character.GetPosition(), position) > MAX_PHASE)
@@ -638,6 +715,12 @@ namespace BuildersToolkit.Server
         static void ReportStillWorking(ulong sender, string requestId)
         {
             NetworkManager.Instance.TransmitToPlayer(new JobStillWorkingPacket { RequestId = requestId }, sender, true);
+        }
+
+        static void ReportStep(ulong sender, string requestId, int step, int steps)
+        {
+            NetworkManager.Instance.TransmitToPlayer(
+                new JobStepPacket { RequestId = requestId, Step = step, Steps = steps }, sender, true);
         }
 
         static void Reply(ulong sender, string requestId, bool isUndo, JobOutcome outcome)
@@ -714,12 +797,11 @@ namespace BuildersToolkit.Server
         {
             if (grid.BigOwners.Count == 0)
                 return false;
-            var players = new List<IMyPlayer>();
-            MyAPIGateway.Players.GetPlayers(players, p => p.SteamUserId == sender);
-            if (players.Count == 0)
+            IMyPlayer player = HumanPlayers.Find(sender);
+            if (player == null)
                 return true;
             foreach (long owner in grid.BigOwners)
-                if (players[0].GetRelationTo(owner) != MyRelationsBetweenPlayerAndBlock.Enemies)
+                if (player.GetRelationTo(owner) != MyRelationsBetweenPlayerAndBlock.Enemies)
                     return false;
             return true;
         }

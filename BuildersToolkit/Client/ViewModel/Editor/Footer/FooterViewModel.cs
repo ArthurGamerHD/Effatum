@@ -22,5 +22,12 @@ namespace BuildersToolkit.Client.ViewModel.Editor.Footer
 
         [PreviewWith("10 m/s")] [ObservableProperty]
         string _speedText;
+
+        /// <summary>How far a long edit has gone on the server ("Running job 2/9"); empty while none runs.</summary>
+        [PreviewWith("Running job 2/9")] [ObservableProperty]
+        string _jobText = "";
+
+        [PreviewWith(true)] [ObservableProperty]
+        bool _hasJob;
     }
 }

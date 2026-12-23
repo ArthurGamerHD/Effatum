@@ -40,6 +40,11 @@
             <Selectable>false</Selectable>
         </LCDTextureDefinition>
         <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Shape"/>
+            <SpritePath>Textures/BuildersToolkit/Tools/Shape.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
+        <LCDTextureDefinition>
             <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_Smear"/>
             <SpritePath>Textures/BuildersToolkit/Tools/Smear.dds</SpritePath>
             <Selectable>false</Selectable>

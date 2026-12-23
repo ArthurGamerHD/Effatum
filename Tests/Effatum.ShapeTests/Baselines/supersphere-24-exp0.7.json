@@ -1,0 +1,29 @@
+{
+  "Blocks": 1087,
+  "Spikes": 33,
+  "Holes": 0,
+  "Outside": 0,
+  "Overfill": 31,
+  "Underfill": 47.6,
+  "Milliseconds": 2052,
+  "Pieces": {
+    "Box": 453,
+    "Corner": 69,
+    "Corner2Tip": 4,
+    "CornerSquare": 31,
+    "HalfCorner": 11,
+    "HalfSlopeCornerInverted": 3,
+    "HalfSlopedCorner": 2,
+    "HalfSlopeInverted": 2,
+    "InvCorner": 73,
+    "InvCorner2Base": 25,
+    "InvCorner2Tip": 55,
+    "Slope": 32,
+    "Slope2Base": 18,
+    "SlopedCorner": 48,
+    "SlopedCornerBase": 58,
+    "SlopedCornerTip": 155,
+    "SlopeTransition": 24,
+    "SlopeTransitionMirrored": 24
+  }
+}

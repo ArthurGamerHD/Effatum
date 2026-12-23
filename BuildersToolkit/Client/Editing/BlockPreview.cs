@@ -59,7 +59,27 @@ namespace BuildersToolkit.Client.Editing
         Vector3I _offset;
         bool _disposed;
 
+        // Past this many blocks the impostors are many small grids, each built on a worker thread, a few started a frame.
+        // The game's next frame waits for every grid being built (MyEntities.DrainOutstandingEntityInitWork), so one
+        // big grid stalls one frame for all of it; 8 grids of 250 a frame measured 20000 blocks in about 0.2 s with
+        // frames of 13 ms (median) to 50 ms. The grids are not merged: merging measured slower than building.
+        const int LOAD_APART = 1024;
+        const int PART_BLOCKS = 250;
+        const int PARTS_PER_FRAME = 8;
+        // Parts are cut from blocks sorted by region, so each is compact and the parts meet in few faces.
+        const int REGION_SHIFT = 3;
+
+        readonly List<MyObjectBuilder_CubeGrid> _parts = new List<MyObjectBuilder_CubeGrid>();
+        int _nextPart;
+        int _building;
+        // Each load is numbered: a part built for an older one is closed unseen.
+        int _load;
+        readonly List<KeyValuePair<int, IMyEntity>> _built = new List<KeyValuePair<int, IMyEntity>>();
+
         public bool IsShown => _impostors.Count > 0;
+
+        /// <summary>Whether impostors are still being built: the tool shows a loading wheel meanwhile.</summary>
+        public bool IsLoading => _nextPart < _parts.Count || _building > 0;
 
         /// <summary>Where the impostors are drawn, in cells from the originals (in the source grid's axes).</summary>
         public Vector3I Offset
@@ -105,8 +125,14 @@ namespace BuildersToolkit.Client.Editing
             _highlight.Clear();
             CloseImpostors();
             _impostorBlocks.Clear();
+            StopLoading();
             if (_disposed || _source == null || impostors.Count == 0)
                 return;
+            if (impostors.Count > LOAD_APART)
+            {
+                LoadApart(impostors);
+                return;
+            }
 
             var armor = new List<MyObjectBuilder_CubeBlock>(impostors.Count);
             var fat = new List<MyObjectBuilder_CubeBlock>();
@@ -229,12 +255,120 @@ namespace BuildersToolkit.Client.Editing
 
             _highlight.Clear();
             CloseImpostors();
+            StopLoading();
             _source = null;
             _offset = Vector3I.Zero;
         }
 
+        void LoadApart(IList<MyObjectBuilder_CubeBlock> impostors)
+        {
+            var armor = new List<MyObjectBuilder_CubeBlock>(impostors.Count);
+            var fat = new List<MyObjectBuilder_CubeBlock>();
+            foreach (var builder in impostors)
+                (IsArmor(builder) ? armor : fat).Add(builder);
+            foreach (var group in new[] { armor, fat })
+            {
+                group.Sort(ByRegion);
+                for (int start = 0; start < group.Count; start += PART_BLOCKS)
+                    _parts.Add(ImpostorBuilder(_source, group.GetRange(start, Math.Min(PART_BLOCKS, group.Count - start))));
+            }
+        }
+
+        static int ByRegion(MyObjectBuilder_CubeBlock a, MyObjectBuilder_CubeBlock b)
+        {
+            Vector3I ra = (Vector3I)a.Min >> REGION_SHIFT, rb = (Vector3I)b.Min >> REGION_SHIFT;
+            if (ra.X != rb.X)
+                return ra.X.CompareTo(rb.X);
+            if (ra.Y != rb.Y)
+                return ra.Y.CompareTo(rb.Y);
+            return ra.Z.CompareTo(rb.Z);
+        }
+
+        // A few parts started, and the parts built since the last frame shown.
+        void Load()
+        {
+            for (int i = 0; i < PARTS_PER_FRAME && _nextPart < _parts.Count; i++)
+            {
+                MyObjectBuilder_CubeGrid part = _parts[_nextPart++];
+                int load = _load;
+                try
+                {
+                    MyAPIGateway.Entities.RemapObjectBuilder(part);
+                    _building++;
+                    MyAPIGateway.Entities.CreateFromObjectBuilderParallel(part, false, entity =>
+                    {
+                        lock (_built)
+                            _built.Add(new KeyValuePair<int, IMyEntity>(load, entity));
+                    });
+                }
+                catch (Exception e)
+                {
+                    LogHelper.Log(MyLogSeverity.Warning, "BuildersToolkit: could not create block impostors: " + e);
+                }
+            }
+
+            KeyValuePair<int, IMyEntity>[] built;
+            lock (_built)
+            {
+                if (_built.Count == 0)
+                    return;
+                built = _built.ToArray();
+                _built.Clear();
+            }
+            foreach (var pair in built)
+            {
+                IMyEntity entity = pair.Value;
+                var grid = entity as IMyCubeGrid;
+                if (pair.Key != _load || _source == null || grid == null)
+                {
+                    if (entity != null)
+                        entity.Close();
+                    continue;
+                }
+                _building--;
+                entity.Save = false;
+                entity.Flags &= ~EntityFlags.Sync;
+                entity.Render.CastShadows = false;
+                MyAPIGateway.Entities.AddEntity(entity);
+                _impostors.Add(grid);
+                int first = _impostorBlocks.Count;
+                grid.GetBlocks(_impostorBlocks);
+                for (int i = first; i < _impostorBlocks.Count; i++)
+                {
+                    IMySlimBlock block = _impostorBlocks[i];
+                    SetDithering(block, OverlapsReplaced(block.Min + _offset, block.Max + _offset)
+                        ? CONFLICT_IMPOSTOR_DITHERING
+                        : IMPOSTOR_DITHERING);
+                }
+            }
+            Follow();
+            if (!IsLoading)
+            {
+                _parts.Clear();
+                _nextPart = 0;
+                _highlight.Attach(_impostors);
+            }
+        }
+
+        /// <summary>No more of the impostors being built are shown: what they show is out of date.</summary>
+        public void CancelLoading()
+        {
+            StopLoading();
+        }
+
+        // Parts still being built are dropped as they arrive.
+        void StopLoading()
+        {
+            _load++;
+            _parts.Clear();
+            _nextPart = 0;
+            _building = 0;
+        }
+
         public void Update()
         {
+            // Also without a source, so parts finished after a Clear are closed.
+            Load();
             if (_source == null)
                 return;
             if (_source.MarkedForClose || _source.Closed)
@@ -291,21 +425,7 @@ namespace BuildersToolkit.Client.Editing
         // A local grid holding copies of the blocks at their own cells: no physics, not saved, not synced.
         internal static IMyCubeGrid CreateImpostor(IMyCubeGrid grid, IList<MyObjectBuilder_CubeBlock> blocks)
         {
-            var builder = new MyObjectBuilder_CubeGrid
-            {
-                GridSizeEnum = grid.GridSizeEnum,
-                IsStatic = true,
-                CreatePhysics = false,
-                DestructibleBlocks = false,
-                PersistentFlags = MyPersistentEntityFlags2.InScene,
-                PositionAndOrientation = new MyPositionAndOrientation(grid.WorldMatrix)
-            };
-            foreach (var copy in blocks)
-            {
-                PrepareCopy(copy);
-                builder.CubeBlocks.Add(copy);
-            }
-
+            MyObjectBuilder_CubeGrid builder = ImpostorBuilder(grid, blocks);
             try
             {
                 MyAPIGateway.Entities.RemapObjectBuilder(builder);
@@ -323,6 +443,25 @@ namespace BuildersToolkit.Client.Editing
                 LogHelper.Log(MyLogSeverity.Warning,"BuildersToolkit: could not create block impostors: " + e);
                 return null;
             }
+        }
+
+        static MyObjectBuilder_CubeGrid ImpostorBuilder(IMyCubeGrid grid, IList<MyObjectBuilder_CubeBlock> blocks)
+        {
+            var builder = new MyObjectBuilder_CubeGrid
+            {
+                GridSizeEnum = grid.GridSizeEnum,
+                IsStatic = true,
+                CreatePhysics = false,
+                DestructibleBlocks = false,
+                PersistentFlags = MyPersistentEntityFlags2.InScene,
+                PositionAndOrientation = new MyPositionAndOrientation(grid.WorldMatrix)
+            };
+            foreach (var copy in blocks)
+            {
+                PrepareCopy(copy);
+                builder.CubeBlocks.Add(copy);
+            }
+            return builder;
         }
 
         // Copies are only for looking at: prepared as the projector prepares a blueprint and switched off, so lights,

@@ -7,7 +7,11 @@ namespace BuildersToolkit.Client.View.Editor
         public EditorView()
         {
             InitializeComponent();
+            ConfirmHost.Child = ConfirmElement;
         }
+
+        // EditorScreen asks through it (EditorConfirm).
+        internal readonly MessageBox ConfirmElement = new MessageBox();
 
         // The viewport the tree was last arranged in, to turn its units into pixels.
         VRageMath.Vector2 _origin;
@@ -50,16 +54,17 @@ namespace BuildersToolkit.Client.View.Editor
         internal bool IsOverUi(VRageMath.Vector2 cursor)
         {
             if (MenuBar.IsOpen || MenuBar.IsPointerOver || SettingsPanel.IsDropDownOpen ||
-                EnvironmentPanel.IsDropDownOpen)
+                FillPanel.IsDropDownOpen || EnvironmentPanel.IsDropDownOpen)
                 return true;
             VRageMath.Vector2 point = cursor / _scale + _origin;
             return Contains(MenuBar, point) || Contains(ToolsPanel, point) || Contains(SettingsPanel, point) ||
-                   Contains(ClipboardPanel, point) || Contains(GridPanel, point) || Contains(EnvironmentPanel, point) ||
+                   Contains(ClipboardPanel, point) || Contains(GridPanel, point) || Contains(FillPanel, point) ||
+                   Contains(EnvironmentPanel, point) ||
                    Contains(Footer, point) ||
                    Contains(SelectionOptionsPanel, point) || Contains(PlacementOptionsPanel, point) ||
                    Contains(LeftSplitter, point) || Contains(RightSplitter, point) ||
                    Contains(LeftRowSplitter, point) || Contains(RightRowSplitter, point) ||
-                   Contains(EnvironmentSplitter, point);
+                   Contains(FillSplitter, point) || Contains(EnvironmentSplitter, point);
         }
 
         static bool Contains(Acrux.Core.VisualElement element, VRageMath.Vector2 point)

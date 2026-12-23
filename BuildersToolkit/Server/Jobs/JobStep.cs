@@ -24,5 +24,24 @@ namespace BuildersToolkit.Server.Jobs
     {
         public UndoHistory History;
         public JobOutcome Outcome;
+
+        /// <summary>The step the job is on and how many it takes, from 1; none told while 0.</summary>
+        public int CurrentStep { get; private set; }
+
+        public int StepCount { get; private set; }
+
+        /// <summary>Whether the step changed since the runner last told the player.</summary>
+        public bool StepChanged;
+
+        /// <summary>A long job tells the player how far it is: step <paramref name="step"/> of <paramref name="steps"/>.</summary>
+        public void Step(int step, int steps)
+        {
+            step = Math.Max(1, Math.Min(step, steps));
+            if (step == CurrentStep && steps == StepCount)
+                return;
+            CurrentStep = step;
+            StepCount = steps;
+            StepChanged = true;
+        }
     }
 }

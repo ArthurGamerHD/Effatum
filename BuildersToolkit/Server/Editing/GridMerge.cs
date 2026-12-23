@@ -79,6 +79,18 @@ namespace BuildersToolkit.Server.Editing
         /// How many builders were used; <paramref name="failed"/> is how many of them were not placed, and
         /// <paramref name="groupsLost"/> whether any was placed without its groups (logged with the reason).
         /// </returns>
+        /// <summary>The chunks <see cref="Add"/> takes for <paramref name="count"/> blocks, at most.</summary>
+        public static int Steps(int count)
+        {
+            return (count + MAX_CHUNK - 1) / MAX_CHUNK;
+        }
+
+        /// <summary>Which of the <see cref="Steps"/>, from 1, the chunk starting at <paramref name="next"/> is.</summary>
+        public static int Step(int next)
+        {
+            return next / MAX_CHUNK + 1;
+        }
+
         public static int Add(IMyCubeGrid grid, List<MyObjectBuilder_CubeBlock> builders, List<string[]> groups,
             int start, out int failed, out bool groupsLost)
         {

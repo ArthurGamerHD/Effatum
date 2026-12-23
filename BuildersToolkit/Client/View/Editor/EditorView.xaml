@@ -8,6 +8,7 @@
         xmlns:clipboard="using:BuildersToolkit.Client.View.Editor.Clipboard"
         xmlns:contextGrid="using:BuildersToolkit.Client.View.Editor.ContextGrid"
         xmlns:environment="using:BuildersToolkit.Client.View.Editor.Environment"
+        xmlns:fill="using:BuildersToolkit.Client.View.Editor.Fill"
         xmlns:footer="using:BuildersToolkit.Client.View.Editor.Footer"
         xmlns:view="using:BuildersToolkit.Client.View"
         x:Class="BuildersToolkit.Client.View.Editor.EditorView"
@@ -20,8 +21,8 @@
         CanMinimize="False">
   <!-- The full-screen editor over the world, in 1080p pixels: the menu bar across the top and the editor's windows,
        each its own view (Editor/<window>): the tools and the current tool's settings on the left; the selection or
-       placement options floating beside the right column; the clipboard, the context grid and the environment on
-       the right; the footer's keybind tips and flight speed. The rest is the world, where the mouse drives the
+       placement options floating beside the right column; the clipboard, the context grid, the fill and the
+       environment on the right; the footer's keybind tips and flight speed. The rest is the world, where the mouse drives the
        camera. This view only lays the windows out. -->
   <Window.Styles>
     <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
@@ -61,6 +62,8 @@
                   IsEnabled="{Binding CanOpenClipboard}" />
         <MenuItem Header="Context Grid" Command="{Binding OpenContextGridCommand}"
                   IsEnabled="{Binding CanOpenContextGrid}" />
+        <MenuItem Header="Fill" Command="{Binding OpenFillCommand}"
+                  IsEnabled="{Binding CanOpenFill}" />
         <MenuItem Header="Environment" Command="{Binding OpenEnvironmentCommand}"
                   IsEnabled="{Binding CanOpenEnvironment}" />
       </MenuItem>
@@ -90,12 +93,14 @@
       <GridSplitter x:Name="LeftSplitter" Grid.Column="1" />
       <GridSplitter x:Name="RightSplitter" Grid.Column="3" />
 
-      <Grid Grid.Column="4" RowDefinitions="220,8,Auto,8,*" MinWidth="240">
+      <Grid Grid.Column="4" RowDefinitions="220,8,Auto,8,Auto,8,*" MinWidth="240">
         <clipboard:ClipboardView x:Name="ClipboardPanel" MinHeight="28" Grid.Row="0" DataContext="{Binding Clipboard}" />
         <GridSplitter x:Name="RightRowSplitter" Grid.Row="1" />
         <contextGrid:ContextGridView x:Name="GridPanel" MinHeight="28" Grid.Row="2" DataContext="{Binding ContextGrid}" />
-        <GridSplitter x:Name="EnvironmentSplitter" Grid.Row="3" />
-        <environment:EnvironmentView x:Name="EnvironmentPanel" MinHeight="28" Grid.Row="4" DataContext="{Binding Environment}"
+        <GridSplitter x:Name="FillSplitter" Grid.Row="3" />
+        <fill:FillView x:Name="FillPanel" MinHeight="28" Grid.Row="4" DataContext="{Binding Fill}" />
+        <GridSplitter x:Name="EnvironmentSplitter" Grid.Row="5" />
+        <environment:EnvironmentView x:Name="EnvironmentPanel" MinHeight="28" Grid.Row="6" DataContext="{Binding Environment}"
                                      VerticalAlignment="Top" />
       </Grid>
     </Grid>
@@ -105,5 +110,9 @@
     <!-- A failed action's reason, over the world at the top centre, between the columns. -->
     <view:FailureToastView Grid.Row="1" DataContext="{Binding Failure}" Margin="0 16 0 0"
                            HorizontalAlignment="Center" VerticalAlignment="Top" />
+
+    <!-- Holds the editor's questions (a large edit): a MessageBox, which markup cannot create (EditorView.cs). It
+         draws in the tree's overlay pass, over the whole screen. -->
+    <Border x:Name="ConfirmHost" Grid.Row="0" Grid.RowSpan="3" />
   </Grid>
 </Window>

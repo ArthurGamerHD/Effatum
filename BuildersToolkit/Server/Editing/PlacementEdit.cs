@@ -40,10 +40,10 @@ namespace BuildersToolkit.Server.Editing
                                                     ": no block lies entirely inside the selection");
                 yield break;
             }
-            if (total > JobLimits.MAX_PLACED_BLOCKS)
+            if (total > EditLimits.MAX_BLOCKS)
             {
                 context.Outcome = JobOutcome.Failed(label + " would place " + total + " blocks: at most " +
-                                                    JobLimits.MAX_PLACED_BLOCKS + " at once");
+                                                    EditLimits.MAX_BLOCKS + " at once");
                 yield break;
             }
 
@@ -176,8 +176,11 @@ namespace BuildersToolkit.Server.Editing
                     removing.Add(block);
             if (!settings.KeepsOriginals)
                 removing.AddRange(taken);
+            int removeSteps = (removing.Count + REMOVE_BATCH - 1) / REMOVE_BATCH;
+            int steps = removeSteps + GridMerge.Steps(builders.Count);
             for (int i = 0; i < removing.Count; i += REMOVE_BATCH)
             {
+                context.Step(i / REMOVE_BATCH + 1, steps);
                 Remove(grid, removing, i, REMOVE_BATCH);
                 yield return JobStep.Next;
             }
@@ -223,6 +226,7 @@ namespace BuildersToolkit.Server.Editing
                 }
                 int chunkFailed;
                 bool chunkGroupsLost;
+                context.Step(removeSteps + GridMerge.Step(next), steps);
                 next += GridMerge.Add(grid, builders, builderGroups, next, out chunkFailed, out chunkGroupsLost);
                 failed += chunkFailed;
                 groupsLost |= chunkGroupsLost;

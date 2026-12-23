@@ -274,18 +274,34 @@ namespace BuildersToolkit.Client.Editor
         {
         }
 
-        void IGizmoTarget.Drag(int node, Vector3I offset)
+        bool IGizmoTarget.Resizes(int node) => node != NODE_CENTER;
+
+        void IGizmoTarget.Drag(int node, Vector3I offset, GizmoModifiers modifiers, Vector3I facing)
         {
+            Vector3I kept, dragged;
             switch (node)
             {
                 case NODE_FIRST:
-                    SetCorners(_dragFirst + offset, _dragSecond);
+                    BoxDrag.Resize(_dragSecond, _dragFirst, offset, modifiers, out kept, out dragged);
+                    SetCorners(dragged, kept);
                     break;
                 case NODE_SECOND:
-                    SetCorners(_dragFirst, _dragSecond + offset);
+                    BoxDrag.Resize(_dragFirst, _dragSecond, offset, modifiers, out kept, out dragged);
+                    SetCorners(kept, dragged);
                     break;
                 default:
-                    SetCorners(_dragFirst + offset, _dragSecond + offset);
+                    if ((modifiers & GizmoModifiers.Centre) == 0)
+                    {
+                        SetCorners(_dragFirst + offset, _dragSecond + offset);
+                        break;
+                    }
+                    // Each end keeps the side it was on along each axis.
+                    Vector3I min = Vector3I.Min(_dragFirst, _dragSecond), max = Vector3I.Max(_dragFirst, _dragSecond);
+                    BoxDrag.MoveFaces(min, max, offset, facing, out kept, out dragged);
+                    Vector3I low = Vector3I.Min(kept, dragged), high = Vector3I.Max(kept, dragged);
+                    var first = new Vector3I(_dragFirst.X <= _dragSecond.X ? low.X : high.X,
+                        _dragFirst.Y <= _dragSecond.Y ? low.Y : high.Y, _dragFirst.Z <= _dragSecond.Z ? low.Z : high.Z);
+                    SetCorners(first, low + high - first);
                     break;
             }
         }

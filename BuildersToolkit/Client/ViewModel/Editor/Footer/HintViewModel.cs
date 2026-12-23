@@ -11,5 +11,9 @@ namespace BuildersToolkit.Client.ViewModel.Editor.Footer
 
         [PreviewWith("Turn", "Orbit", "Pan", "Fly", "Speed", "Close")] [ObservableProperty]
         string _text;
+
+        /// <summary>Some tips show only while they apply, as the gizmo's modifiers while it has the mouse.</summary>
+        [PreviewWith(true)] [ObservableProperty]
+        bool _isShown = true;
     }
 }

@@ -383,9 +383,17 @@ namespace BuildersToolkit.Client.Editor
             _dragTarget = Target;
         }
 
-        void IGizmoTarget.Drag(int node, Vector3I offset)
+        bool IGizmoTarget.Resizes(int node) => false;
+
+        void IGizmoTarget.Drag(int node, Vector3I offset, GizmoModifiers modifiers, Vector3I facing)
         {
             _offset = _dragOffset + Vector3D.TransformNormal((Vector3D)offset * _grabbed.GridSize, _dragTarget);
+        }
+
+        // Ctrl leaves the move off the cells.
+        void IFreeGizmoTarget.DragFree(int node, Vector3D cells)
+        {
+            _offset = _dragOffset + Vector3D.TransformNormal(cells * _grabbed.GridSize, _dragTarget);
         }
 
         bool IGizmoTarget.CanRotate => true;

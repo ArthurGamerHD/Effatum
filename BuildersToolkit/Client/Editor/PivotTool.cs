@@ -168,7 +168,9 @@ namespace BuildersToolkit.Client.Editor
             _dragStart = _pending;
         }
 
-        void IGizmoTarget.Drag(int node, Vector3I offset)
+        bool IGizmoTarget.Resizes(int node) => false;
+
+        void IGizmoTarget.Drag(int node, Vector3I offset, GizmoModifiers modifiers, Vector3I facing)
         {
             _pending = _dragStart + offset;
         }

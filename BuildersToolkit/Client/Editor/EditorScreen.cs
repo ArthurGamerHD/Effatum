@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System;
 using Acrux.Controls;
+using MessageBoxResult = Acrux.Controls.MessageBoxResult;
 using Acrux.Core.Invalidation;
 using Acrux.Core;
 using Acrux.Extensions.SpaceEngineers;
@@ -17,6 +18,7 @@ using BuildersToolkit.Client.View.Editor;
 using BuildersToolkit.Client.ViewModel.Editor.Clipboard;
 using BuildersToolkit.Client.ViewModel.Editor.ContextGrid;
 using BuildersToolkit.Client.ViewModel.Editor.Environment;
+using BuildersToolkit.Client.ViewModel.Editor.Fill;
 using BuildersToolkit.Client.ViewModel.Editor.Footer;
 using BuildersToolkit.Client.ViewModel.Editor.PlacementOptions;
 using BuildersToolkit.Client.ViewModel.Editor.SelectionOptions;
@@ -30,7 +32,9 @@ using Sandbox.ModAPI;
 using VRage.Game.ModAPI;
 using VRage.Game;
 using VRage.ModAPI;
+using VRage.Utils;
 using VRage;
+using VRage.Input;
 using VRageMath;
 using GuiHost = Acrux.Gui;
 
@@ -68,6 +72,12 @@ namespace BuildersToolkit.Client.Editor
         readonly List<ToolItemViewModel> _toolItems = new List<ToolItemViewModel>();
         readonly EditorAim _aim = new EditorAim();
         readonly List<HintViewModel> _hints = new List<HintViewModel>();
+        // What Shift, Alt and Ctrl do to a gizmo drag, shown while a gizmo has the mouse.
+        readonly List<HintViewModel> _gizmoHints = new List<HintViewModel>();
+        const int GIZMO_HINT_FRAMES = 15;
+        const int LOADING_WHEEL_FRAMES = 15;
+        int _loadingFrames;
+        int _gizmoHintFrames;
         VisualTree _tree;
         EditorView _view;
         EditorViewModel _model;
@@ -75,8 +85,10 @@ namespace BuildersToolkit.Client.Editor
         readonly List<UserControl> _settingsViews = new List<UserControl>();
         EditorClipboard _clipboard;
         EditorEnvironment _environment;
+        EditorFill _fill;
         EditorSelection _selection;
         EditorPlacement _placement;
+        ShapePlacement _shapePlacement;
         int _currentTool;
         // The confirmation and placement the option windows last opened for: a new one opens them again.
         int _optionsOpenedFor = -1;
@@ -169,6 +181,9 @@ namespace BuildersToolkit.Client.Editor
                 ? (IEditorTool)new PivotTool(_grid)
                 : new ContextPickTool(PivotTool.NAME, PivotTool.ICON, PivotTool.DESCRIPTION, PickContext));
             _tools.Add(new LinkTool(HoldCamera, ReleaseCamera));
+            _tools.Add(_grid != null
+                ? (IEditorTool)new ShapeTool(_grid, _shapePlacement)
+                : new ContextPickTool(ShapeTool.NAME, ShapeTool.ICON, ShapeTool.DESCRIPTION, PickContext));
         }
 
         SelectionSettings CreateSelectionSettings()
@@ -189,6 +204,7 @@ namespace BuildersToolkit.Client.Editor
                 grid.OnGridMerge += OnGridMerge;
                 _selection = new EditorSelection(grid);
                 _placement = new EditorPlacement(grid);
+                _shapePlacement = new ShapePlacement(grid, () => _fill);
             }
             CreateTools();
         }
@@ -203,6 +219,8 @@ namespace BuildersToolkit.Client.Editor
             _tools.Clear();
             _placement?.Dispose();
             _placement = null;
+            _shapePlacement?.Dispose();
+            _shapePlacement = null;
             _selection?.Dispose();
             _selection = null;
             _aim.Clear();
@@ -312,7 +330,14 @@ namespace BuildersToolkit.Client.Editor
             AddHint(Keybinds.Editor.UseTool, "Use tool");
             AddHint(Keybinds.Editor.ConfirmSelection, "Confirm / clear selection");
             AddHint(Keybinds.Editor.Toggle, "Close");
+            _gizmoHints.Clear();
+            AddGizmoHint("Shift", "Keep proportions / one axis");
+            AddGizmoHint("Alt", "From centre / move face");
+            AddGizmoHint("Ctrl", "No snapping");
 
+            var skinIds = new List<MyStringHash>();
+            var skinNames = new List<string>();
+            EditorFill.Skins(skinIds, skinNames);
             _weatherIds = new List<string>();
             var weatherNames = new List<string>();
             EditorEnvironment.Weathers(_weatherIds, weatherNames);
@@ -332,11 +357,12 @@ namespace BuildersToolkit.Client.Editor
                 {
                     Cancel = CancelPlacement,
                     ToggleKeepExisting = ToggleKeepExisting,
-                    Paste = () => _placement?.Paste(false),
-                    PasteCopy = () => _placement?.Paste(true)
+                    Paste = () => Placing?.Paste(false),
+                    PasteCopy = () => Placing?.Paste(true)
                 }),
                 Clipboard = new ClipboardViewModel(),
                 ContextGrid = new ContextGridViewModel(ToggleSymmetry),
+                Fill = new FillViewModel(skinNames),
                 Environment = new EnvironmentViewModel(weatherNames, new EnvironmentCommands
                 {
                     ToggleSunMoves = () => _environment?.ToggleSunMoves(),
@@ -364,10 +390,24 @@ namespace BuildersToolkit.Client.Editor
             _settings = _model.ToolSettings;
             _input = new ScreenSpaceInputSource(MyAPIGateway.Input);
             _view = new EditorView { DataContext = _model, Platform = HostedWindowPlatform.Instance };
+            EditorView asking = _view;
+            EditorConfirm.SetHost((title, text, onYes) =>
+            {
+                if (asking.ConfirmElement.IsOpen)
+                    return;
+                asking.ConfirmElement.Show(title, text, "Yes", MessageBoxResult.Ok, "No", MessageBoxResult.Cancel,
+                    result =>
+                    {
+                        if (result == MessageBoxResult.Ok)
+                            onYes();
+                    });
+            });
             SpaceEngineersWindow.SetCloseOnEscape(_view, false);
             ToolRegistry tools = AcruxAppSession.Tools;
             _clipboard = new EditorClipboard(_model.Clipboard, tools != null ? tools.Clipboard : null);
             _environment = new EditorEnvironment(_model.Environment, EnvironmentPlace, _weatherIds);
+            _fill = new EditorFill(_model.Fill, skinIds);
+            _fill.UseGridSize(_grid?.GridSizeEnum);
             _tree = _gui.CreateVisualTree(_view);
             _view.Show();
             _shownSpeedPosition = -1f;
@@ -382,6 +422,23 @@ namespace BuildersToolkit.Client.Editor
                 return _grid.WorldAABB.Center;
             var camera = MyAPIGateway.Session?.Camera;
             return camera != null ? camera.Position : Vector3D.Zero;
+        }
+
+        void AddGizmoHint(string key, string text)
+        {
+            var hint = new HintViewModel { Key = key, Text = text, IsShown = false };
+            _gizmoHints.Add(hint);
+            _hints.Add(hint);
+        }
+
+        // They stay a few frames after the mouse leaves the gizmo, so they do not flicker at its edge.
+        void ShowGizmoHints()
+        {
+            _gizmoHintFrames = CellGizmo.TakeHadMouse() ? GIZMO_HINT_FRAMES : Math.Max(0, _gizmoHintFrames - 1);
+            bool shown = _gizmoHintFrames > 0;
+            foreach (HintViewModel hint in _gizmoHints)
+                if (hint.IsShown != shown)
+                    hint.IsShown = shown;
         }
 
         void AddHint(Keybind bind, string text)
@@ -425,7 +482,7 @@ namespace BuildersToolkit.Client.Editor
         void CopySelection()
         {
             Clipboard clipboard = AcruxAppSession.Tools?.Clipboard;
-            if (clipboard == null || _selection == null || _placement.IsActive || !_selection.HasConfirmed)
+            if (clipboard == null || _selection == null || Placing != null || !_selection.HasConfirmed)
                 return;
             clipboard.Copy(_grid, _selection.ConfirmedRegions);
             AudioHelper.Play(AudioHelper.HudClick);
@@ -436,7 +493,7 @@ namespace BuildersToolkit.Client.Editor
         void Lift(bool cut)
         {
             Clipboard clipboard = AcruxAppSession.Tools?.Clipboard;
-            if (clipboard == null || _selection == null || _placement.IsActive || !_selection.HasConfirmed)
+            if (clipboard == null || _selection == null || Placing != null || !_selection.HasConfirmed)
                 return;
             var regions = new List<BoundingBoxI>(_selection.ConfirmedRegions);
             Vector3I origin = ClipboardContent.Bounds(regions).Min;
@@ -447,6 +504,7 @@ namespace BuildersToolkit.Client.Editor
                     return;
                 _tools[_currentTool].Cancel();
                 _selection.Clear();
+                _shapePlacement.End();
                 placement.Begin(content, origin, !cut);
             }, !cut);
             AudioHelper.Play(AudioHelper.HudClick);
@@ -472,6 +530,7 @@ namespace BuildersToolkit.Client.Editor
                 return;
             }
             _tools[_currentTool].Cancel();
+            _shapePlacement.End();
             _placement.Begin(content, PasteAnchor(content), false);
             AudioHelper.Play(AudioHelper.HudClick);
         }
@@ -511,11 +570,16 @@ namespace BuildersToolkit.Client.Editor
                 FailureToast.Show("Nothing to shrink to: the box holds no blocks");
         }
 
+        // At most one floats: starting one ends the other.
+        IEditorPlacement Placing => _placement != null && _placement.IsActive ? _placement
+            : _shapePlacement != null && _shapePlacement.IsActive ? (IEditorPlacement)_shapePlacement : null;
+
         void CancelPlacement()
         {
-            if (_placement == null || !_placement.IsActive)
+            IEditorPlacement placing = Placing;
+            if (placing == null)
                 return;
-            _placement.End();
+            placing.End();
             AudioHelper.Play(AudioHelper.HudClick);
         }
 
@@ -546,10 +610,24 @@ namespace BuildersToolkit.Client.Editor
                 return;
             _shown.MoveToMergedGrid();
             _shown._selection?.Draw();
-            if (_shown._placement != null && _shown._placement.IsActive)
-                _shown._placement.Draw();
+            IEditorPlacement placing = _shown.Placing;
+            if (placing != null)
+                placing.Draw();
             else
                 _shown._tools[_shown._currentTool].Draw(_shown._aim);
+            _shown.DrawLoading(placing != null && placing.IsLoading);
+        }
+
+        // The wheel shows only for a load the player can notice, as JobClient's does.
+        void DrawLoading(bool loading)
+        {
+            if (!loading)
+            {
+                _loadingFrames = 0;
+                return;
+            }
+            if (++_loadingFrames >= LOADING_WHEEL_FRAMES)
+                WaitingIndicator.Draw("Loading preview");
         }
 
         static void ToggleSymmetry()
@@ -571,7 +649,7 @@ namespace BuildersToolkit.Client.Editor
             _settings.ToolName = tool.Name.ToUpperInvariant();
             RefreshToolSettings(tool);
             _model.HasSelection = _selection != null && !_selection.IsEmpty;
-            bool placing = _placement != null && _placement.IsActive;
+            bool placing = Placing != null;
             bool confirmed = _selection != null && _selection.HasConfirmed;
             if (placing && !_placementOptionsOpened)
                 _model.PlacementOptions.IsOpen = true;
@@ -592,6 +670,8 @@ namespace BuildersToolkit.Client.Editor
                 "Copy Air: " + PlacementOptions.YesNo(PlacementOptions.CopyEmpty);
             _clipboard.Refresh();
             _environment.Refresh();
+            _fill.UseGridSize(_grid?.GridSizeEnum);
+            _fill.Refresh();
             _model.CanUndo = JobClient.UndoCount > 0;
             _model.CanRedo = JobClient.RedoCount > 0;
 
@@ -619,6 +699,11 @@ namespace BuildersToolkit.Client.Editor
                 footer.SpeedPosition = position;
                 footer.SpeedText = _camera.Speed.ToString(_camera.Speed < 10f ? "0.0" : "0") + " m/s";
             }
+            string job = JobClient.Progress;
+            if (footer.HasJob != (job != null))
+                footer.HasJob = job != null;
+            if (job != null && footer.JobText != job)
+                footer.JobText = job;
         }
 
         // The window shows the current tool's sections, each kept in step by its own refresh.
@@ -682,6 +767,7 @@ namespace BuildersToolkit.Client.Editor
             if (!hasFocus)
                 EndDrag();
             _camera.Update();
+            ShowGizmoHints();
         }
 
         protected override void OnHandleInput()
@@ -692,18 +778,41 @@ namespace BuildersToolkit.Client.Editor
                 return;
             }
             MoveToMergedGrid();
+            // Typed characters come from the held keys once a frame: SE gives its own text only to its own text boxes.
+            _input?.AdvanceFrame();
             Vector2 cursor;
             if (!MyScreenSpace.TryGetCursorPositionPixels(out cursor))
                 cursor = MyScreenSpace.NormalizedToPixels(new Vector2(0.5f));
+            // A question takes every input but closing the editor until it is answered; Escape is No.
+            if (_view != null && _view.ConfirmElement.IsOpen)
+            {
+                if (MyAPIGateway.Input.IsNewKeyPressed(MyKeys.Escape))
+                    _view.ConfirmElement.Close(MessageBoxResult.Cancel);
+                else
+                    _tree?.HandleInput(_input);
+                return;
+            }
             bool wasDragging = _camera.IsDragging;
             // A camera drag keeps the mouse until it ends, even across the panels.
             if (!wasDragging)
                 _tree?.HandleInput(_input);
+            // While a text field (a number box's too) takes the keys, they type into it: no shortcut, camera flight or
+            // tool key acts on them. Any other focused control, such as a toolbar button just clicked, leaves them be.
+            bool typing = _tree != null && _tree.HasKeyboardFocus && _tree.FocusedElement is TextBox;
+            // The HUD's Undo skips screens with a cursor (HudOverlay.HandleUndo): the editor takes the same keys itself.
+            if (!typing && Keybinds.Global.Redo.IsNewPressed())
+            {
+                if (JobClient.RedoCount > 0)
+                    JobClient.Redo();
+            }
+            else if (!typing && Keybinds.Global.Undo.IsNewPressed() && JobClient.UndoCount > 0)
+                JobClient.Undo();
             var camera = MyAPIGateway.Session.Camera;
             Vector2 inViewport = camera != null ? cursor - camera.ViewportOffset : cursor;
             bool overUi = _view != null && _view.IsOverUi(inViewport);
-            _camera.HandleInput(cursor, overUi);
-            HandleToolInput(cursor, overUi);
+            _camera.HandleInput(cursor, overUi, !typing);
+            if (!typing)
+                HandleToolInput(cursor, overUi);
             // The game's cursor cannot be held in place by a mod: it is hidden while the mouse turns or pans the
             // camera, and shows again wherever the motion left it.
             if (wasDragging != _camera.IsDragging)
@@ -728,14 +837,15 @@ namespace BuildersToolkit.Client.Editor
                 return;
             }
             // A placement takes the mouse and the keys from the tool until it is pasted or dropped.
-            if (_placement.IsActive)
+            IEditorPlacement placing = Placing;
+            if (placing != null)
             {
                 if (free && Keybinds.Editor.ConfirmSelection.IsNewPressed())
-                    _placement.Paste(false);
+                    placing.Paste(false);
                 else if (Keybinds.Editor.CancelPlacement.IsNewPressed())
                     CancelPlacement();
                 else
-                    _placement.HandleInput(_aim, free);
+                    placing.HandleInput(_aim, free);
                 return;
             }
             if (free && Keybinds.Editor.ConfirmSelection.IsNewPressed())
@@ -774,6 +884,7 @@ namespace BuildersToolkit.Client.Editor
 
         protected override void OnClosed(bool isUnloading)
         {
+            EditorConfirm.SetHost(null);
             var session = MyAPIGateway.Session;
             if (_restoreCamera && !isUnloading && session != null && _character != null && !_character.MarkedForClose)
             {
@@ -801,11 +912,14 @@ namespace BuildersToolkit.Client.Editor
             _weatherIds = null;
             _placement?.Dispose();
             _placement = null;
+            _shapePlacement?.Dispose();
+            _shapePlacement = null;
             _selection?.Dispose();
             _selection = null;
             _clipboard?.Dispose();
             _clipboard = null;
             _environment = null;
+            _fill = null;
             _view?.Dispose();
             _tree = null;
             _view = null;
@@ -813,6 +927,7 @@ namespace BuildersToolkit.Client.Editor
             _settings = null;
             _input = null;
             _toolItems.Clear();
+            _gizmoHints.Clear();
             _hints.Clear();
             _character = null;
             _grid = null;

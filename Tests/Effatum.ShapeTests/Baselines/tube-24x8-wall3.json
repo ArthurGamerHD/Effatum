@@ -1,0 +1,16 @@
+{
+  "Blocks": 1920,
+  "Spikes": 0,
+  "Holes": 0,
+  "Outside": 64,
+  "Overfill": 156.5,
+  "Underfill": 253,
+  "Milliseconds": 482,
+  "Pieces": {
+    "Box": 1088,
+    "HalfBox": 320,
+    "Slope": 256,
+    "Slope2Base": 128,
+    "Slope2Tip": 128
+  }
+}

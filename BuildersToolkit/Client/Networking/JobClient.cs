@@ -29,6 +29,20 @@ namespace BuildersToolkit.Client.Networking
             public bool ShowsSuccess;
             public DateTime Sent;
             public DateTime Heard;
+            public int Step;
+            public int Steps;
+        }
+
+        /// <summary>How far a long job sent from here has gone, as the server last said ("Running job 2/9"), or null.</summary>
+        public static string Progress
+        {
+            get
+            {
+                foreach (var job in Pending.Values)
+                    if (job.Steps > 1)
+                        return "Running job " + job.Step + "/" + job.Steps;
+                return null;
+            }
         }
 
         public static bool IsWaiting
@@ -141,6 +155,19 @@ namespace BuildersToolkit.Client.Networking
             if (report == null || report.RequestId == null || !Pending.TryGetValue(report.RequestId, out job))
                 return;
             job.Heard = MyAPIGateway.Session.GameDateTime;
+            Pending[report.RequestId] = job;
+        }
+
+        [NetworkCallback(typeof(JobStepPacket), NetworkCallbackFilter.FromServer | NetworkCallbackFilter.IsClient)]
+        internal static void OnStep(ReceivedPacketEventArgs args)
+        {
+            var report = args.UnWrap<JobStepPacket>();
+            PendingJob job;
+            if (report == null || report.RequestId == null || !Pending.TryGetValue(report.RequestId, out job))
+                return;
+            job.Heard = MyAPIGateway.Session.GameDateTime;
+            job.Step = report.Step;
+            job.Steps = report.Steps;
             Pending[report.RequestId] = job;
         }
 

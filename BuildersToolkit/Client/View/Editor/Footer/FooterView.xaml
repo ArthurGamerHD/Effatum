@@ -20,7 +20,7 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="viewModel:HintViewModel">
-            <StackPanel Orientation="Horizontal" Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsShown}">
               <Border Classes="editor-key">
                 <TextBlock Classes="editor-key-text" Text="{Binding Key}" />
               </Border>
@@ -30,6 +30,8 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <TextBlock Classes="editor-text" Text="{Binding JobText}" IsVisible="{Binding HasJob}"
+                   Margin="0 0 16 0" VerticalAlignment="Center" />
         <TextBlock Classes="editor-text" Text="Speed" VerticalAlignment="Center" />
         <Slider Classes="editor-speed" Minimum="0" Maximum="1" Value="{Binding SpeedPosition, Mode=TwoWay}" />
         <TextBlock Classes="editor-text" Text="{Binding SpeedText}" Width="80" VerticalAlignment="Center" />

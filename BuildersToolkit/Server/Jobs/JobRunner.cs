@@ -44,6 +44,9 @@ namespace BuildersToolkit.Server.Jobs
         /// <summary>Every few seconds, for each job running or waiting: tell its sender it is not lost.</summary>
         public static event Action<ulong, string> StillWorking;
 
+        /// <summary>A job of more than one step went on to the next: tell its sender (step, steps).</summary>
+        public static event Action<ulong, string, int, int> Stepped;
+
         public static bool IsBusy => _current != null || Queue.Count > 0;
 
         /// <returns>False when the player already has too many jobs waiting.</returns>
@@ -71,6 +74,7 @@ namespace BuildersToolkit.Server.Jobs
             _current = null;
             Finished = null;
             StillWorking = null;
+            Stepped = null;
         }
 
         public static void Update()
@@ -86,9 +90,23 @@ namespace BuildersToolkit.Server.Jobs
                     _current = Queue.Dequeue();
                 }
 
-                if (!Step(_current))
+                QueuedJob running = _current;
+                bool goesOn = Step(running);
+                ReportStep(running);
+                if (!goesOn)
                     return;
             }
+        }
+
+        static void ReportStep(QueuedJob job)
+        {
+            JobContext context = job.Context;
+            if (!context.StepChanged)
+                return;
+            context.StepChanged = false;
+            var stepped = Stepped;
+            if (stepped != null && context.StepCount > 1)
+                stepped(job.Sender, job.RequestId, context.CurrentStep, context.StepCount);
         }
 
         static void ReportStillWorking()

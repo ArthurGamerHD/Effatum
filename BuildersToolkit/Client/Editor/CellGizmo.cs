@@ -11,6 +11,22 @@ using VRageMath;
 
 namespace BuildersToolkit.Client.Editor
 {
+    /// <summary>The modifiers held through a gizmo drag, as image editors and CAD programs take them.</summary>
+    [Flags]
+    enum GizmoModifiers
+    {
+        None = 0,
+
+        /// <summary>Shift: a resize keeps the box's proportions; a move keeps to one axis.</summary>
+        Constrain = 1,
+
+        /// <summary>Alt: a resize goes both ways about the box's centre; a move of the centre moves faces only.</summary>
+        Centre = 2,
+
+        /// <summary>Ctrl: no snapping, where there is any to leave off (free moves and turns).</summary>
+        Free = 4
+    }
+
     /// <summary>What a <see cref="CellGizmo"/> moves: points on the context grid it shows as nodes.</summary>
     interface IGizmoTarget
     {
@@ -28,8 +44,15 @@ namespace BuildersToolkit.Client.Editor
         /// <summary>A drag begins: what it moves is kept as it is now, for <see cref="Drag"/> to move from.</summary>
         void BeginDrag();
 
-        /// <summary>The drag of <paramref name="node"/> has gone <paramref name="offset"/> cells since it began.</summary>
-        void Drag(int node, Vector3I offset);
+        /// <summary>Whether dragging the node resizes what it moves (a box's corner) rather than moving it.</summary>
+        bool Resizes(int node);
+
+        /// <summary>
+        /// The drag of <paramref name="node"/> has gone <paramref name="offset"/> cells since it began, with
+        /// <paramref name="modifiers"/> held; <paramref name="facing"/> is the side, along each axis, its handles point
+        /// to.
+        /// </summary>
+        void Drag(int node, Vector3I offset, GizmoModifiers modifiers, Vector3I facing);
 
         /// <summary>Whether the gizmo has rings that turn what it moves.</summary>
         bool CanRotate { get; }
@@ -49,6 +72,9 @@ namespace BuildersToolkit.Client.Editor
         /// <paramref name="radians"/> since it began, right-handed.
         /// </summary>
         void RotateFree(int axis, double radians);
+
+        /// <summary>The drag of <paramref name="node"/> has gone <paramref name="cells"/> since it began, unsnapped.</summary>
+        void DragFree(int node, Vector3D cells);
     }
 
     /// <summary>
@@ -89,6 +115,11 @@ namespace BuildersToolkit.Client.Editor
         // Far off along an axis seen end on, a cursor ray meets it a long way out.
         const int MAX_DRAG_CELLS = 256;
 
+        // A free turn with Shift held goes in steps of this many radians (15 degrees).
+        const double TURN_STEP = Math.PI / 12;
+
+        static bool _hadMouse;
+
         static readonly MyStringId Material = MyStringId.GetOrCompute("Square");
         static readonly Color[] AxisColors = { new Color(230, 60, 60), new Color(60, 200, 60), new Color(60, 110, 240) };
         static readonly Color HoverColor = new Color(255, 220, 60);
@@ -120,6 +151,7 @@ namespace BuildersToolkit.Client.Editor
         Vector3I _dragSigns;
         Vector2D _dragStart;
         int _dragTurns;
+        bool _dragFreeTurn;
         MatrixD _dragFrame;
 
         public CellGizmo(IMyCubeGrid grid, IGizmoTarget target) : this(() => grid.WorldMatrix, grid.GridSize, target)
@@ -138,6 +170,31 @@ namespace BuildersToolkit.Client.Editor
 
         /// <summary>Whether a handle is under the cursor or being dragged: the mouse is the gizmo's.</summary>
         public bool HasMouse => _hover != Part.None || _drag != Part.None;
+
+        /// <summary>
+        /// Whether any gizmo has had the mouse since the last call: the editor shows what the modifiers do then.
+        /// </summary>
+        public static bool TakeHadMouse()
+        {
+            bool had = _hadMouse;
+            _hadMouse = false;
+            return had;
+        }
+
+        static GizmoModifiers HeldModifiers()
+        {
+            var input = MyAPIGateway.Input;
+            if (input == null)
+                return GizmoModifiers.None;
+            var held = GizmoModifiers.None;
+            if (input.IsAnyShiftKeyPressed())
+                held |= GizmoModifiers.Constrain;
+            if (input.IsAnyAltKeyPressed())
+                held |= GizmoModifiers.Centre;
+            if (input.IsAnyCtrlKeyPressed())
+                held |= GizmoModifiers.Free;
+            return held;
+        }
 
         /// <summary>Something new to move: the gizmo goes back to the target's default node.</summary>
         public void Reset()
@@ -164,6 +221,7 @@ namespace BuildersToolkit.Client.Editor
             Keybind use = Keybinds.Editor.UseTool;
             if (_drag != Part.None)
             {
+                _hadMouse = true;
                 if (!use.IsHeld(false))
                     _drag = Part.None;
                 else if (aim.HasRay)
@@ -173,7 +231,9 @@ namespace BuildersToolkit.Client.Editor
             _hover = free && aim.HasRay ? Pick(aim.Ray, camera.Position, out _hoverNode) : Part.None;
             if (_hover == Part.None)
                 return false;
-            if (!use.IsNewPressed())
+            _hadMouse = true;
+            // Over a handle the click is the gizmo's, whatever modifiers come with it.
+            if (!use.IsNewPressed(Modifiers.Ctrl | Modifiers.Shift | Modifiers.Alt))
                 return true;
             if (_hover == Part.Node)
             {
@@ -198,6 +258,7 @@ namespace BuildersToolkit.Client.Editor
             _dragSigns = signs;
             _dragStart = start;
             _dragTurns = 0;
+            _dragFreeTurn = false;
             _dragFrame = _frame();
             _target.BeginDrag();
         }
@@ -213,33 +274,55 @@ namespace BuildersToolkit.Client.Editor
                 UpdateTurn(_drag - Part.RingX, delta.X);
                 return;
             }
-            double size = _cellSize;
-            var offset = Vector3I.Zero;
+            GizmoModifiers modifiers = HeldModifiers();
+            var metres = Vector3D.Zero;
             if (_drag <= Part.AxisZ)
-            {
-                offset[_drag - Part.AxisX] = Cells(delta.X, size);
-            }
+                metres.SetDim(_drag - Part.AxisX, delta.X);
             else
             {
                 int normal = _drag - Part.PlaneX;
-                offset[(normal + 1) % 3] = Cells(delta.X, size);
-                offset[(normal + 2) % 3] = Cells(delta.Y, size);
+                metres.SetDim((normal + 1) % 3, delta.X);
+                metres.SetDim((normal + 2) % 3, delta.Y);
+                // Shift keeps a move to the axis it has gone furthest along; a resize keeps proportions instead.
+                if ((modifiers & GizmoModifiers.Constrain) != 0 && !_target.Resizes(_dragNode))
+                {
+                    if (Math.Abs(delta.X) >= Math.Abs(delta.Y))
+                        metres.SetDim((normal + 2) % 3, 0);
+                    else
+                        metres.SetDim((normal + 1) % 3, 0);
+                }
             }
-            _target.Drag(_dragNode, offset);
+
+            var free = _target as IFreeGizmoTarget;
+            if ((modifiers & GizmoModifiers.Free) != 0 && free != null)
+            {
+                Vector3D cells = metres / _cellSize;
+                free.DragFree(_dragNode, Vector3D.Clamp(cells, new Vector3D(-MAX_DRAG_CELLS), new Vector3D(MAX_DRAG_CELLS)));
+                return;
+            }
+            var offset = new Vector3I(Cells(metres.X, _cellSize), Cells(metres.Y, _cellSize), Cells(metres.Z, _cellSize));
+            _target.Drag(_dragNode, offset, modifiers, _dragSigns);
         }
 
         void UpdateTurn(int axis, double radians)
         {
             radians = Math.IEEERemainder(radians, 2 * Math.PI);
+            GizmoModifiers modifiers = HeldModifiers();
             var free = _target as IFreeGizmoTarget;
-            if (free != null && free.FreeRotation)
+            // Ctrl turns the other way of the two: snapped where the target turns freely, freely where it snaps.
+            bool freely = free != null && free.FreeRotation != ((modifiers & GizmoModifiers.Free) != 0);
+            if (freely)
             {
+                if ((modifiers & GizmoModifiers.Constrain) != 0)
+                    radians = Math.Round(radians / TURN_STEP) * TURN_STEP;
                 free.RotateFree(axis, radians);
+                _dragFreeTurn = true;
                 return;
             }
             int turns = ((int)Math.Round(radians / (Math.PI / 2)) % 4 + 4) % 4;
-            if (turns == _dragTurns)
+            if (turns == _dragTurns && !_dragFreeTurn)
                 return;
+            _dragFreeTurn = false;
             _dragTurns = turns;
             Vector3I unit = Vector3I.Zero;
             unit[axis] = 1;

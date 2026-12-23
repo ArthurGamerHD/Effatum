@@ -6,6 +6,7 @@
         xmlns:controls="using:BuildersToolkit.Client.Controls">
   <StyleInclude Source="/Data/Gui/Styles/Acrux/SpaceEngineers/SpaceEngineersStyle.xaml" />
   <StyleInclude Source="/Data/Gui/Styles/Controls/Expander.xaml" />
+  <StyleInclude Source="/Data/Gui/Styles/Acrux/Addons/SpaceEngineers/ColorPicker.xaml" />
 
   <Style Selector="Window.editor">
     <Setter Property="Background" Value="#00000000" />
@@ -94,6 +95,12 @@
     <Setter Property="Maximum" Value="100000" />
     <Setter Property="Increment" Value="1" />
   </Style>
+  <!-- A shape's own numbers (exponent, loops, rounding...) take fractions. -->
+  <Style Selector="NumericUpDown.shape-parameter">
+    <Setter Property="FormatString" Value="0.##" />
+    <Setter Property="Increment" Value="0.1" />
+  </Style>
+
   <Style Selector="NumericUpDown.editor-cell TextBox.numeric-input">
     <Setter Property="Width" Value="62" />
   </Style>

@@ -1,0 +1,24 @@
+{
+  "Blocks": 3936,
+  "Spikes": 0,
+  "Holes": 0,
+  "Outside": 0,
+  "Overfill": 0,
+  "Underfill": 380.3,
+  "Milliseconds": 709,
+  "Pieces": {
+    "Box": 2648,
+    "Corner2Base": 24,
+    "Corner2Tip": 72,
+    "HalfBox": 296,
+    "HalfSlopeBox": 160,
+    "HalfSlopedCornerBase": 24,
+    "HalfSlopeInverted": 80,
+    "InvCorner2Tip": 24,
+    "Slope2Base": 160,
+    "Slope2Tip": 160,
+    "SlopedCorner": 96,
+    "SlopedCornerBase": 96,
+    "SlopedCornerTip": 96
+  }
+}

@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The shape solver (Common/Editing) compiled outside the game, against the game's own VRage assemblies.
+    Point SpaceEngineersBin64 at the game's Bin64 folder if it is not in the default Steam library:
+    dotnet test -p:SpaceEngineersBin64=/path/to/SpaceEngineers/Bin64
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);CS0618;MSB3270</NoWarn>
+    <SpaceEngineersBin64 Condition="'$(SpaceEngineersBin64)' == '' And '$(OS)' == 'Windows_NT'">C:\Program Files (x86)\Steam\steamapps\common\SpaceEngineers\Bin64</SpaceEngineersBin64>
+    <SpaceEngineersBin64 Condition="'$(SpaceEngineersBin64)' == ''">$(HOME)/.local/share/Steam/steamapps/common/SpaceEngineers/Bin64</SpaceEngineersBin64>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../BuildersToolkit/Common/Editing/ShapeCells.cs" Link="Solver/ShapeCells.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Editing/SmoothRules.cs" Link="Solver/SmoothRules.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Editing/ArmorShapes.cs" Link="Solver/ArmorShapes.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Editing/ShapeCancel.cs" Link="Solver/ShapeCancel.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="VRage.Math" HintPath="$(SpaceEngineersBin64)/VRage.Math.dll" />
+    <Reference Include="VRage.Game" HintPath="$(SpaceEngineersBin64)/VRage.Game.dll" />
+    <Reference Include="VRage.Library" HintPath="$(SpaceEngineersBin64)/VRage.Library.dll" />
+    <Reference Include="VRage" HintPath="$(SpaceEngineersBin64)/VRage.dll" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <Target Name="CheckSpaceEngineersBin64" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(SpaceEngineersBin64)/VRage.Game.dll')">
+    <Error Text="Space Engineers' Bin64 was not found at '$(SpaceEngineersBin64)': pass -p:SpaceEngineersBin64=&lt;path to SpaceEngineers/Bin64&gt;" />
+  </Target>
+</Project>

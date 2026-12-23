@@ -3,6 +3,7 @@ using Acrux.Core.Input;
 using Adk.Mvvm;
 using BuildersToolkit.Client.ViewModel.Editor.Clipboard;
 using BuildersToolkit.Client.ViewModel.Editor.ContextGrid;
+using BuildersToolkit.Client.ViewModel.Editor.Fill;
 using BuildersToolkit.Client.ViewModel.Editor.Footer;
 using BuildersToolkit.Client.ViewModel.Editor.PlacementOptions;
 using BuildersToolkit.Client.ViewModel.Editor.SelectionOptions;
@@ -26,6 +27,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor
             PlacementOptions = windows.PlacementOptions;
             Clipboard = windows.Clipboard;
             ContextGrid = windows.ContextGrid;
+            Fill = windows.Fill;
             Environment = windows.Environment;
             Footer = windows.Footer;
             Failure = windows.Failure;
@@ -45,6 +47,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor
             ForwardCanOpen(PlacementOptions, nameof(CanOpenPlacementOptions));
             ForwardCanOpen(Clipboard, nameof(CanOpenClipboard));
             ForwardCanOpen(ContextGrid, nameof(CanOpenContextGrid));
+            ForwardCanOpen(Fill, nameof(CanOpenFill));
             ForwardCanOpen(Environment, nameof(CanOpenEnvironment));
         }
 
@@ -54,6 +57,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor
         public PlacementOptionsViewModel PlacementOptions { get; }
         public ClipboardViewModel Clipboard { get; }
         public ContextGridViewModel ContextGrid { get; }
+        public FillViewModel Fill { get; }
         public EnvironmentViewModel Environment { get; }
         public FooterViewModel Footer { get; }
         public FailureToastViewModel Failure { get; }
@@ -83,6 +87,8 @@ namespace BuildersToolkit.Client.ViewModel.Editor
         public ICommand OpenClipboardCommand => Clipboard.OpenCommand;
         public bool CanOpenContextGrid => ContextGrid.CanOpen;
         public ICommand OpenContextGridCommand => ContextGrid.OpenCommand;
+        public bool CanOpenFill => Fill.CanOpen;
+        public ICommand OpenFillCommand => Fill.OpenCommand;
         public bool CanOpenEnvironment => Environment.CanOpen;
         public ICommand OpenEnvironmentCommand => Environment.OpenCommand;
 
@@ -123,6 +129,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor
         public PlacementOptionsViewModel PlacementOptions;
         public ClipboardViewModel Clipboard;
         public ContextGridViewModel ContextGrid;
+        public FillViewModel Fill;
         public EnvironmentViewModel Environment;
         public FooterViewModel Footer;
         public FailureToastViewModel Failure;

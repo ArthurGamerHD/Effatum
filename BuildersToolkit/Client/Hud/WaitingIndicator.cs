@@ -23,7 +23,8 @@ namespace BuildersToolkit.Client.Hud
 
         static Vector2 _textureSize;
 
-        public static void Draw()
+        /// <param name="text">Under the wheel: "Working..." unless given.</param>
+        public static void Draw(string text = TEXT)
         {
             if (_textureSize == Vector2.Zero)
                 _textureSize = MyScreenSpaceSprite.GetTextureSize(Wheel);
@@ -39,7 +40,7 @@ namespace BuildersToolkit.Client.Hud
             DrawWheel(center, 0.6f * SCALE, -angle * 1.1f);
             DrawWheel(center, 0.36f * SCALE, angle * 1.2f);
 
-            MyScreenSpaceText.Draw(LABEL_FONT, TEXT, Position + new Vector2(0f, LABEL_OFFSET), LABEL_SCALE, Color.White,
+            MyScreenSpaceText.Draw(LABEL_FONT, text, Position + new Vector2(0f, LABEL_OFFSET), LABEL_SCALE, Color.White,
                 MyGuiDrawAlignEnum.HORISONTAL_CENTER_AND_VERTICAL_CENTER);
         }
 

@@ -52,10 +52,10 @@ namespace BuildersToolkit.Server.Editing
                 context.Outcome = JobOutcome.Failed("Nothing to copy: no block lies entirely inside the selection");
                 yield break;
             }
-            if (count > JobLimits.MAX_PLACED_BLOCKS)
+            if (count > EditLimits.MAX_BLOCKS)
             {
                 context.Outcome = JobOutcome.Failed("The selection holds " + count + " blocks: at most " +
-                                                    JobLimits.MAX_PLACED_BLOCKS + " can be copied");
+                                                    EditLimits.MAX_BLOCKS + " can be copied");
                 yield break;
             }
 
@@ -162,8 +162,11 @@ namespace BuildersToolkit.Server.Editing
             });
 
             var removing = new List<IMySlimBlock>(overridden);
+            int removeSteps = (removing.Count + PlacementEdit.REMOVE_BATCH - 1) / PlacementEdit.REMOVE_BATCH;
+            int steps = removeSteps + GridMerge.Steps(builders.Count);
             for (int i = 0; i < removing.Count; i += PlacementEdit.REMOVE_BATCH)
             {
+                context.Step(i / PlacementEdit.REMOVE_BATCH + 1, steps);
                 PlacementEdit.Remove(grid, removing, i, PlacementEdit.REMOVE_BATCH);
                 yield return JobStep.Next;
             }
@@ -179,6 +182,7 @@ namespace BuildersToolkit.Server.Editing
                 }
                 int chunkFailed;
                 bool chunkGroupsLost;
+                context.Step(removeSteps + GridMerge.Step(next), steps);
                 next += GridMerge.Add(grid, builders, groups, next, out chunkFailed, out chunkGroupsLost);
                 failed += chunkFailed;
                 groupsLost |= chunkGroupsLost;

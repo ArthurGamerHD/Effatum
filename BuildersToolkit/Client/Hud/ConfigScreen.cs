@@ -127,6 +127,8 @@ namespace BuildersToolkit.Client.Hud
             var input = MyAPIGateway.Input;
             if (input == null)
                 return;
+            // Typed characters come from the held keys once a frame: SE gives its own text only to its own text boxes.
+            _input?.AdvanceFrame();
             bool confirming = _root != null && _root.ConfirmElement.IsOpen;
             if (_capturing != null && !confirming)
             {

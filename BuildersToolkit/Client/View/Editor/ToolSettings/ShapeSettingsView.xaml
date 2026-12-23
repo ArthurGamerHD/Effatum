@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.ToolSettings"
+             x:Class="BuildersToolkit.Client.View.Editor.ToolSettings.ShapeSettingsView"
+             x:DataType="viewModel:ShapeSettingsViewModel"
+             Design.DataContext="{x:Static viewModel:ShapeSettingsViewModelPreview.Default}">
+  <!-- Design only: the editor's styles, which the view takes from EditorView's window at run time. -->
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+
+  <!-- The shape, its size (one diameter, or width, height and depth apart), its own numbers and hollow or solid; the
+       Fill window gives what it is built of. -->
+  <StackPanel Spacing="8">
+    <TextBlock Classes="editor-section" Text="Shape" />
+    <Grid ColumnDefinitions="*,8,Auto">
+      <ComboBox x:Name="ShapeBox" Grid.Column="0" Classes="editor-mode" ItemsSource="{Binding Shapes}"
+                SelectedIndex="{Binding ShapeIndex, Mode=TwoWay}" />
+      <TextBlock Grid.Column="2" Classes="editor-text" Text="Shape" VerticalAlignment="Center" />
+    </Grid>
+    <Grid ColumnDefinitions="Auto,8,*" ToolTip.Tip="Width, height and depth set apart; otherwise one diameter every way"
+          ToolTip.ShowDelay="333">
+      <ToggleSwitch Grid.Column="0" Classes="editor-check" IsChecked="{Binding SeparateXyz, Mode=TwoWay}" />
+      <TextBlock Grid.Column="2" Classes="editor-text" Text="Separate XYZ" VerticalAlignment="Center" />
+    </Grid>
+    <Grid ColumnDefinitions="Auto,8,*" IsVisible="{Binding UsesDiameter}"
+          ToolTip.Tip="The shape's size every way, in blocks" ToolTip.ShowDelay="333">
+      <NumericUpDown Grid.Column="0" Classes="editor-cell" Value="{Binding Diameter, Mode=TwoWay}" />
+      <TextBlock Grid.Column="2" Classes="editor-text" Text="Diameter" VerticalAlignment="Center" />
+    </Grid>
+    <Grid ColumnDefinitions="Auto,6,Auto,6,Auto,8,*" IsVisible="{Binding SeparateXyz}"
+          ToolTip.Tip="Width and depth across the face the shape stands on, height out from it, in blocks"
+          ToolTip.ShowDelay="333">
+      <NumericUpDown Grid.Column="0" Classes="editor-cell" Value="{Binding Width, Mode=TwoWay}" />
+      <NumericUpDown Grid.Column="2" Classes="editor-cell" Value="{Binding Height, Mode=TwoWay}"
+                     IsEnabled="{Binding HasHeight}" />
+      <NumericUpDown Grid.Column="4" Classes="editor-cell" Value="{Binding Depth, Mode=TwoWay}" />
+      <TextBlock Grid.Column="6" Classes="editor-text" Text="Size" VerticalAlignment="Center" />
+    </Grid>
+    <Grid ColumnDefinitions="Auto,8,*" IsVisible="{Binding HasParameter}">
+      <NumericUpDown Grid.Column="0" Classes="editor-cell shape-parameter" Value="{Binding Parameter, Mode=TwoWay}" />
+      <TextBlock Grid.Column="2" Classes="editor-text" Text="{Binding ParameterLabel}" VerticalAlignment="Center" />
+    </Grid>
+    <Grid ColumnDefinitions="Auto,8,*" IsVisible="{Binding IsTorus}"
+          ToolTip.Tip="The ring's thickness up set apart from across" ToolTip.ShowDelay="333">
+      <ToggleSwitch Grid.Column="0" Classes="editor-check" IsChecked="{Binding SeparateHv, Mode=TwoWay}" />
+      <TextBlock Grid.Column="2" Classes="editor-text" Text="Separate HV" VerticalAlignment="Center" />
+    </Grid>
+    <Grid ColumnDefinitions="Auto,8,*" IsVisible="{Binding HasParameter2}">
+      <NumericUpDown Grid.Column="0" Classes="editor-cell shape-parameter" Value="{Binding Parameter2, Mode=TwoWay}" />
+      <TextBlock Grid.Column="2" Classes="editor-text" Text="{Binding Parameter2Label}" VerticalAlignment="Center" />
+    </Grid>
+    <Grid ColumnDefinitions="Auto,8,*" IsVisible="{Binding CanSmooth}"
+          ToolTip.Tip="Edges get the armor slope or corner that fits the shape best (armor blocks only)"
+          ToolTip.ShowDelay="333">
+      <ToggleSwitch Grid.Column="0" Classes="editor-check" IsChecked="{Binding Smooth, Mode=TwoWay}" />
+      <TextBlock Grid.Column="2" Classes="editor-text" Text="Smooth edges" VerticalAlignment="Center" />
+    </Grid>
+    <Grid ColumnDefinitions="Auto,8,*" IsVisible="{Binding ShowsExact}"
+          ToolTip.Tip="Sizes snap to the proportions armor blocks build exactly, with no stepped faces"
+          ToolTip.ShowDelay="333">
+      <ToggleSwitch Grid.Column="0" Classes="editor-check" IsChecked="{Binding ExactProportions, Mode=TwoWay}" />
+      <TextBlock Grid.Column="2" Classes="editor-text" Text="Exact proportions" VerticalAlignment="Center" />
+    </Grid>
+    <Grid ColumnDefinitions="Auto,8,*" IsVisible="{Binding CanHollow}"
+          ToolTip.Tip="Only the shape's walls are built" ToolTip.ShowDelay="333">
+      <ToggleSwitch Grid.Column="0" Classes="editor-check" IsChecked="{Binding Hollow, Mode=TwoWay}" />
+      <TextBlock Grid.Column="2" Classes="editor-text" Text="Hollow" VerticalAlignment="Center" />
+    </Grid>
+    <Grid ColumnDefinitions="Auto,8,*" IsVisible="{Binding ShowsThickness}"
+          ToolTip.Tip="How thick the walls are, in blocks" ToolTip.ShowDelay="333">
+      <NumericUpDown Grid.Column="0" Classes="editor-cell" Value="{Binding Thickness, Mode=TwoWay}" />
+      <TextBlock Grid.Column="2" Classes="editor-text" Text="Wall thickness" VerticalAlignment="Center" />
+    </Grid>
+    <TextBlock Classes="editor-text" Text="{Binding CountText}" />
+  </StackPanel>
+</UserControl>

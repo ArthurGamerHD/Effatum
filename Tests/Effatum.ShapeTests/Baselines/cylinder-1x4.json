@@ -1,0 +1,12 @@
+{
+  "Blocks": 4,
+  "Spikes": 0,
+  "Holes": 0,
+  "Outside": 0,
+  "Overfill": 0.8,
+  "Underfill": 0,
+  "Milliseconds": 0,
+  "Pieces": {
+    "Box": 4
+  }
+}

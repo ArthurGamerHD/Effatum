@@ -1,0 +1,18 @@
+{
+  "Blocks": 737,
+  "Spikes": 0,
+  "Holes": 0,
+  "Outside": 0,
+  "Overfill": 0,
+  "Underfill": 35.8,
+  "Milliseconds": 112,
+  "Pieces": {
+    "Box": 371,
+    "Corner": 144,
+    "HalfBox": 6,
+    "InvCorner": 120,
+    "Slope": 48,
+    "Slope2Tip": 24,
+    "SlopedCornerTip": 24
+  }
+}

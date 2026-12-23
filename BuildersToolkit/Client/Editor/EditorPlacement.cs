@@ -17,7 +17,7 @@ namespace BuildersToolkit.Client.Editor
     /// centre, until pasted or dropped. Cut, Duplicate and Paste start one. The paste is the server's, of the copy it
     /// holds for the player (in the clipboard, or for Duplicate its own slot), which is the one shown.
     /// </summary>
-    sealed class EditorPlacement : IGizmoTarget, IDisposable
+    sealed class EditorPlacement : IEditorPlacement, IGizmoTarget
     {
         const float FRAME_WALL_ALPHA = 0.15f;
 
@@ -47,6 +47,8 @@ namespace BuildersToolkit.Client.Editor
 
         public bool IsActive => _content != null;
 
+        public bool IsLoading => IsActive && _preview.IsLoading;
+
         /// <summary>The blocks float with their box's lowest cell at <paramref name="anchor"/>.</summary>
         /// <param name="fromDuplicate">The server holds them in its duplicate slot, not the clipboard.</param>
         public void Begin(ClipboardContent content, Vector3I anchor, bool fromDuplicate)
@@ -69,14 +71,19 @@ namespace BuildersToolkit.Client.Editor
             _preview.Clear();
         }
 
-        /// <returns>Whether the gizmo has the mouse.</returns>
         public bool HandleInput(EditorAim aim, bool free)
         {
             return IsActive && _gizmo.HandleInput(aim, free);
         }
 
-        /// <param name="keepPlacing">Axiom's Paste Copy: the blocks stay floating for another paste.</param>
         public void Paste(bool keepPlacing)
+        {
+            if (!IsActive || _awaitingPaste)
+                return;
+            EditorConfirm.AskForLarge(_content.Blocks.Count, () => Send(keepPlacing));
+        }
+
+        void Send(bool keepPlacing)
         {
             if (!IsActive || _awaitingPaste)
                 return;
@@ -106,7 +113,6 @@ namespace BuildersToolkit.Client.Editor
             });
         }
 
-        /// <summary>Each frame with the world's billboards.</summary>
         public void Draw()
         {
             if (!IsActive)
@@ -189,7 +195,9 @@ namespace BuildersToolkit.Client.Editor
             _dragBox = Box;
         }
 
-        void IGizmoTarget.Drag(int node, Vector3I offset)
+        bool IGizmoTarget.Resizes(int node) => false;
+
+        void IGizmoTarget.Drag(int node, Vector3I offset, GizmoModifiers modifiers, Vector3I facing)
         {
             _anchor = _dragAnchor + offset;
         }

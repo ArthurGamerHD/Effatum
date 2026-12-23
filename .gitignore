@@ -6,3 +6,6 @@ acrux-ui.local
 *.local.ini
 /.claude
 se-source.local
+
+# Shape test pictures and summary, rewritten every run
+Tests/Effatum.ShapeTests/out/

@@ -159,6 +159,19 @@ namespace BuildersToolkit.Common.Networking
     }
 
     /// <summary>
+    /// A job of more than one step went on to the next: the editor shows "Running job <see cref="Step"/> of
+    /// <see cref="Steps"/>". It also tells the client the job is not lost.
+    /// </summary>
+    [ProtoContract]
+    [NetworkPayload(29)]
+    public partial class JobStepPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public int Step { get; set; }
+        [ProtoMember(3)] public int Steps { get; set; }
+    }
+
+    /// <summary>
     /// Place one block in a grid, touching it or not (Angel): <see cref="Min"/> and the orientation on the grid's
     /// axes, in the player's build colour.
     /// </summary>
@@ -298,6 +311,46 @@ namespace BuildersToolkit.Common.Networking
 
         /// <summary>From the duplicate slot (<see cref="CopyJobPacket.ToDuplicate"/>) instead of the clipboard.</summary>
         [ProtoMember(9)] public bool FromDuplicate { get; set; }
+    }
+
+    /// <summary>
+    /// Build a shape (<see cref="Editing.ShapeSpec"/>) of one-cell blocks of the definition
+    /// <see cref="TypeId"/>/<see cref="SubtypeId"/> into the cells it covers, in <see cref="ColorMaskHsv"/> and
+    /// <see cref="SkinSubtypeId"/>.
+    /// </summary>
+    [ProtoContract]
+    [NetworkPayload(28)]
+    public partial class ShapeJobPacket : IJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public long GridId { get; set; }
+
+        /// <summary>A <see cref="Editing.ShapeKind"/>.</summary>
+        [ProtoMember(3)] public int Kind { get; set; }
+
+        [ProtoMember(4)] public SerializableVector3I Anchor { get; set; }
+        [ProtoMember(5)] public SerializableVector3I Face { get; set; }
+        /// <summary>The box the shape fills, in its own frame (<see cref="Editing.ShapeSpec.Size"/>).</summary>
+        [ProtoMember(6)] public SerializableVector3I Size { get; set; }
+        [ProtoMember(8)] public bool Hollow { get; set; }
+        [ProtoMember(9)] public int Thickness { get; set; }
+        [ProtoMember(10)] public string TypeId { get; set; }
+        [ProtoMember(11)] public string SubtypeId { get; set; }
+        [ProtoMember(12)] public SerializableVector3 ColorMaskHsv { get; set; }
+
+        /// <summary>Cells already taken are left as they are; otherwise their blocks are replaced.</summary>
+        [ProtoMember(13)] public bool KeepExisting { get; set; }
+
+        /// <summary>An armor skin's subtype; empty for none.</summary>
+        [ProtoMember(14)] public string SkinSubtypeId { get; set; }
+
+        /// <summary>The shape's own numbers (<see cref="Editing.ShapeSpec.Parameter"/>).</summary>
+        [ProtoMember(15)] public float Parameter { get; set; }
+        [ProtoMember(16)] public float Parameter2 { get; set; }
+        [ProtoMember(17)] public bool SeparateHv { get; set; }
+
+        /// <summary>The server smooths the edges with the block's armor family (<see cref="Editing.ArmorFamily"/>).</summary>
+        [ProtoMember(18)] public bool Smooth { get; set; }
     }
 
     /// <summary>The server's answer to a job, to the player who sent it.</summary>
