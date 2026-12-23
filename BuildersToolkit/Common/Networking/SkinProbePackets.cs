@@ -4,6 +4,13 @@ using ProtoBuf;
 
 namespace BuildersToolkit.Common.Networking
 {
+    /// <summary>The probe grid the server makes (<c>Server.SkinProbe</c>), as every client knows it.</summary>
+    public static class SkinProbeGrid
+    {
+        /// <summary>The grid's name, by which every client hides it.</summary>
+        public const string NAME = "Effatum skin probe";
+    }
+
     /// <summary>
     /// A client asks which armor skins its player owns (<c>Server.SkinProbe</c>). Answered by a
     /// <see cref="SkinProbeGridPacket"/>, or straight by a <see cref="SkinProbeResultPacket"/> once known.

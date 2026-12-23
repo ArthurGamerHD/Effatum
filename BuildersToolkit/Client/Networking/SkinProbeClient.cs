@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using BuildersToolkit.Client.Editing;
 using BuildersToolkit.Common.Networking;
-using BuildersToolkit.Server;
 using Generated;
 using Sandbox.ModAPI;
 using VRage.Game.ModAPI;
@@ -93,7 +92,7 @@ namespace BuildersToolkit.Client.Networking
         static void OnEntityAdd(IMyEntity entity)
         {
             var grid = entity as IMyCubeGrid;
-            if (grid == null || (grid.DisplayName != SkinProbe.GRID_NAME && grid.CustomName != SkinProbe.GRID_NAME))
+            if (grid == null || (grid.DisplayName != SkinProbeGrid.NAME && grid.CustomName != SkinProbeGrid.NAME))
                 return;
             // At once, before the next physics step: the grid stands on its player.
             if (grid.Physics != null)

@@ -22,9 +22,6 @@ namespace BuildersToolkit.Server
     /// </summary>
     public static class SkinProbe
     {
-        /// <summary>The probe grid's name, by which every client hides it.</summary>
-        public const string GRID_NAME = "Effatum skin probe";
-
         // Long enough for the game to send the grid to a far client and its requests back.
         const int TIMEOUT_TICKS = 60 * 20;
 
@@ -87,7 +84,7 @@ namespace BuildersToolkit.Server
                 GridSizeEnum = MyCubeSize.Small,
                 IsStatic = true,
                 CreatePhysics = true,
-                DisplayName = GRID_NAME,
+                DisplayName = SkinProbeGrid.NAME,
                 PersistentFlags = MyPersistentEntityFlags2.Enabled | MyPersistentEntityFlags2.InScene,
                 PositionAndOrientation = new MyPositionAndOrientation(MatrixD.CreateTranslation(position))
             };
@@ -106,7 +103,7 @@ namespace BuildersToolkit.Server
                 grid.Physics.Enabled = false;
             grid.Save = false;
             // The builder's name alone gives way to a generated one.
-            grid.CustomName = GRID_NAME;
+            grid.CustomName = SkinProbeGrid.NAME;
             return grid;
         }
 
