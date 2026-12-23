@@ -7,9 +7,9 @@
 # texconv: TEXCONV_CMD, texconv(.exe) on PATH, or Assets/Textures/texconv.exe (run through wine off Windows).
 set -euo pipefail
 
-ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 SOURCE="$ROOT/Assets/Textures/Sprites"
-TARGET_ROOT="$ROOT/BuildersToolkit/BuildersToolkit/Content/Textures/BuildersToolkit"
+TARGET_ROOT="$ROOT/BuildersToolkit/Content/Textures/BuildersToolkit"
 
 if [[ -n "${TEXCONV_CMD:-}" ]]; then
   TEXCONV=("$TEXCONV_CMD")
