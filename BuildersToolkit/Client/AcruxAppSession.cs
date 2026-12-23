@@ -66,6 +66,7 @@ namespace BuildersToolkit
 
             UserSettings.Load();
             Keybinds.Load(Mod);
+            ModTexts.Load(ModContext.ModPathData);
         }
 
         void OnUiReady()
@@ -105,6 +106,7 @@ namespace BuildersToolkit
             {
                 JobServer.Update();
                 CharacterParking.Update();
+                SkinProbe.Update();
             }
             else
             {
@@ -112,6 +114,8 @@ namespace BuildersToolkit
                 BlocksAddedClient.Update();
             }
             WorldEnvironment.Update();
+            if (!MyAPIGateway.Utilities.IsDedicated)
+                SkinProbeClient.Update();
         }
 
         public override void HandleInput()
@@ -175,6 +179,9 @@ namespace BuildersToolkit
             JobServer.Unload();
             CharacterParking.Unload();
             EnvironmentServer.Unload();
+            SkinProbe.Unload();
+            SkinProbeClient.Unload();
+            ArmorSkins.Unload();
             WorldEnvironment.Unload();
             ParkedCharacters.Unload();
             JobClient.Unload();

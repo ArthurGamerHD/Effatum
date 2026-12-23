@@ -48,6 +48,9 @@ namespace BuildersToolkit.Client.Resources
                 case HudView.PANEL_OPACITY:
                     found = 0.9f;
                     break;
+                case Client.View.Converters.LocKeyConverter.KEY:
+                    found = new Client.View.Converters.LocKeyConverter();
+                    break;
                 default:
                     found = null;
                     break;

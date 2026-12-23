@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BuildersToolkit.Common.Editing;
 using BuildersToolkit.Common.Grids;
+using BuildersToolkit.Common;
 using BuildersToolkit.Common.Networking;
 using BuildersToolkit.Server.Editing;
 using BuildersToolkit.Server.Jobs;
@@ -461,19 +462,14 @@ namespace BuildersToolkit.Server
                     job.KeepExisting));
         }
 
-        // An armor skin (the game names them *_Armor) of a DLC the sender owns. Skins from the game inventory are not
-        // allowed: a mod cannot read a player's inventory to check them.
+        // An armor skin the sender owns, as SkinProbe found.
         static bool TryGetSkin(ulong sender, string subtypeId, out MyStringHash skin)
         {
             skin = MyStringHash.NullOrEmpty;
             if (string.IsNullOrEmpty(subtypeId))
                 return true;
-            if (!subtypeId.EndsWith("_Armor", StringComparison.Ordinal))
-                return false;
-            MyAssetModifierDefinition definition = MyDefinitionManager.Static.GetAssetModifierDefinition(
-                new MyDefinitionId(typeof(MyObjectBuilder_AssetModifierDefinition), subtypeId));
-            if (definition == null || definition.DLCs == null || definition.DLCs.Length == 0 ||
-                !MyAPIGateway.DLC.HasDefinitionDLC(definition, sender))
+            MyAssetModifierDefinition definition = ArmorSkins.Find(subtypeId);
+            if (definition == null || !SkinProbe.Allows(sender, definition))
                 return false;
             skin = definition.Id.SubtypeId;
             return true;

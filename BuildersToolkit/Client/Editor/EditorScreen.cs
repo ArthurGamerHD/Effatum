@@ -363,7 +363,7 @@ namespace BuildersToolkit.Client.Editor
                 }),
                 Clipboard = new ClipboardViewModel(),
                 ContextGrid = new ContextGridViewModel(ToggleSymmetry),
-                Fill = new FillViewModel(skinNames),
+                Fill = new FillViewModel(skinNames.ConvertAll(name => new SkinOptionViewModel(name, EditorFill.SkinIcon(name)))),
                 Environment = new EnvironmentViewModel(weatherNames, new EnvironmentCommands
                 {
                     ToggleSunMoves = () => _environment?.ToggleSunMoves(),

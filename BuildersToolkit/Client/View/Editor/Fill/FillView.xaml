@@ -21,8 +21,20 @@
                 ToolTip.Tip="The block the shapes are built of" ToolTip.ShowDelay="333" />
       <ComboBox x:Name="SkinBox" Classes="editor-mode" ItemsSource="{Binding Skins}"
                 SelectedIndex="{Binding SkinIndex, Mode=TwoWay}"
-                ToolTip.Tip="The armor skin the blocks get" ToolTip.ShowDelay="333" />
-      <addons:ColorView Color="{Binding Color, Mode=TwoWay}" PaletteColors="{Binding PaletteColors}"
+                ToolTip.Tip="The armor skin the blocks get" ToolTip.ShowDelay="333">
+        <!-- Each skin as its icon, then the mod's text for it (Effatum_Skin_<subtype>; LocKey is
+             Converters.LocKeyConverter, which the code-behind registers). -->
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="viewModel:SkinOptionViewModel">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Image Classes="editor-skin-icon" Source="{Binding Icon}" />
+              <TextBlock VerticalAlignment="Center"
+                         Text="{Binding Subtype, Converter={StaticResource LocKey}, ConverterParameter=Effatum_Skin_}" />
+            </StackPanel>
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <addons:ColorView x:Name="Picker" Color="{Binding Color, Mode=TwoWay}" PaletteColors="{Binding PaletteColors}"
                         PaletteColumnCount="7" IsAlphaVisible="False" />
     </StackPanel>
   </controls:EditorWindow>

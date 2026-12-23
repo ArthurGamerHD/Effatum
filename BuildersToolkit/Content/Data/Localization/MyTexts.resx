@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Effatum_Skin_None" xml:space="preserve">
+    <value>No Skin</value>
+  </data>
+  <data name="Effatum_Skin_Battered_Armor" xml:space="preserve">
+    <value>Battered Armor</value>
+  </data>
+  <data name="Effatum_Skin_CarbonFibre_Armor" xml:space="preserve">
+    <value>Carbon Fibre Armor</value>
+  </data>
+  <data name="Effatum_Skin_Clean_Armor" xml:space="preserve">
+    <value>Clean Armor</value>
+  </data>
+  <data name="Effatum_Skin_Concrete_Armor" xml:space="preserve">
+    <value>Concrete Armor</value>
+  </data>
+  <data name="Effatum_Skin_CowMooFlage_Armor" xml:space="preserve">
+    <value>CowMooFlage Armor</value>
+  </data>
+  <data name="Effatum_Skin_DigitalCamouflage_Armor" xml:space="preserve">
+    <value>Digital Camouflage Armor</value>
+  </data>
+  <data name="Effatum_Skin_Disco_Armor" xml:space="preserve">
+    <value>Disco Armor</value>
+  </data>
+  <data name="Effatum_Skin_Dust_Armor" xml:space="preserve">
+    <value>Dust Armor</value>
+  </data>
+  <data name="Effatum_Skin_Frozen_Armor" xml:space="preserve">
+    <value>Frozen Armor</value>
+  </data>
+  <data name="Effatum_Skin_Glamour_Armor" xml:space="preserve">
+    <value>Glamour Armor</value>
+  </data>
+  <data name="Effatum_Skin_Golden_Armor" xml:space="preserve">
+    <value>Golden Armor</value>
+  </data>
+  <data name="Effatum_Skin_Hazard_Armor" xml:space="preserve">
+    <value>Hazard Armor</value>
+  </data>
+  <data name="Effatum_Skin_Heavy_Rust_Armor" xml:space="preserve">
+    <value>Heavy Rust Armor</value>
+  </data>
+  <data name="Effatum_Skin_Mossy_Armor" xml:space="preserve">
+    <value>Mossy Armor</value>
+  </data>
+  <data name="Effatum_Skin_Retrofuture_Armor" xml:space="preserve">
+    <value>Retrofuture Armor</value>
+  </data>
+  <data name="Effatum_Skin_Rusty_Armor" xml:space="preserve">
+    <value>Rusty Armor</value>
+  </data>
+  <data name="Effatum_Skin_SciFi_Armor" xml:space="preserve">
+    <value>SciFi Armor</value>
+  </data>
+  <data name="Effatum_Skin_Silver_Armor" xml:space="preserve">
+    <value>Silver Armor</value>
+  </data>
+  <data name="Effatum_Skin_Wood_Armor" xml:space="preserve">
+    <value>Wood Armor</value>
+  </data>
+  <data name="Effatum_Skin_WoodlandCamo_Armor" xml:space="preserve">
+    <value>Woodland Camo Armor</value>
+  </data>
+  <data name="Effatum_Skin_Corrugated" xml:space="preserve">
+    <value>Corrugated Armor</value>
+  </data>
+  <data name="Effatum_Skin_Plastic" xml:space="preserve">
+    <value>Plastic Armor</value>
+  </data>
+  <data name="Effatum_Skin_Wartorn" xml:space="preserve">
+    <value>Wartorn Armor</value>
+  </data>
+  <data name="Effatum_Skin_Weldless" xml:space="preserve">
+    <value>Weldless Armor</value>
+  </data>
+  <data name="Effatum_Skin_Neon_Colorable_Lights" xml:space="preserve">
+    <value>Neon Colorable Lights</value>
+  </data>
+  <data name="Effatum_Skin_Neon_Colorable_Surface" xml:space="preserve">
+    <value>Neon Colorable Surface</value>
+  </data>
+</root>
