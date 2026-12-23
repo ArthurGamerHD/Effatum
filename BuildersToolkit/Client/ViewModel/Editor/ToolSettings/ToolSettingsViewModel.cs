@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using Adk.Mvvm;
 
 namespace BuildersToolkit.Client.ViewModel.Editor.ToolSettings
 {
     /// <summary>
     /// The editor's tool settings window (<see cref="View.Editor.ToolSettings.ToolSettingsView"/>), titled by the
-    /// current tool, around that tool's own section (each tool brings its section's view and view model).
+    /// current tool, around the rows of that tool's sections.
     /// </summary>
     public sealed partial class ToolSettingsViewModel : EditorWindowViewModel
     {
@@ -19,5 +20,9 @@ namespace BuildersToolkit.Client.ViewModel.Editor.ToolSettings
 
         [PreviewWith("BOX SELECT")] [ObservableProperty]
         string _toolName;
+
+        /// <summary>The current tool's rows, its sections' one after the other.</summary>
+        [ObservableProperty]
+        IReadOnlyList<SettingRowViewModel> _rows;
     }
 }

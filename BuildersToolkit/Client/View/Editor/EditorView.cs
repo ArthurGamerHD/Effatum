@@ -36,12 +36,6 @@ namespace BuildersToolkit.Client.View.Editor
         FillView FillPanel => (FillView)DockHost.GetView(Model.Fill);
         EnvironmentView EnvironmentPanel => (EnvironmentView)DockHost.GetView(Model.Environment);
 
-        /// <summary>Shows the current tool's settings sections in the tool settings window.</summary>
-        internal void ShowToolSettings(System.Collections.Generic.IReadOnlyList<UserControl> sections)
-        {
-            SettingsPanel.SetSections(sections);
-        }
-
         /// <summary>The clipboard window is on screen (open, and its dock's shown tab), with its model to draw.</summary>
         internal bool ShowsClipboardModel => DockHost.IsShown(Model.Clipboard) && ClipboardPanel.ShowsModel;
 

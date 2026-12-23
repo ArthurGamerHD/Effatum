@@ -37,8 +37,7 @@ namespace BuildersToolkit.Client.View.Editor
                 var factory = new DockFactory(new RootDock("editor"));
                 EditorLayout.Default(factory, new ViewportDock(),
                     Window("TOOLS", () => new ToolsView(), ToolsViewModelPreview.Default),
-                    Window(ToolSettingsViewModelPreview.ToolName, BoxSelectSettings,
-                        ToolSettingsViewModelPreview.Default),
+                    Window("BOX SELECT", () => new ToolSettingsView(), BoxSelectSettings()),
                     Window("SELECTION OPTIONS", () => new SelectionOptionsView(), SelectionOptionsViewModelPreview.Default),
                     Window("PLACEMENT OPTIONS", () => new PlacementOptionsView(), PlacementOptionsViewModelPreview.Default),
                     Window("CLIPBOARD", () => new ClipboardView(), ClipboardViewModelPreview.Default),
@@ -52,15 +51,26 @@ namespace BuildersToolkit.Client.View.Editor
         }
 
         // The settings window as Box Select fills it in game: its box input section over the selection's.
-        static VisualElement BoxSelectSettings()
+        static ToolSettingsViewModel BoxSelectSettings()
         {
-            var view = new ToolSettingsView();
-            view.SetSections(new UserControl[]
+            var model = new ToolSettingsViewModel { ToolName = "BOX SELECT" };
+            model.Rows = new SettingRowViewModel[]
             {
-                new BoxInputSettingsView { DataContext = BoxInputSettingsViewModelPreview.Default },
-                new SelectionSettingsView { DataContext = SelectionSettingsViewModelPreview.Default }
-            });
-            return view;
+                new SectionRowViewModel { Label = "Box Select" },
+                new ChoiceRowViewModel { Label = "Input", Items = new[] { "Position & Size", "Start & End" } },
+                new CellsRowViewModel { Label = "Position", X = -3, Y = 1, Z = 4 },
+                new CellsRowViewModel { Label = "Size", X = 12, Y = 3, Z = 8 },
+                new ButtonRowViewModel { Label = "Shrink" },
+                new SectionRowViewModel { Label = "Selection" },
+                new TextRowViewModel { Text = "Box: 12 x 3 x 8, 214 blocks" },
+                new ChoiceRowViewModel { Label = "Mode", Items = new[] { "Replace", "Add", "Subtract", "Intersect" }, SelectedIndex = 1 },
+                new ToggleRowViewModel { Label = "Surface only", IsChecked = true },
+                new NumberRowViewModel { Label = "Limit", Value = 10000 },
+                new SectionRowViewModel { Label = "Actions" },
+                new ButtonRowViewModel { Label = "Confirm" },
+                new ButtonRowViewModel { Label = "Clear Selection" }
+            };
+            return model;
         }
 
         // A view the preview host cannot build shows why in its window, and the rest of the layout still previews.

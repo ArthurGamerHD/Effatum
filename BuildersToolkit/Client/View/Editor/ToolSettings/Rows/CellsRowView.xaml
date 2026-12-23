@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.ToolSettings"
+             x:Class="BuildersToolkit.Client.View.Editor.ToolSettings.CellsRowView"
+             x:DataType="viewModel:CellsRowViewModel"
+             IsVisible="{Binding IsVisible}" IsEnabled="{Binding IsEnabled}">
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+  <Grid ColumnDefinitions="Auto,6,Auto,6,Auto,8,*" ToolTip.Tip="{Binding Tooltip}" ToolTip.ShowDelay="333">
+    <NumericUpDown Grid.Column="0" Classes="editor-cell" Value="{Binding X, Mode=TwoWay}" />
+    <NumericUpDown Grid.Column="2" Classes="editor-cell" Value="{Binding Y, Mode=TwoWay}"
+                   IsEnabled="{Binding IsYEnabled}" />
+    <NumericUpDown Grid.Column="4" Classes="editor-cell" Value="{Binding Z, Mode=TwoWay}" />
+    <TextBlock Grid.Column="6" Classes="editor-text" Text="{Binding Label}" VerticalAlignment="Center" />
+  </Grid>
+</UserControl>

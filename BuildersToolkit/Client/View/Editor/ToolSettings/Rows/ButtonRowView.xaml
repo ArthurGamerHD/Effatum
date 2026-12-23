@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.ToolSettings"
+             x:Class="BuildersToolkit.Client.View.Editor.ToolSettings.ButtonRowView"
+             x:DataType="viewModel:ButtonRowViewModel"
+             IsVisible="{Binding IsVisible}" IsEnabled="{Binding IsEnabled}">
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+  <Button Classes="editor-option" Command="{Binding Command}" ToolTip.Tip="{Binding Tooltip}" ToolTip.ShowDelay="333">
+    <TextBlock Classes="se-button-text" Text="{Binding Label}" />
+  </Button>
+</UserControl>

@@ -1,48 +1,39 @@
-using System;
-using Acrux.Controls;
-using BuildersToolkit.Client.View.Editor.ToolSettings;
-using BuildersToolkit.Client.ViewModel.Editor.ToolSettings;
 using VRageMath;
 
 namespace BuildersToolkit.Client.Editor.ToolSettings
 {
-    /// <summary>
-    /// Move Pivot's new pivot: the numbers, edited since the last refresh, set it; otherwise they show it.
-    /// </summary>
-    sealed class PivotSettings : IToolSettings
+    /// <summary>Move Pivot's new pivot: its cell.</summary>
+    [ToolSettings]
+    sealed partial class PivotSettings
     {
         readonly PivotTool _tool;
-        readonly PivotSettingsViewModel _model;
-        bool _shown;
-        Vector3I _shownPivot;
 
         public PivotSettings(PivotTool tool)
         {
             _tool = tool;
-            _model = new PivotSettingsViewModel(() => tool.Confirm(), tool.Cancel);
-            View = new PivotSettingsView { DataContext = _model };
         }
 
-        public UserControl View { get; }
-
-        public void Refresh()
+        [Section("New Pivot")]
+        [Cells("Cell", Tooltip = "The new pivot, in cells from the current one")]
+        public Vector3I Cell
         {
-            var typed = new Vector3I(Whole(_model.Pivot0), Whole(_model.Pivot1), Whole(_model.Pivot2));
-            if (_shown && typed != _shownPivot)
-                _tool.Pending = typed;
-            _model.HasPendingPivot = _tool.Pending != Vector3I.Zero;
-            if (_shown && _tool.Pending == _shownPivot)
-                return;
-            _shown = true;
-            _shownPivot = _tool.Pending;
-            _model.Pivot0 = _shownPivot.X;
-            _model.Pivot1 = _shownPivot.Y;
-            _model.Pivot2 = _shownPivot.Z;
+            get { return _tool.Pending; }
+            set { _tool.Pending = value; }
         }
 
-        static int Whole(double value)
+        bool HasPending => _tool.Pending != Vector3I.Zero;
+
+        [Section("Actions")]
+        [Button("Confirm", EnabledWhen = nameof(HasPending))]
+        void Confirm()
         {
-            return (int)Math.Round(value);
+            _tool.Confirm();
+        }
+
+        [Button("Reset", EnabledWhen = nameof(HasPending))]
+        void Reset()
+        {
+            _tool.Cancel();
         }
     }
 }

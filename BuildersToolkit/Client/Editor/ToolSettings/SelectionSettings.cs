@@ -1,41 +1,74 @@
-using Acrux.Controls;
+using System;
 using BuildersToolkit.Client.Editing;
-using BuildersToolkit.Client.View.Editor.ToolSettings;
-using BuildersToolkit.Client.ViewModel.Editor.ToolSettings;
 using VRageMath;
 
 namespace BuildersToolkit.Client.Editor.ToolSettings
 {
     /// <summary>The selection's section, shared by the tools that select: what is selected, the mode and the actions.</summary>
-    sealed class SelectionSettings : IToolSettings
+    [ToolSettings]
+    sealed partial class SelectionSettings
     {
         readonly EditorSelection _selection;
-        readonly SelectionSettingsViewModel _model;
-        int _shownVersion = -1;
+        readonly Action _confirm;
+        readonly Action _unconfirm;
+        readonly Action _clear;
+        int _describedVersion = -1;
+        string _description;
 
-        public SelectionSettings(EditorSelection selection, SelectionSettingsCommands commands)
+        public SelectionSettings(EditorSelection selection, Action confirm, Action unconfirm, Action clear)
         {
             _selection = selection;
-            _model = new SelectionSettingsViewModel(commands);
-            View = new SelectionSettingsView { DataContext = _model };
+            _confirm = confirm;
+            _unconfirm = unconfirm;
+            _clear = clear;
         }
 
-        public UserControl View { get; }
-
-        public void Refresh()
+        [Section("Selection")]
+        [Text]
+        public string Description
         {
-            // The drop-down moved since the last refresh: it sets the mode; otherwise it shows the selection's.
-            var picked = (SelectionMode)_model.SelectionModeIndex;
-            if (_shownVersion >= 0 && picked != _selection.Mode)
-                _selection.Mode = picked;
-            if (_selection.Version == _shownVersion)
-                return;
-            _shownVersion = _selection.Version;
-            _model.SelectionModeIndex = (int)_selection.Mode;
-            _model.HasSelection = !_selection.IsEmpty;
-            _model.HasBox = _selection.HasBox;
-            _model.CanUnconfirm = _selection.CanUnconfirm;
-            _model.SelectionText = Describe(_selection);
+            get
+            {
+                if (_selection.Version != _describedVersion)
+                {
+                    _describedVersion = _selection.Version;
+                    _description = Describe(_selection);
+                }
+                return _description;
+            }
+        }
+
+        /// <summary>Axiom's selection modes, in its order.</summary>
+        [Choice("Mode")]
+        public SelectionMode Mode
+        {
+            get { return _selection.Mode; }
+            set { _selection.Mode = value; }
+        }
+
+        bool HasBox => _selection.HasBox;
+
+        bool CanUnconfirm => _selection.CanUnconfirm;
+
+        bool HasSelection => !_selection.IsEmpty;
+
+        [Section("Actions")]
+        [Button("Confirm", VisibleWhen = nameof(HasBox))]
+        void Confirm()
+        {
+            _confirm();
+        }
+
+        [Button("Unconfirm", VisibleWhen = nameof(CanUnconfirm))]
+        void Unconfirm()
+        {
+            _unconfirm();
+        }
+
+        [Button("Clear Selection", EnabledWhen = nameof(HasSelection))]
+        void ClearSelection()
+        {
+            _clear();
         }
 
         static string Describe(EditorSelection selection)

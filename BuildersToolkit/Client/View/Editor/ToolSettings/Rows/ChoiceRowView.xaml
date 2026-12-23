@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.ToolSettings"
+             x:Class="BuildersToolkit.Client.View.Editor.ToolSettings.ChoiceRowView"
+             x:DataType="viewModel:ChoiceRowViewModel"
+             IsVisible="{Binding IsVisible}" IsEnabled="{Binding IsEnabled}">
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+  <Grid ColumnDefinitions="*,8,Auto" ToolTip.Tip="{Binding Tooltip}" ToolTip.ShowDelay="333">
+    <ComboBox Grid.Column="0" Classes="editor-mode" ItemsSource="{Binding Items}"
+              SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}" />
+    <TextBlock Grid.Column="2" Classes="editor-text" Text="{Binding Label}" VerticalAlignment="Center" />
+  </Grid>
+</UserControl>

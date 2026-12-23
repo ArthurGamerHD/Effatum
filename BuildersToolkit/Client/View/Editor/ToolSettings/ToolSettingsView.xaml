@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:BuildersToolkit.Client.Controls"
+             xmlns:local="using:BuildersToolkit.Client.View.Editor.ToolSettings"
              xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.ToolSettings"
              x:Class="BuildersToolkit.Client.View.Editor.ToolSettings.ToolSettingsView"
              x:DataType="viewModel:ToolSettingsViewModel"
@@ -11,9 +12,18 @@
     <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
   </Design.Styles>
 
-  <!-- The current tool's settings, titled by the tool: its sections (Editor.IEditorTool.Settings), one under the
-       other, which the code-behind puts in SectionHost. Tools may share a section, as the selection's. -->
+  <!-- The current tool's settings, titled by the tool: the rows of its sections (Editor.IEditorTool.Settings), each
+       row's view from SettingRowLocator by its model's type. Tools may share a section, as the selection's. -->
   <controls:EditorWindow x:Name="Window">
-    <StackPanel x:Name="SectionHost" Margin="10" Spacing="12" />
+    <ItemsControl x:Name="RowHost" Margin="10" ItemsSource="{Binding Rows}">
+      <ItemsControl.DataTemplates>
+        <local:SettingRowLocator />
+      </ItemsControl.DataTemplates>
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="8" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+    </ItemsControl>
   </controls:EditorWindow>
 </UserControl>

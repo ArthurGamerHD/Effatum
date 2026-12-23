@@ -2,9 +2,9 @@ using Acrux.Controls;
 
 namespace BuildersToolkit.Client.View.Editor.ToolSettings
 {
-    public sealed partial class LinkSettingsView : UserControl
+    public sealed partial class ChoiceRowView : UserControl
     {
-        public LinkSettingsView()
+        public ChoiceRowView()
         {
             InitializeComponent();
         }

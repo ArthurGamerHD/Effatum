@@ -2,9 +2,9 @@ using Acrux.Controls;
 
 namespace BuildersToolkit.Client.View.Editor.ToolSettings
 {
-    public sealed partial class MoveSettingsView : UserControl
+    public sealed partial class SectionRowView : UserControl
     {
-        public MoveSettingsView()
+        public SectionRowView()
         {
             InitializeComponent();
         }

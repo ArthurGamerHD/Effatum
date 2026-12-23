@@ -1,27 +1,23 @@
-using Acrux.Controls;
-using BuildersToolkit.Client.View.Editor.ToolSettings;
-using BuildersToolkit.Client.ViewModel.Editor.ToolSettings;
-
 namespace BuildersToolkit.Client.Editor.ToolSettings
 {
     /// <summary>Link's progress: what is picked and what to click next.</summary>
-    sealed class LinkSettings : IToolSettings
+    [ToolSettings]
+    sealed partial class LinkSettings
     {
         readonly LinkTool _tool;
-        readonly LinkSettingsViewModel _model;
 
         public LinkSettings(LinkTool tool)
         {
             _tool = tool;
-            _model = new LinkSettingsViewModel(tool.Cancel);
-            View = new LinkSettingsView { DataContext = _model };
         }
 
-        public UserControl View { get; }
+        [Text]
+        public string Status => _tool.Status;
 
-        public void Refresh()
+        [Button("Clear Pick")]
+        void ClearPick()
         {
-            _model.Text = _tool.Status;
+            _tool.Cancel();
         }
     }
 }

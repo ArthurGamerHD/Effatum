@@ -83,7 +83,8 @@ namespace BuildersToolkit.Client.Editor
         EditorViewModel _model;
         EditorLayout _layout;
         ToolSettingsViewModel _settings;
-        readonly List<UserControl> _settingsViews = new List<UserControl>();
+        readonly List<SettingRowViewModel> _settingsRows = new List<SettingRowViewModel>();
+        IReadOnlyList<IToolSettings> _shownSettings;
         EditorClipboard _clipboard;
         EditorEnvironment _environment;
         EditorFill _fill;
@@ -174,8 +175,9 @@ namespace BuildersToolkit.Client.Editor
         // tools that work on one stand by for a click on a grid.
         void CreateTools()
         {
+            SelectionSettings selectionSettings = _grid != null ? CreateSelectionSettings() : null;
             _tools.Add(_grid != null
-                ? (IEditorTool)new BoxSelectTool(_grid, _selection, CreateSelectionSettings(), Shrink)
+                ? (IEditorTool)new BoxSelectTool(_grid, _selection, selectionSettings, Shrink)
                 : new ContextPickTool(BoxSelectTool.NAME, BoxSelectTool.ICON, BoxSelectTool.DESCRIPTION, PickContext));
             _tools.Add(new GridMoveTool(HoldCamera, ReleaseCamera));
             _tools.Add(_grid != null
@@ -189,12 +191,7 @@ namespace BuildersToolkit.Client.Editor
 
         SelectionSettings CreateSelectionSettings()
         {
-            return new SelectionSettings(_selection, new SelectionSettingsCommands
-            {
-                Confirm = ConfirmSelection,
-                Unconfirm = Unconfirm,
-                ClearSelection = ClearSelection
-            });
+            return new SelectionSettings(_selection, ConfirmSelection, Unconfirm, ClearSelection);
         }
 
         void UseContext(IMyCubeGrid grid)
@@ -391,6 +388,7 @@ namespace BuildersToolkit.Client.Editor
             commands.ResetLayout = _layout.Reset;
             _model = new EditorViewModel(windows, commands) { Dock = _layout.Factory };
             _settings = _model.ToolSettings;
+            _shownSettings = null;
             _input = new ScreenSpaceInputSource(MyAPIGateway.Input);
             _view = new EditorView { DataContext = _model, Platform = HostedWindowPlatform.Instance };
             EditorView asking = _view;
@@ -709,16 +707,20 @@ namespace BuildersToolkit.Client.Editor
                 footer.JobText = job;
         }
 
-        // The window shows the current tool's sections, each kept in step by its own refresh.
+        // The window shows the current tool's sections' rows, each section kept in step by its own refresh. The row
+        // list is made again only for another tool, so the rows' views stay.
         void RefreshToolSettings(IEditorTool tool)
         {
-            _settingsViews.Clear();
-            foreach (IToolSettings section in tool.Settings)
+            if (!ReferenceEquals(tool.Settings, _shownSettings))
             {
-                section.Refresh();
-                _settingsViews.Add(section.View);
+                _shownSettings = tool.Settings;
+                var rows = new List<SettingRowViewModel>();
+                foreach (IToolSettings section in tool.Settings)
+                    rows.AddRange(section.Rows);
+                _settings.Rows = rows;
             }
-            _view.ShowToolSettings(_settingsViews);
+            foreach (IToolSettings section in tool.Settings)
+                section.Refresh();
         }
 
         protected override void OnLayoutChanged()
@@ -930,6 +932,7 @@ namespace BuildersToolkit.Client.Editor
             _view = null;
             _model = null;
             _settings = null;
+            _shownSettings = null;
             _input = null;
             _toolItems.Clear();
             _gizmoHints.Clear();
