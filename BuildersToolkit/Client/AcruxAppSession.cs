@@ -182,6 +182,7 @@ namespace BuildersToolkit
             SkinProbe.Unload();
             SkinProbeClient.Unload();
             ArmorSkins.Unload();
+            BuildersToolkit.Client.Editor.MagicSelectTool.Unload();
             WorldEnvironment.Unload();
             ParkedCharacters.Unload();
             JobClient.Unload();

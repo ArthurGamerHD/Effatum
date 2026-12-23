@@ -179,6 +179,10 @@ namespace BuildersToolkit.Client.Editor
             _tools.Add(_grid != null
                 ? (IEditorTool)new BoxSelectTool(_grid, _selection, selectionSettings, Shrink)
                 : new ContextPickTool(BoxSelectTool.NAME, BoxSelectTool.ICON, BoxSelectTool.DESCRIPTION, PickContext));
+            _tools.Add(_grid != null
+                ? (IEditorTool)new MagicSelectTool(_grid, _selection, selectionSettings)
+                : new ContextPickTool(MagicSelectTool.NAME, MagicSelectTool.ICON, MagicSelectTool.DESCRIPTION,
+                    PickContext));
             _tools.Add(new GridMoveTool(HoldCamera, ReleaseCamera));
             _tools.Add(_grid != null
                 ? (IEditorTool)new PivotTool(_grid)

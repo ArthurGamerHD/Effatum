@@ -77,6 +77,42 @@ namespace BuildersToolkit.Client.Editor
             }
         }
 
+        /// <summary>Adds a box known to share no cell with the set's.</summary>
+        public void AddDisjoint(BoundingBoxI box)
+        {
+            _boxes.Add(box);
+        }
+
+        /// <summary>Joins every cell of <paramref name="region"/> to the set by <paramref name="mode"/>.</summary>
+        public void Apply(SelectionMode mode, CellSet region)
+        {
+            switch (mode)
+            {
+                case SelectionMode.Replace:
+                    CopyFrom(region);
+                    break;
+                case SelectionMode.Add:
+                case SelectionMode.Subtract:
+                    foreach (BoundingBoxI box in region._boxes)
+                        Apply(mode, box);
+                    break;
+                case SelectionMode.Intersect:
+                    // Both sets' boxes are apart, so their pairwise overlaps are too.
+                    _scratch.Clear();
+                    foreach (BoundingBoxI box in _boxes)
+                    foreach (BoundingBoxI other in region._boxes)
+                    {
+                        BoundingBoxI common;
+                        if (Intersection(box, other, out common))
+                            _scratch.Add(common);
+                    }
+                    _boxes.Clear();
+                    _boxes.AddRange(_scratch);
+                    _scratch.Clear();
+                    break;
+            }
+        }
+
         static void SubtractAll(List<BoundingBoxI> boxes, BoundingBoxI cut)
         {
             int count = boxes.Count;

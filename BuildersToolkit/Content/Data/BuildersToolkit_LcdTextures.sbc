@@ -94,5 +94,10 @@
             <SpritePath>Textures/BuildersToolkit/Modes/Config.dds</SpritePath>
             <Selectable>false</Selectable>
         </LCDTextureDefinition>
+        <LCDTextureDefinition>
+            <Id Type="LCDTextureDefinition" Subtype="BuildersToolkit_MagicSelect"/>
+            <SpritePath>Textures/BuildersToolkit/Tools/MagicSelect.dds</SpritePath>
+            <Selectable>false</Selectable>
+        </LCDTextureDefinition>
     </LCDTextures>
 </Definitions>

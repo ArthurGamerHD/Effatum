@@ -209,6 +209,15 @@ namespace BuildersToolkit.Client.Editor
             Changed();
         }
 
+        /// <summary>Joins <paramref name="region"/> to the confirmed cells by the <see cref="Mode"/>, as Magic Select does.</summary>
+        public void Apply(CellSet region)
+        {
+            _canUnconfirm = false;
+            _confirmed.Apply(_mode, region);
+            ConfirmCount++;
+            Changed();
+        }
+
         /// <summary>Takes the first confirmed box back to be made again.</summary>
         public void Unconfirm()
         {
