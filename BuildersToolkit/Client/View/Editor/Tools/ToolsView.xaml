@@ -11,13 +11,14 @@
     <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
   </Design.Styles>
 
-  <!-- The tools: a grid of icons, the current one lit; a click picks one, resting on one tells what it does. -->
+  <!-- The tools: a grid of icons, as many columns as the window's width takes (ToolsView.cs), the current one lit; a
+       click picks one, resting on one tells what it does. -->
   <controls:EditorWindow x:Name="Window">
     <Grid RowDefinitions="*,8,auto" Margin="10">
-    <ItemsControl ItemsSource="{Binding Tools}" Margin="8">
+    <ItemsControl x:Name="ToolList" ItemsSource="{Binding Tools}" Margin="8">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate>
-          <UniformGrid Columns="4" />
+          <UniformGrid Columns="4" VerticalAlignment="Top" />
         </ItemsPanelTemplate>
       </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
