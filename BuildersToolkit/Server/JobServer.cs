@@ -568,7 +568,24 @@ namespace BuildersToolkit.Server
                 return;
             }
 
-            Run(args.SenderId, job.RequestId, grid, context => GridMoveEdits.MovePivot(context, grid, cell));
+            Vector3I x = job.AxisX, y = job.AxisY;
+            GridRotation axes = x == Vector3I.Zero && y == Vector3I.Zero
+                ? GridRotation.Identity
+                : new GridRotation(x, y, GridRotation.Cross(x, y));
+            if (!IsTurn(axes))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Invalid job"));
+                return;
+            }
+
+            Run(args.SenderId, job.RequestId, grid, context => GridMoveEdits.MovePivot(context, grid, cell, axes));
+        }
+
+        // Signed unit axes, at right angles: a quarter-turn rotation.
+        static bool IsTurn(GridRotation axes)
+        {
+            return IsUnitAxis(axes.X) && IsUnitAxis(axes.Y) && GridRotation.Dot(axes.X, axes.Y) == 0 &&
+                   axes.Determinant == 1;
         }
 
         [NetworkCallback(typeof(LinkJobPacket), NetworkCallbackFilter.IsServer)]

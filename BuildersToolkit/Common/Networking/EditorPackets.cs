@@ -58,8 +58,8 @@ namespace BuildersToolkit.Common.Networking
     }
 
     /// <summary>
-    /// The editor's Move Pivot: the grid's origin goes to <see cref="Cell"/> while every block stays where it is in the
-    /// world. The game cannot move a grid's blocks in place, so the server merges the grid into a new one whose origin
+    /// The editor's Move Pivot: the grid's origin goes to <see cref="Cell"/>, its axes turn to <see cref="AxisX"/> and
+    /// <see cref="AxisY"/>, while every block stays where it is in the world. The game cannot move a grid's blocks in place, so the server merges the grid into a new one whose origin
     /// is there: the grid's entity id changes (IMyCubeGrid.OnGridMerge names the new grid).
     /// </summary>
     [ProtoContract]
@@ -69,6 +69,14 @@ namespace BuildersToolkit.Common.Networking
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public long GridId { get; set; }
         [ProtoMember(3)] public SerializableVector3I Cell { get; set; }
+
+        /// <summary>
+        /// The new grid's +X and +Y axes, each a signed unit axis of the grid as it is now; both zero (as from an older
+        /// client) keeps the axes.
+        /// </summary>
+        [ProtoMember(4)] public SerializableVector3I AxisX { get; set; }
+
+        [ProtoMember(5)] public SerializableVector3I AxisY { get; set; }
     }
 
     /// <summary>

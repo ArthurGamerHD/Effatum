@@ -179,15 +179,16 @@ namespace BuildersToolkit.Server.Editing
 
         /// <summary>
         /// A grid's blocks cannot be moved in place, so the grid is merged into a new one whose origin is on
-        /// <paramref name="cell"/>, in one frame: MyCubeGrid.MergeGridInternal moves the blocks themselves (they keep
+        /// <paramref name="cell"/> with <paramref name="axes"/>, in one frame: MyCubeGrid.MergeGridInternal moves the blocks themselves (they keep
         /// their entity ids, groups and mechanical links) and defers releasing the old render, so nothing flickers.
         /// The new grid needs a block to exist: a temporary one, outside the merged blocks, removed right after.
         /// The grid's entity id changes: the old grid is saved whole for undo, which closes the new one and brings the
         /// old one back with its own ids, so the grid's earlier edits can still be undone.
         /// </summary>
-        public static IEnumerable<JobStep> MovePivot(JobContext context, IMyCubeGrid grid, Vector3I cell)
+        /// <param name="axes">The new grid's axes, as directions of the old grid.</param>
+        public static IEnumerable<JobStep> MovePivot(JobContext context, IMyCubeGrid grid, Vector3I cell, GridRotation axes)
         {
-            if (cell == Vector3I.Zero)
+            if (cell == Vector3I.Zero && axes.IsIdentity)
             {
                 context.Outcome = JobOutcome.Nothing("The pivot is already there");
                 yield break;
@@ -201,9 +202,13 @@ namespace BuildersToolkit.Server.Editing
             }
 
             var source = (MyCubeGrid)grid;
-            Vector3I tempCell = new Vector3I(grid.Max.X - cell.X + 2, -cell.Y, -cell.Z);
-            MatrixD matrix = grid.WorldMatrix;
-            matrix.Translation = grid.GridIntegerToWorld(cell);
+            // An old cell c is the new cell n with c - cell = n.X axes.X + n.Y axes.Y + n.Z axes.Z; the axes are
+            // orthonormal, so n is their dot products. The temporary block sits past the old grid's +X side.
+            Vector3I tempCell = NewCell(new Vector3I(grid.Max.X + 2, 0, 0), cell, axes);
+            Vector3I offset = NewCell(Vector3I.Zero, cell, axes);
+            MatrixD world = grid.WorldMatrix;
+            MatrixD matrix = MatrixD.CreateWorld(grid.GridIntegerToWorld(cell),
+                Vector3D.TransformNormal(-(Vector3D)axes.Z, world), Vector3D.TransformNormal((Vector3D)axes.Y, world));
             var builder = new MyObjectBuilder_CubeGrid
             {
                 GridSizeEnum = grid.GridSizeEnum,
@@ -231,8 +236,8 @@ namespace BuildersToolkit.Server.Editing
             Vector3 angular = grid.Physics != null ? grid.Physics.AngularVelocity : Vector3.Zero;
             var merging = (MyCubeGrid)target;
             // checkMergeOrder false: the game would otherwise keep the grid with more blocks, the old one.
-            MyCubeGrid merged = merging.CanMergeCubes(source, -cell)
-                ? merging.MergeGrid_MergeBlock(source, -cell, false)
+            MyCubeGrid merged = merging.CanMergeCubes(source, offset)
+                ? merging.MergeGrid_MergeBlock(source, offset, false)
                 : null;
             if (merged == null || !grid.MarkedForClose)
             {
@@ -254,6 +259,12 @@ namespace BuildersToolkit.Server.Editing
             context.History.RecordCreated(target);
             yield return JobStep.InBackground(context.History.OffloadOld);
             context.Outcome = JobOutcome.Done("Pivot moved");
+        }
+
+        static Vector3I NewCell(Vector3I old, Vector3I pivot, GridRotation axes)
+        {
+            Vector3I d = old - pivot;
+            return new Vector3I(GridRotation.Dot(d, axes.X), GridRotation.Dot(d, axes.Y), GridRotation.Dot(d, axes.Z));
         }
 
         /// <summary>

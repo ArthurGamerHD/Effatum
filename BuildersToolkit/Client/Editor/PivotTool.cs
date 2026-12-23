@@ -18,11 +18,12 @@ using VRageRender;
 namespace BuildersToolkit.Client.Editor
 {
     /// <summary>
-    /// Move Pivot: the context grid's new origin, picked first and applied on confirm. It starts on the current pivot,
-    /// whose axes are drawn there; a click on a block puts it on the cell clicked, and Box Select's handles
-    /// (<see cref="CellGizmo"/>) move it a cell at a time. Confirm moves the pivot there: the blocks stay where they
-    /// are; their coordinates and the grid's entity id change (the server rebuilds the grid around the new origin, see
-    /// Server.Editing.GridMoveEdits.MovePivot), and the editor follows the new grid.
+    /// Move Pivot: the context grid's new origin and orientation, picked first and applied on confirm. It starts on the
+    /// current pivot, whose axes are drawn there; a click on a block puts it on the cell clicked, Box Select's handles
+    /// (<see cref="CellGizmo"/>) move it a cell at a time and their rings turn its axes in quarter turns. Confirm moves
+    /// the pivot there: the blocks stay where they are; their coordinates and orientations and the grid's entity id
+    /// change (the server rebuilds the grid around the new origin, see Server.Editing.GridMoveEdits.MovePivot), and
+    /// the editor follows the new grid.
     /// </summary>
     sealed class PivotTool : IEditorTool, IGizmoTarget
     {
@@ -37,7 +38,9 @@ namespace BuildersToolkit.Client.Editor
         readonly IMyCubeGrid _grid;
         readonly CellGizmo _gizmo;
         Vector3I _pending;
+        GridRotation _rotation = GridRotation.Identity;
         Vector3I _dragStart;
+        GridRotation _dragRotation;
         bool _waiting;
 
         public PivotTool(IMyCubeGrid grid)
@@ -54,14 +57,35 @@ namespace BuildersToolkit.Client.Editor
             set { _pending = value; }
         }
 
+        /// <summary>
+        /// The new axes, each as a direction of the grid as it is now (a rotation, never a mirror); identity until
+        /// turned.
+        /// </summary>
+        public GridRotation Rotation
+        {
+            get { return _rotation; }
+            set { _rotation = value; }
+        }
+
+        /// <summary>A new pivot or orientation is picked, to be confirmed.</summary>
+        public bool HasPending => _pending != Vector3I.Zero || !_rotation.IsIdentity;
+
+        /// <summary>The axes whose forward (-Z) and up (+Y) are the given perpendicular grid directions.</summary>
+        public static GridRotation FromForwardUp(Vector3I forward, Vector3I up)
+        {
+            Vector3I z = -forward;
+            return new GridRotation(GridRotation.Cross(up, z), up, z);
+        }
+
         public const string NAME = "Move Pivot";
 
         public const string ICON = "BuildersToolkit_Pivot";
 
         public const string DESCRIPTION =
-            "Moves the grid's pivot, its origin. Click a block to put the new pivot on the cell clicked, or drag the " +
-            "arrows or squares to move it a cell at a time; Confirm moves the pivot there. Nothing moves in the world; " +
-            "block coordinates start from the new pivot. Undo puts the old pivot back.";
+            "Moves the grid's pivot, its origin, and turns its axes. Click a block to put the new pivot on the cell " +
+            "clicked, or drag the arrows or squares to move it a cell at a time; drag the rings, or pick Forward and " +
+            "Up, to turn the grid's axes. Confirm moves the pivot there. Nothing moves in the world; block coordinates " +
+            "start from the new pivot. Undo puts the old pivot back.";
 
         public string Name => NAME;
 
@@ -88,20 +112,27 @@ namespace BuildersToolkit.Client.Editor
         {
             if (_waiting)
                 return true;
-            if (_pending == Vector3I.Zero)
+            if (!HasPending)
             {
-                FailureToast.Show("Click a block or drag the handles to pick the new pivot first");
+                FailureToast.Show("Click a block, drag the handles or turn the axes to pick the new pivot first");
                 return true;
             }
             _waiting = true;
             _gizmo.Cancel();
-            JobClient.Send(new GridPivotJobPacket { GridId = _grid.EntityId, Cell = _pending }, result =>
+            JobClient.Send(new GridPivotJobPacket
+            {
+                GridId = _grid.EntityId,
+                Cell = _pending,
+                AxisX = _rotation.X,
+                AxisY = _rotation.Y
+            }, result =>
             {
                 _waiting = false;
                 if (!result.Success)
                     return;
                 // The grid is a new one now, whose tools start over; this one stays for a failure only.
                 _pending = Vector3I.Zero;
+                _rotation = GridRotation.Identity;
             });
             AudioHelper.Play(AudioHelper.HudClick);
             return true;
@@ -118,29 +149,30 @@ namespace BuildersToolkit.Client.Editor
 
         public void Draw(EditorAim aim)
         {
-            DrawAxes(Vector3I.Zero, _pending == Vector3I.Zero ? 1f : 0.35f);
+            DrawAxes(Vector3I.Zero, GridRotation.Identity, HasPending ? 0.35f : 1f);
             Vector3I cell;
             if (!_waiting && !_gizmo.HasMouse && TryAimedCell(aim, out cell) && cell != _pending)
                 SelectionContext.DrawRegion(_grid, cell, cell, Color.White, HOVER_ALPHA, 0.02);
-            if (_pending != Vector3I.Zero)
+            if (HasPending)
             {
                 SelectionContext.DrawRegion(_grid, _pending, _pending, SelectionColors.First, PENDING_ALPHA, 0.05, true,
                     null, MyBillboard.BlendTypeEnum.PostPP);
-                DrawAxes(_pending, 1f);
+                DrawAxes(_pending, _rotation, 1f);
             }
             if (!_waiting)
                 _gizmo.Draw();
         }
 
-        // The grid's +X, +Y and +Z from a cell's centre, over everything.
-        void DrawAxes(Vector3I cell, float alpha)
+        // Axes' +X, +Y and +Z from a cell's centre, over everything.
+        void DrawAxes(Vector3I cell, GridRotation axes, float alpha)
         {
             MatrixD world = _grid.WorldMatrix;
             Vector3D origin = _grid.GridIntegerToWorld(cell);
             float length = (float)(AXIS_LENGTH * _grid.GridSize);
             for (int i = 0; i < 3; i++)
             {
-                Vector3D axis = i == 0 ? world.Right : i == 1 ? world.Up : world.Backward;
+                Vector3I local = i == 0 ? axes.X : i == 1 ? axes.Y : axes.Z;
+                Vector3D axis = Vector3D.TransformNormal((Vector3D)local, world);
                 MyTransparentGeometry.AddLineBillboard(Material, (AxisColors[i] * alpha).ToVector4(), origin,
                     (Vector3)axis, length, AXIS_WIDTH, MyBillboard.BlendTypeEnum.PostPP);
             }
@@ -149,6 +181,7 @@ namespace BuildersToolkit.Client.Editor
         public void Cancel()
         {
             _pending = Vector3I.Zero;
+            _rotation = GridRotation.Identity;
             _gizmo.Cancel();
         }
 
@@ -166,6 +199,7 @@ namespace BuildersToolkit.Client.Editor
         void IGizmoTarget.BeginDrag()
         {
             _dragStart = _pending;
+            _dragRotation = _rotation;
         }
 
         bool IGizmoTarget.Resizes(int node) => false;
@@ -175,10 +209,12 @@ namespace BuildersToolkit.Client.Editor
             _pending = _dragStart + offset;
         }
 
-        bool IGizmoTarget.CanRotate => false;
+        bool IGizmoTarget.CanRotate => true;
 
+        // Each turn is from the drag's start, so turning back puts the axes back.
         void IGizmoTarget.Rotate(GridRotation turn)
         {
+            _rotation = _dragRotation.Then(turn);
         }
     }
 }
