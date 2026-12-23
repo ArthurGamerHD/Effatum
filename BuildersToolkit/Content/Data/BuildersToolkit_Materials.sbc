@@ -12,5 +12,16 @@
             <Texture>Textures/GUI/screens/screen_loading_wheel.dds</Texture>
             <UseAtlas>false</UseAtlas>
         </TransparentMaterial>
+        <!-- The game's font sheet, for text drawn in the world (Client/Editor/WorldText.cs). -->
+        <TransparentMaterial>
+            <Id>
+                <TypeId>TransparentMaterialDefinition</TypeId>
+                <SubtypeId>BuildersToolkit_Font</SubtypeId>
+            </Id>
+            <AlphaMistingEnable>false</AlphaMistingEnable>
+            <CanBeAffectedByOtherLights>false</CanBeAffectedByOtherLights>
+            <Texture>Fonts/white/FontDataPA-0.dds</Texture>
+            <UseAtlas>false</UseAtlas>
+        </TransparentMaterial>
     </TransparentMaterials>
 </Definitions>

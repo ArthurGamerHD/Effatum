@@ -38,6 +38,11 @@
     <Bind Action="CancelPlacement" Keys="Escape" />
   </Context>
 
+  <!-- The editor's Ruler tool. -->
+  <Context Name="Ruler">
+    <Bind Action="DeleteNode" Keys="Delete" />
+  </Context>
+
   <Context Name="Selection">
     <Bind Action="FirstCorner" Keys="LeftButton" />
     <Bind Action="SecondCorner" Keys="RightButton" />

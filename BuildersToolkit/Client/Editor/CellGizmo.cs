@@ -171,6 +171,22 @@ namespace BuildersToolkit.Client.Editor
         /// <summary>Whether a handle is under the cursor or being dragged: the mouse is the gizmo's.</summary>
         public bool HasMouse => _hover != Part.None || _drag != Part.None;
 
+        public bool IsDragging => _drag != Part.None;
+
+        /// <summary>The picked node, which has the handles; the target's default node if it has no longer.</summary>
+        public int Node
+        {
+            get { return _node; }
+            set { _node = value; }
+        }
+
+        // A target's nodes may go between frames.
+        void KeepNode()
+        {
+            if (_node < 0 || _node >= _target.NodeCount)
+                _node = _target.DefaultNode;
+        }
+
         /// <summary>
         /// Whether any gizmo has had the mouse since the last call: the editor shows what the modifiers do then.
         /// </summary>
@@ -218,6 +234,7 @@ namespace BuildersToolkit.Client.Editor
                 Cancel();
                 return false;
             }
+            KeepNode();
             Keybind use = Keybinds.Editor.UseTool;
             if (_drag != Part.None)
             {
@@ -493,6 +510,7 @@ namespace BuildersToolkit.Client.Editor
             var camera = MyAPIGateway.Session?.Camera;
             if (!_target.HasNodes || camera == null)
                 return;
+            KeepNode();
             Vector3D eye = camera.Position;
             for (int i = 0; i < _target.NodeCount; i++)
                 DrawNode(i, eye);

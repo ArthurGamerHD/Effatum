@@ -510,6 +510,13 @@ namespace BuildersToolkit.Client.Keybinding
             public static readonly Keybind CancelPlacement = new Keybind(NAME, "CancelPlacement");
         }
 
+        public static class Ruler
+        {
+            const string NAME = "Ruler";
+            /// <summary>Deletes the Ruler's picked node.</summary>
+            public static readonly Keybind DeleteNode = new Keybind(NAME, "DeleteNode");
+        }
+
         public static class Selection
         {
             const string NAME = "Selection";

@@ -191,6 +191,9 @@ namespace BuildersToolkit.Client.Editor
             _tools.Add(_grid != null
                 ? (IEditorTool)new ShapeTool(_grid, _shapePlacement)
                 : new ContextPickTool(ShapeTool.NAME, ShapeTool.ICON, ShapeTool.DESCRIPTION, PickContext));
+            _tools.Add(_grid != null
+                ? (IEditorTool)new RulerTool(_grid)
+                : new ContextPickTool(RulerTool.NAME, RulerTool.ICON, RulerTool.DESCRIPTION, PickContext));
         }
 
         SelectionSettings CreateSelectionSettings()
