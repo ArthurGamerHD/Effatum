@@ -90,6 +90,8 @@ namespace BuildersToolkit.Client.Hud
                 _selection.HandleInput();
             else
                 _selection.CancelPicker();
+            if (_selection.IsPickerOpen)
+                SpectatorSpeedHold.Hold();
 
             _tools.SetSlotSelected(_selection.IsSelected);
             if (MyAPIGateway.Gui.ActiveGamePlayScreen == null && !MyAPIGateway.Gui.ChatEntryVisible)

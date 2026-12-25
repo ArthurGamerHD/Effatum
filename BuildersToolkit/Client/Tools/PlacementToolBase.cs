@@ -217,7 +217,13 @@ namespace BuildersToolkit.Client.Tools
             }
 
             // Notches can arrive split across frames: keep the remainder.
-            _wheel += WheelInput.Delta(input);
+            int wheel = WheelInput.Delta(input);
+            if (wheel != 0 && (Keybinds.Placement.GrowSelection.IsWheelHeld() ||
+                               Keybinds.Placement.ResizeSelection.IsWheelHeld() ||
+                               Keybinds.Placement.MoveSelection.IsWheelHeld() ||
+                               Keybinds.Placement.Nudge.IsWheelHeld()))
+                SpectatorSpeedHold.Hold();
+            _wheel += wheel;
             int notches = _wheel / WHEEL_NOTCH;
             if (notches != 0)
             {

@@ -68,6 +68,8 @@ namespace BuildersToolkit.Client.Tools
                     : Keybinds.Extrude.MaxBlocksBy100.IsWheelHeld() ? 100
                     : Keybinds.Extrude.MaxBlocksBy1000.IsWheelHeld() ? 1000
                     : 0;
+                if (multi != 0)
+                    SpectatorSpeedHold.Hold();
                 var old = MaxBlocks;
                 MaxBlocks = MathHelper.Clamp(MaxBlocks + sign * multi, 1, ExtrudeFace.MAX_BLOCKS);
                 if(old != MaxBlocks)

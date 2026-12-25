@@ -310,7 +310,10 @@ namespace BuildersToolkit.Client.Building
         {
             int wheel = Keybinds.BuilderAssist.AngelDistance.Wheel();
             if (wheel != 0)
+            {
+                SpectatorSpeedHold.Hold();
                 _angelCells = MathHelper.Clamp(_angelCells + (wheel > 0 ? 1 : -1), ANGEL_MIN_CELLS, ANGEL_MAX_CELLS);
+            }
 
             IMyCubeGrid aimedGrid;
             Vector3I aimedCell;

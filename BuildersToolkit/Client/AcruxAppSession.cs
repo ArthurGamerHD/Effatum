@@ -123,6 +123,7 @@ namespace BuildersToolkit
             ShowNotices();
             if (_hud != null)
                 _hud.HandleInput();
+            SpectatorSpeedHold.Remember();
             OptionsSync.Update();
         }
 
