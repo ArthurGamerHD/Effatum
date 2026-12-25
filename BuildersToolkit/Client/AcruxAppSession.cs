@@ -95,6 +95,9 @@ namespace BuildersToolkit
                 "Drags copies of the selected blocks along the camera direction, diagonals included.", new SmearTool());
             tools.Register("Extrude", "BuildersToolkit_Extrude",
                 "Grows or shrinks the aimed face of connected blocks by one layer.", new ExtrudeTool());
+            tools.Register("Link", "BuildersToolkit_Link",
+                "Joins a rotor, hinge, suspension or piston to its head, or two connectors, and parts them again.",
+                new WorldLinkTool());
             tools.Register("Erase", "Cross",
                 "Removes connected blocks of the aimed type, or every block inside a selection.", new EraseTool());
             return tools;

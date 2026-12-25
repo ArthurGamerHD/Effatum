@@ -1,9 +1,10 @@
 using Sandbox.ModAPI;
 using VRage.Game.ModAPI;
+using MyShipConnectorStatus = Sandbox.ModAPI.Ingame.MyShipConnectorStatus;
 
 namespace BuildersToolkit.Common.Editing
 {
-    /// <summary>The parts the editor's Link joins, and which joins which.</summary>
+    /// <summary>The parts Link joins, and which joins which.</summary>
     public enum LinkPart
     {
         None,
@@ -46,6 +47,19 @@ namespace BuildersToolkit.Common.Editing
                 case LinkPart.Connector: return second == LinkPart.Connector;
                 default: return false;
             }
+        }
+
+        /// <summary>The part joined to this one now: a base's head, a head's base, a locked connector's other; or null.</summary>
+        public static IMyCubeBlock HeldBy(IMyCubeBlock part)
+        {
+            var connector = part as IMyShipConnector;
+            if (connector != null)
+                return connector.Status == MyShipConnectorStatus.Connected ? connector.OtherConnector : null;
+            var mechanical = part as IMyMechanicalConnectionBlock;
+            if (mechanical != null)
+                return mechanical.IsAttached ? mechanical.Top : null;
+            var top = part as IMyAttachableTopBlock;
+            return top != null ? top.Base : null;
         }
 
         public static bool IsBase(LinkPart part)

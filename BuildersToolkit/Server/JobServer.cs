@@ -624,7 +624,38 @@ namespace BuildersToolkit.Server
             return LinkEdit.Run(context, first.FatBlock, second.FatBlock, force, allowLoops);
         }
 
-        // Move and Link carry along every grid joined to the one picked: none of them may be an enemy's.
+        [NetworkCallback(typeof(UnlinkJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnUnlinkJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<UnlinkJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid grid;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.GridId, out grid, out denied) ||
+                !CanEditGroup(args.SenderId, grid, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            Vector3I cell = job.Cell;
+            Run(args.SenderId, job.RequestId, grid, context => Unlink(context, grid, cell));
+        }
+
+        static IEnumerable<JobStep> Unlink(JobContext context, IMyCubeGrid grid, Vector3I cell)
+        {
+            IMySlimBlock block = grid.GetCubeBlock(cell);
+            if (block == null || block.FatBlock == null)
+            {
+                context.Outcome = JobOutcome.Failed("The part is gone");
+                return new JobStep[0];
+            }
+
+            return LinkEdit.Unlink(context, block.FatBlock);
+        }
+
+        // Move, Link and Unlink reach every grid joined to the one picked: none of them may be an enemy's.
         static bool CanEditGroup(ulong sender, IMyCubeGrid grid, out string denied)
         {
             denied = null;

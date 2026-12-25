@@ -68,6 +68,49 @@ namespace Effatum.ShapeTests
             Assert.False(Arm(3, FREE, new Vector3D(6, 4, 1)).Solve(out _));
         }
 
+        // Measured in game: a hinge arm hung from two rotors that sag 0.0009 rad misses its rotor by 13 mm.
+        [Fact]
+        public void SaggingHingeArmReachesItsRotor()
+        {
+            var solver = new LoopSolver();
+            int root = solver.AddRoot();
+            var up = new Vector3D(0.0009, 1, 0);
+            int held = solver.AddTurn(root, solver.AddVariable(-FREE, FREE), new Vector3D(0.0015, 2.9209, -5), up, false);
+            int arm = solver.AddTurn(held, solver.AddVariable(-2.27, 0.875), new Vector3D(-0.0036, 5.4207, 7.5), up, false);
+            MatrixD second = Frame(new Vector3D(-0.0043, 2.9209, 5), up);
+            solver.AddClosure(root, held, second, second, true, LoopSolver.NONE);
+            solver.AddClosure(root, arm, Frame(new Vector3D(12.5, 2.9209, 7.5), Vector3D.Up),
+                Frame(new Vector3D(8.0014, 2.9127, 17.0984), up), true, LoopSolver.NONE);
+            Assert.True(solver.Solve(out double[] values));
+            solver.Gap(values, out double distance, out _);
+            Assert.InRange(distance, 0.003, 0.02);
+            Assert.InRange(Math.Abs(values[0]), 0, 0.01);
+            Assert.Equal(0.875, Math.Abs(values[1]), 1);
+        }
+
+        [Fact]
+        public void BeyondTheSlackIsRefused()
+        {
+            foreach (double slack in new[] { 0.075, 0.375 })
+            {
+                LoopSolver within = Arm(2, FREE, new Vector3D(0, 10 + slack * 0.9, 0));
+                LoopSolver beyond = Arm(2, FREE, new Vector3D(0, 10 + slack * 1.1, 0));
+                within.Slack = slack;
+                beyond.Slack = slack;
+                Assert.True(within.Solve(out _));
+                Assert.False(beyond.Solve(out _));
+            }
+        }
+
+        [Fact]
+        public void ExactIsPreferredToTheSlack()
+        {
+            LoopSolver solver = Arm(2, FREE, new Vector3D(9.8, 0, 0));
+            solver.Slack = 0.375;
+            Assert.True(solver.Solve(out double[] values));
+            AssertClosed(solver, values);
+        }
+
         [Fact]
         public void LimitsHold()
         {

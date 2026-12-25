@@ -1,8 +1,6 @@
 namespace BuildersToolkit.Client.Editor.ToolSettings
 {
-    /// <summary>
-    /// Link's options, which outlive the tool: it is made again for each context grid.
-    /// </summary>
+    // The options are static to outlive the tool, which is made again for each context grid.
     [ToolSettings]
     sealed partial class LinkSettings
     {
@@ -34,7 +32,7 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
             set { AreLoopsAllowed = value; }
         }
 
-        [Toggle("Force link", IsDanger = true, Tooltip = "Skips the safety checks: grids may be thrown about or break")]
+        [Toggle("Force link", IsDanger = true, Tooltip = "Skips the safety checks and leaves a head on the base it has: grids may be thrown about or break")]
         public bool ForceLink
         {
             get { return IsForced; }

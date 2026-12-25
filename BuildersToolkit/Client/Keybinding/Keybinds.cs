@@ -580,6 +580,13 @@ namespace BuildersToolkit.Client.Keybinding
             public static readonly Keybind MaxBlocksBy1000 = new Keybind(NAME, "MaxBlocksBy1000");
         }
 
+        public static class Link
+        {
+            const string NAME = "Link";
+            public static readonly Keybind Pick = new Keybind(NAME, "Pick");
+            public static readonly Keybind Unlink = new Keybind(NAME, "Unlink");
+        }
+
         public static class ReplaceDrag
         {
             const string NAME = "ReplaceDrag";

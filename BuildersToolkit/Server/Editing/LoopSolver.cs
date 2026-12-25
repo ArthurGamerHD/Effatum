@@ -14,6 +14,9 @@ namespace BuildersToolkit.Server.Editing
     {
         public const int NONE = -1;
 
+        /// <summary>How far from parallel, in radians, still counts as met when nothing closer is found.</summary>
+        public const double SLACK_ANGLE = 0.035;
+
         const double POSITION_TOLERANCE = 0.002;
         const double ANGLE_TOLERANCE = 0.002;
         const int MAX_ITERATIONS = 200;
@@ -26,6 +29,13 @@ namespace BuildersToolkit.Server.Editing
             Fixed,
             Turn,
             Slide
+        }
+
+        enum Fit
+        {
+            Apart,
+            Slack,
+            Exact
         }
 
         struct Body
@@ -57,6 +67,12 @@ namespace BuildersToolkit.Server.Editing
         double[] _errors;
         double[,] _jacobian;
         uint _random = 2463534242;
+
+        /// <summary>
+        /// How far from meeting, in meters, still counts as met when nothing closer is found: joints under load sag at
+        /// the end of a long arm, and the game's constraints take that up.
+        /// </summary>
+        public double Slack { get; set; } = 0.05;
 
         public int VariableCount => _min.Count;
 
@@ -118,8 +134,10 @@ namespace BuildersToolkit.Server.Editing
         }
 
         /// <summary>
-        /// The joint values that close every closure, or those that come nearest when none do.
+        /// The joint values that close every closure, exactly or else within <see cref="Slack"/>, or those that come
+        /// nearest when none do.
         /// </summary>
+        /// <returns>Whether every closure is closed, exactly or within the slack.</returns>
         public bool Solve(out double[] solution)
         {
             solution = new double[VariableCount];
@@ -129,8 +147,8 @@ namespace BuildersToolkit.Server.Editing
 
             // Stuck: against a limit, or lined up so that no joint brings the parts nearer at first (a straight arm).
             // Other starts, ever farther from where the joints stand; of those that close, the least motion wins.
-            bool solved = false;
-            double bestTravel = double.MaxValue;
+            Fit bestFit = FitOf(_closures.Count);
+            double bestTravel = Travel(solution);
             for (int attempt = 1; attempt <= RESTARTS; attempt++)
             {
                 double reach = (double)attempt / RESTARTS;
@@ -141,18 +159,33 @@ namespace BuildersToolkit.Server.Editing
                     start[i] = reach * (low + (high - low) * NextRandom());
                 }
                 double cost;
-                bool closed = Descend(start, _closures.Count, out cost);
-                double travel = 0;
-                foreach (double value in start)
-                    travel += value * value;
-                if (closed ? solved && travel >= bestTravel : solved || cost >= bestCost)
+                Descend(start, _closures.Count, out cost);
+                Fit fit = FitOf(_closures.Count);
+                double travel = Travel(start);
+                if (fit < bestFit || fit == bestFit && (fit == Fit.Apart ? cost >= bestCost : travel >= bestTravel))
                     continue;
-                solved = closed;
+                bestFit = fit;
                 bestTravel = travel;
                 bestCost = cost;
                 solution = start;
             }
-            return solved;
+            return bestFit != Fit.Apart;
+        }
+
+        static double Travel(double[] values)
+        {
+            double travel = 0;
+            foreach (double value in values)
+                travel += value * value;
+            return travel;
+        }
+
+        // Of the values last evaluated.
+        Fit FitOf(int closures)
+        {
+            return IsClosed(closures) ? Fit.Exact
+                : IsClosed(closures, Slack, SLACK_ANGLE) ? Fit.Slack
+                : Fit.Apart;
         }
 
         /// <summary>
@@ -368,10 +401,10 @@ namespace BuildersToolkit.Server.Editing
             second = closure.SecondFrame * _transforms[closure.Second];
         }
 
-        bool IsClosed(int closures)
+        bool IsClosed(int closures, double distance = POSITION_TOLERANCE, double angle = ANGLE_TOLERANCE)
         {
             for (int i = 0; i < closures; i++)
-                if (Length(_errors, i * 6) > POSITION_TOLERANCE || Length(_errors, i * 6 + 3) > ANGLE_TOLERANCE)
+                if (Length(_errors, i * 6) > distance || Length(_errors, i * 6 + 3) > angle)
                     return false;
             return true;
         }

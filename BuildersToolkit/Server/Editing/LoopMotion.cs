@@ -43,8 +43,8 @@ namespace BuildersToolkit.Server.Editing
         const int MIN_FRAMES = 20;
         const int GRACE_FRAMES = 120;
         const int PATH_STEPS = 24;
-        const double CLOSE_ENOUGH = 0.05;
-        const double CLOSE_ENOUGH_ANGLE = 0.035;
+        // Of a block's size: 0.375 m on a large grid, 0.075 m on a small one.
+        const double SLACK = 0.15;
         const float AT_LIMIT = 0.002f;
 
         sealed class Link
@@ -64,6 +64,7 @@ namespace BuildersToolkit.Server.Editing
 
         readonly IMyCubeBlock _first;
         readonly IMyCubeBlock _second;
+        readonly bool _keepBases;
         readonly List<IMyCubeGrid> _grids = new List<IMyCubeGrid>();
         readonly Dictionary<IMyCubeGrid, int> _index = new Dictionary<IMyCubeGrid, int>();
         readonly List<Link> _links = new List<Link>();
@@ -87,10 +88,13 @@ namespace BuildersToolkit.Server.Editing
         /// <summary>
         /// The grids joined to either part, leaving out what the two parts hold now: linking them lets that go.
         /// </summary>
-        public LoopMotion(IMyCubeBlock first, IMyCubeBlock second)
+        /// <param name="keepBases">A head stays on the bases it hangs from, so those count.</param>
+        public LoopMotion(IMyCubeBlock first, IMyCubeBlock second, bool keepBases)
         {
+            _keepBases = keepBases;
             _first = first;
             _second = second;
+            _solver.Slack = SLACK * Math.Min(first.CubeGrid.GridSize, second.CubeGrid.GridSize);
             AddGroup(first.CubeGrid);
             AddGroup(second.CubeGrid);
             for (int i = 0; i < _grids.Count; i++)
@@ -156,7 +160,7 @@ namespace BuildersToolkit.Server.Editing
                 var joint = block as IMyMechanicalConnectionBlock;
                 if (joint != null)
                 {
-                    if (joint.IsAttached && joint.Top != null && !IsPart(joint) && !IsPart(joint.Top) &&
+                    if (joint.IsAttached && joint.Top != null && !IsPart(joint) && (_keepBases || !IsPart(joint.Top)) &&
                         joint.Top.CubeGrid != _grids[index] && _index.TryGetValue(joint.Top.CubeGrid, out other))
                         _links.Add(new Link { First = index, Second = other, Joint = joint });
                     continue;
@@ -600,7 +604,7 @@ namespace BuildersToolkit.Server.Editing
             _solver.Gap(Actual(), out gap, out angle);
             Gap = gap;
             GapAngle = angle;
-            return gap <= CLOSE_ENOUGH && angle <= CLOSE_ENOUGH_ANGLE;
+            return gap <= _solver.Slack && angle <= LoopSolver.SLACK_ANGLE;
         }
 
         /// <summary>

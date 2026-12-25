@@ -53,6 +53,8 @@ namespace BuildersToolkit.Server.Editing
             // Pairs of parts (block entity ids) the edit joined, which undo parts, and parted, which undo joins.
             public readonly List<KeyValuePair<long, long>> Linked = new List<KeyValuePair<long, long>>();
             public readonly List<KeyValuePair<long, long>> Unlinked = new List<KeyValuePair<long, long>>();
+            // Heads the edit joined or parted hang from other bases too, which joining them again must not let go.
+            public bool KeepsBases;
             // How the edit moved joints; putting the entry back plays it backwards, or forwards when it is a redo.
             public LoopMotion Motion;
             public bool MotionForward;
@@ -247,6 +249,13 @@ namespace BuildersToolkit.Server.Editing
                 _entries[_entries.Count - 1].Linked.Add(new KeyValuePair<long, long>(first.EntityId, second.EntityId));
         }
 
+        /// <summary>The last snapshot's edit left heads on more than one base: undo and redo keep the others.</summary>
+        public void RecordKeepsBases()
+        {
+            if (_entries.Count > 0)
+                _entries[_entries.Count - 1].KeepsBases = true;
+        }
+
         /// <summary>Two joined parts the last snapshot's edit parted: undo joins them again, once the grids are back.</summary>
         public void RecordUnlinked(IMyCubeBlock first, IMyCubeBlock second)
         {
@@ -418,6 +427,7 @@ namespace BuildersToolkit.Server.Editing
             foreach (var moved in entry.Moved)
                 if (MyAPIGateway.Entities.TryGetEntityById(moved.Key, out entity) && !entity.MarkedForClose)
                     inverse.Moved.Add(new KeyValuePair<long, MatrixD>(moved.Key, entity.WorldMatrix));
+            inverse.KeepsBases = entry.KeepsBases;
             inverse.Motion = entry.Motion;
             inverse.MotionForward = !entry.MotionForward;
             foreach (var state in entry.Pistons)
@@ -473,7 +483,7 @@ namespace BuildersToolkit.Server.Editing
             IMyCubeBlock first, second;
             foreach (var pair in entry.Unlinked)
                 if (TryGetParts(pair, out first, out second))
-                    foreach (var step in LinkEdit.Join(first, second))
+                    foreach (var step in LinkEdit.Join(first, second, entry.KeepsBases))
                         yield return step;
         }
 

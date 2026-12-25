@@ -80,7 +80,7 @@ namespace BuildersToolkit.Common.Networking
     }
 
     /// <summary>
-    /// The editor's Link: the part at <see cref="FirstCell"/> of the first grid joins the part at
+    /// Link: the part at <see cref="FirstCell"/> of the first grid joins the part at
     /// <see cref="SecondCell"/> of the second: a rotor, hinge or suspension base and a rotor or hinge head or wheel, a
     /// piston base and a piston head, or two connectors. Either part may come first; the grid that is free to move is
     /// brought to the other.
@@ -100,5 +100,15 @@ namespace BuildersToolkit.Common.Networking
 
         /// <summary>Parts joined another way are brought together by the joints between them.</summary>
         [ProtoMember(7)] public bool AllowLoops { get; set; }
+    }
+
+    /// <summary>The part at <see cref="Cell"/> is parted from the head, base or connector it is joined to.</summary>
+    [ProtoContract]
+    [NetworkPayload(34)]
+    public partial class UnlinkJobPacket : IJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public long GridId { get; set; }
+        [ProtoMember(3)] public SerializableVector3I Cell { get; set; }
     }
 }

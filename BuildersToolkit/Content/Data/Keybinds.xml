@@ -95,6 +95,11 @@
     <Bind Action="MaxBlocksBy1000" Keys="Ctrl+Shift+Wheel" />
   </Context>
 
+  <Context Name="Link">
+    <Bind Action="Pick" Keys="LeftButton" />
+    <Bind Action="Unlink" Keys="RightButton" />
+  </Context>
+
   <!-- Dragging a block from the toolbar onto a grid, or a grid's block onto the toolbar. -->
   <Context Name="ReplaceDrag">
     <Bind Action="Cancel" Keys="RightButton, Escape" />
