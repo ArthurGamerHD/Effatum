@@ -13,6 +13,8 @@ namespace BuildersToolkit.Client.ViewModel.Editor.Clipboard
         {
         }
 
+        public override bool HasClearBackground => true;
+
         [PreviewWith(true)] [ObservableProperty]
         bool _hasContent;
 

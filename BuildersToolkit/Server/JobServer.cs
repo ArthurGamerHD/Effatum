@@ -605,12 +605,13 @@ namespace BuildersToolkit.Server
             }
 
             Vector3I firstCell = job.FirstCell, secondCell = job.SecondCell;
-            Run(args.SenderId, job.RequestId, first, context => Link(context, first, firstCell, second, secondCell));
+            Run(args.SenderId, job.RequestId, first, context =>
+                Link(context, first, firstCell, second, secondCell, job.Force, job.AllowLoops));
         }
 
         // The blocks are found when the job starts: the grids may have changed while it waited.
         static IEnumerable<JobStep> Link(JobContext context, IMyCubeGrid firstGrid, Vector3I firstCell,
-            IMyCubeGrid secondGrid, Vector3I secondCell)
+            IMyCubeGrid secondGrid, Vector3I secondCell, bool force, bool allowLoops)
         {
             IMySlimBlock first = firstGrid.GetCubeBlock(firstCell);
             IMySlimBlock second = secondGrid.MarkedForClose ? null : secondGrid.GetCubeBlock(secondCell);
@@ -620,7 +621,7 @@ namespace BuildersToolkit.Server
                 return new JobStep[0];
             }
 
-            return LinkEdit.Run(context, first.FatBlock, second.FatBlock);
+            return LinkEdit.Run(context, first.FatBlock, second.FatBlock, force, allowLoops);
         }
 
         // Move and Link carry along every grid joined to the one picked: none of them may be an enemy's.

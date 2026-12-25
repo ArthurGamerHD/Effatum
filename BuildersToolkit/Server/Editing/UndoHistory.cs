@@ -28,6 +28,7 @@ namespace BuildersToolkit.Server.Editing
         internal const int PAINT_BATCH = 256;
         const long MAX_OFFLOADED_BYTES = 16L * 1024 * 1024;
         const int MAX_CLOSE_FRAMES = 10;
+        const int SETTLE_FRAMES = 5;
 
         public static readonly TimeSpan MaxAge = TimeSpan.FromMinutes(30);
 
@@ -52,6 +53,11 @@ namespace BuildersToolkit.Server.Editing
             // Pairs of parts (block entity ids) the edit joined, which undo parts, and parted, which undo joins.
             public readonly List<KeyValuePair<long, long>> Linked = new List<KeyValuePair<long, long>>();
             public readonly List<KeyValuePair<long, long>> Unlinked = new List<KeyValuePair<long, long>>();
+            // How the edit moved joints; putting the entry back plays it backwards, or forwards when it is a redo.
+            public LoopMotion Motion;
+            public bool MotionForward;
+            // Pistons the edit moved, as they were.
+            public readonly List<PistonDrive.State> Pistons = new List<PistonDrive.State>();
             // Set for a paint: the blocks' colours before it, and nothing else changed.
             public List<Painted> Colors;
         }
@@ -220,6 +226,20 @@ namespace BuildersToolkit.Server.Editing
                 _entries[_entries.Count - 1].Moved.Add(new KeyValuePair<long, MatrixD>(entity.EntityId, previous));
         }
 
+        /// <summary>The motion the last snapshot's edit is about to make: undo plays it backwards.</summary>
+        public void RecordMotion(LoopMotion motion)
+        {
+            if (_entries.Count > 0)
+                _entries[_entries.Count - 1].Motion = motion;
+        }
+
+        /// <summary>A piston the last snapshot's edit is about to move: undo moves it back.</summary>
+        public void RecordPiston(PistonDrive.State state)
+        {
+            if (_entries.Count > 0)
+                _entries[_entries.Count - 1].Pistons.Add(state);
+        }
+
         /// <summary>Two parts the last snapshot's edit joined (see <see cref="LinkEdit"/>): undo parts them first.</summary>
         public void RecordLinked(IMyCubeBlock first, IMyCubeBlock second)
         {
@@ -287,9 +307,18 @@ namespace BuildersToolkit.Server.Editing
             {
                 SaveEntities(entry, inverse);
                 Push(to, inverse);
-                Unlink(entry);
+                foreach (var step in Unlink(entry))
+                    yield return step;
+                if (entry.Motion != null)
+                    foreach (var step in entry.Motion.Drive(!entry.MotionForward))
+                        yield return step;
+                foreach (var step in PistonDrive.Restore(entry.Pistons))
+                    yield return step;
                 foreach (var step in RestoreEntities(entry))
                     yield return step;
+                if (entry.Linked.Count > 0 || entry.Unlinked.Count > 0 || entry.Motion != null)
+                    foreach (var step in Settle(entry))
+                        yield return step;
                 foreach (var step in Relink(entry))
                     yield return step;
                 context.Outcome = JobOutcome.Done(done + entry.Label);
@@ -311,7 +340,8 @@ namespace BuildersToolkit.Server.Editing
             SaveEntities(entry, inverse);
             Push(to, inverse);
 
-            Unlink(entry);
+            foreach (var step in Unlink(entry))
+                yield return step;
             foreach (var step in RestoreEntities(entry))
                 yield return step;
             foreach (var step in Relink(entry))
@@ -388,16 +418,54 @@ namespace BuildersToolkit.Server.Editing
             foreach (var moved in entry.Moved)
                 if (MyAPIGateway.Entities.TryGetEntityById(moved.Key, out entity) && !entity.MarkedForClose)
                     inverse.Moved.Add(new KeyValuePair<long, MatrixD>(moved.Key, entity.WorldMatrix));
+            inverse.Motion = entry.Motion;
+            inverse.MotionForward = !entry.MotionForward;
+            foreach (var state in entry.Pistons)
+            {
+                var piston = MyAPIGateway.Entities.TryGetEntityById(state.PistonId, out entity)
+                    ? entity as IMyPistonBase
+                    : null;
+                if (piston != null && !piston.MarkedForClose)
+                    inverse.Pistons.Add(PistonDrive.Capture(piston));
+            }
             inverse.Linked.AddRange(entry.Unlinked);
             inverse.Unlinked.AddRange(entry.Linked);
         }
 
-        static void Unlink(Entry entry)
+        // Waits for the game to part them, at its next update: grids moved while a link still holds are flung away.
+        static IEnumerable<JobStep> Unlink(Entry entry)
         {
             IMyCubeBlock first, second;
             foreach (var pair in entry.Linked)
                 if (TryGetParts(pair, out first, out second))
                     LinkEdit.Part(first, second);
+            int start = MyAPIGateway.Session.GameplayFrameCounter;
+            while (AnyLinked(entry) &&
+                   MyAPIGateway.Session.GameplayFrameCounter - start < LinkEdit.MAX_PART_FRAMES)
+                yield return JobStep.Next;
+        }
+
+        static bool AnyLinked(Entry entry)
+        {
+            IMyCubeBlock first, second;
+            foreach (var pair in entry.Linked)
+                if (TryGetParts(pair, out first, out second) && LinkEdit.AreLinked(first, second))
+                    return true;
+            return false;
+        }
+
+        // Holds the moved grids for a few frames: their other joints catch up without pulling them along.
+        static IEnumerable<JobStep> Settle(Entry entry)
+        {
+            int start = MyAPIGateway.Session.GameplayFrameCounter, last = start;
+            while (last - start < SETTLE_FRAMES)
+            {
+                yield return JobStep.Next;
+                if (MyAPIGateway.Session.GameplayFrameCounter == last)
+                    continue;
+                last = MyAPIGateway.Session.GameplayFrameCounter;
+                PutBack(entry);
+            }
         }
 
         static IEnumerable<JobStep> Relink(Entry entry)
@@ -510,6 +578,12 @@ namespace BuildersToolkit.Server.Editing
                 }
                 MyAPIGateway.Entities.CreateFromObjectBuilderAndAdd(builder);
             }
+            PutBack(entry);
+        }
+
+        static void PutBack(Entry entry)
+        {
+            IMyEntity entity;
             foreach (var moved in entry.Moved)
             {
                 if (!MyAPIGateway.Entities.TryGetEntityById(moved.Key, out entity) || entity.MarkedForClose)

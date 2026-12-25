@@ -37,6 +37,12 @@ namespace BuildersToolkit.Client.Dock.Model
         bool _isAvailable = true;
 
         /// <summary>
+        /// The dock and its floating window paint nothing behind the tool's view: what is behind it is drawn in the
+        /// world, which the UI would cover.
+        /// </summary>
+        public virtual bool HasClearBackground => false;
+
+        /// <summary>
         /// Its view, shown as given with its own DataContext, in place of one the dock's data templates build for the
         /// tool (as the IDE preview's design tools give theirs).
         /// </summary>

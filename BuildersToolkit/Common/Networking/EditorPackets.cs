@@ -94,5 +94,11 @@ namespace BuildersToolkit.Common.Networking
         [ProtoMember(3)] public SerializableVector3I FirstCell { get; set; }
         [ProtoMember(4)] public long SecondGridId { get; set; }
         [ProtoMember(5)] public SerializableVector3I SecondCell { get; set; }
+
+        /// <summary>Links even what would be refused, where the parts stand.</summary>
+        [ProtoMember(6)] public bool Force { get; set; }
+
+        /// <summary>Parts joined another way are brought together by the joints between them.</summary>
+        [ProtoMember(7)] public bool AllowLoops { get; set; }
     }
 }

@@ -31,6 +31,10 @@ namespace BuildersToolkit.Client.ViewModel.Editor.ToolSettings
     {
         [PreviewWith(true)] [ObservableProperty]
         bool _isChecked;
+
+        /// <summary>On, and risky to leave on.</summary>
+        [PreviewWith(false)] [ObservableProperty]
+        bool _isDanger;
     }
 
     /// <summary>A drop-down.</summary>

@@ -9,6 +9,6 @@
   </Design.Styles>
   <Grid ColumnDefinitions="Auto,8,*" ToolTip.Tip="{Binding Tooltip}" ToolTip.ShowDelay="333">
     <ToggleSwitch Grid.Column="0" Classes="editor-check" IsChecked="{Binding IsChecked, Mode=TwoWay}" />
-    <TextBlock Grid.Column="2" Classes="editor-text" Text="{Binding Label}" VerticalAlignment="Center" />
+    <TextBlock Grid.Column="2" Classes="editor-text" Classes.danger="{Binding IsDanger}" Text="{Binding Label}" VerticalAlignment="Center" />
   </Grid>
 </UserControl>

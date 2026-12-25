@@ -54,6 +54,9 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
         public ToggleAttribute(string label) : base(label)
         {
         }
+
+        /// <summary>Turning it on is risky: its label is red while it is.</summary>
+        public bool IsDanger { get; set; }
     }
 
     /// <summary>

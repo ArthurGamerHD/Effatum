@@ -68,12 +68,24 @@ namespace BuildersToolkit.Client.Editor
         }
 
         /// <param name="frame">The model's area, in pixels from the viewport's top left.</param>
-        public void Draw(RectangleF frame)
+        /// <param name="ghost">The model's area in the dragged window's ghost, which takes the model meanwhile.</param>
+        public void Draw(RectangleF frame, RectangleF? ghost)
         {
             if (_shown == null)
                 return;
+            // The window paints no background of its own: a frame without the model still needs its plate.
+            if (ghost.HasValue || !_thumbnail.IsShown)
+                GridThumbnail.DrawPlate(frame, Plate);
+            if (ghost.HasValue)
+                frame = ghost.Value;
             double spin = (DateTime.UtcNow - _spinFrom).TotalSeconds * SPIN_RADIANS_PER_SECOND;
             _thumbnail.Draw(frame, frame, spin, Plate);
+        }
+
+        /// <summary>Each frame the window does not show the model.</summary>
+        public void Hide()
+        {
+            _thumbnail.Hide();
         }
 
         public void Dispose()

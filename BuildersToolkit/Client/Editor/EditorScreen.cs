@@ -754,7 +754,9 @@ namespace BuildersToolkit.Client.Editor
             if ((_view.PendingInvalidation & (UiInvalidation.Measure | UiInvalidation.Arrange)) != 0)
                 Layout();
             if (_view.ShowsClipboardModel)
-                _clipboard.Draw(_view.ClipboardBounds);
+                _clipboard.Draw(_view.ClipboardBounds, _view.ClipboardGhostBounds);
+            else
+                _clipboard.Hide();
             _tree.Draw(transitionAlpha);
         }
 

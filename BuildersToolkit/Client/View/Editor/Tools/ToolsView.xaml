@@ -14,7 +14,7 @@
   <!-- The tools: a grid of icons, as many columns as the window's width takes (ToolsView.cs), the current one lit; a
        click picks one, resting on one tells what it does. -->
   <controls:EditorWindow x:Name="Window">
-    <Grid RowDefinitions="*,8,auto" Margin="10">
+    <Grid RowDefinitions="*,8,auto" Margin="2">
     <ItemsControl x:Name="ToolList" ItemsSource="{Binding Tools}" Margin="8">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate>
@@ -32,7 +32,7 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
-      <TextBlock Grid.Row="2" TextAlignment="Center" HorizontalAlignment="Center" Classes="editor-section" Text="Work In Progress - More tools will be added in future updates" TextWrapping="Wrap" />
+      <TextBlock Grid.Row="2" Margin="8" TextAlignment="Center" HorizontalAlignment="Center" Classes="editor-section" Text="Work In Progress - More tools will be added in future updates" TextWrapping="Wrap" />
     </Grid>
   </controls:EditorWindow>
 </UserControl>

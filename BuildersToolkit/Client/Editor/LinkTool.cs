@@ -11,7 +11,6 @@ using BuildersToolkit.Common.Editing;
 using BuildersToolkit.Common.Networking;
 using VRage.Game.ModAPI;
 using VRageMath;
-using VRageRender;
 
 namespace BuildersToolkit.Client.Editor
 {
@@ -24,11 +23,11 @@ namespace BuildersToolkit.Client.Editor
     sealed class LinkTool : IEditorTool
     {
         const float HOVER_ALPHA = 0.2f;
-        const float PICKED_ALPHA = 0.3f;
         const double INFLATE = 0.05;
 
         readonly Action _holdCamera;
         readonly Action _releaseCamera;
+        readonly BlockHighlight _pickedHighlight = new BlockHighlight(Color.White, true);
         IMySlimBlock _picked;
         LinkPart _pickedKind;
         bool _waiting;
@@ -38,34 +37,6 @@ namespace BuildersToolkit.Client.Editor
             _holdCamera = holdCamera;
             _releaseCamera = releaseCamera;
             Settings = new IToolSettings[] { new LinkSettings(this) };
-        }
-
-        /// <summary>What the tool waits for, for its settings window.</summary>
-        public string Status
-        {
-            get
-            {
-                if (_waiting)
-                    return "Linking...";
-                if (_picked == null)
-                    return "Click a rotor, hinge, suspension, piston or connector (base, head or wheel).";
-                IMyCubeGrid grid = _picked.CubeGrid;
-                return "Picked: " + PartName(_pickedKind) + " on " + (grid.CustomName ?? grid.DisplayName) +
-                       ".\nNow click " + (_pickedKind == LinkPart.Connector ? "another connector"
-                           : LinkParts.IsBase(_pickedKind) ? "a head to attach" : "a base to attach to") + ".";
-            }
-        }
-
-        static string PartName(LinkPart part)
-        {
-            switch (part)
-            {
-                case LinkPart.RotorBase: return "rotor base";
-                case LinkPart.RotorHead: return "rotor head";
-                case LinkPart.PistonBase: return "piston base";
-                case LinkPart.PistonHead: return "piston head";
-                default: return "connector";
-            }
         }
 
         public string Name => "Link";
@@ -78,7 +49,9 @@ namespace BuildersToolkit.Client.Editor
                                      "head or a wheel) or a connector, on any grid, then the part it should join: a head " +
                                      "for a base, a base for a head, or another connector. The grid free to move is " +
                                      "brought to the other one; parts already joined elsewhere are detached first. " +
-                                     "Undo parts them and puts the grids back.";
+                                     "Allow loops links parts already joined another way, moving " +
+                                     "the rotors, hinges and pistons between until they meet; Force link skips every " +
+                                     "check. Undo parts them and puts the grids back.";
 
         public void HandleInput(EditorAim aim, bool free)
         {
@@ -97,6 +70,7 @@ namespace BuildersToolkit.Client.Editor
             {
                 _picked = aimed;
                 _pickedKind = kind;
+                _pickedHighlight.Show(aimed.CubeGrid, new[] { aimed });
                 AudioHelper.Play(AudioHelper.HudClick);
                 return;
             }
@@ -110,7 +84,8 @@ namespace BuildersToolkit.Client.Editor
             JobClient.Send(new LinkJobPacket
             {
                 FirstGridId = first.CubeGrid.EntityId, FirstCell = first.Position,
-                SecondGridId = second.CubeGrid.EntityId, SecondCell = second.Position
+                SecondGridId = second.CubeGrid.EntityId, SecondCell = second.Position,
+                Force = LinkSettings.IsForced, AllowLoops = LinkSettings.AreLoopsAllowed
             }, result =>
             {
                 _waiting = false;
@@ -141,9 +116,7 @@ namespace BuildersToolkit.Client.Editor
                 SelectionContext.DrawRegion(aimed.CubeGrid, aimed.Min, aimed.Max,
                     joins ? SelectionColors.Second : Color.White, HOVER_ALPHA, INFLATE);
             }
-            if (_picked != null && !IsGone(_picked))
-                SelectionContext.DrawRegion(_picked.CubeGrid, _picked.Min, _picked.Max, SelectionColors.First,
-                    PICKED_ALPHA, INFLATE, true, null, MyBillboard.BlendTypeEnum.PostPP);
+            _pickedHighlight.Update();
         }
 
         public bool Confirm()
@@ -155,6 +128,7 @@ namespace BuildersToolkit.Client.Editor
         {
             _picked = null;
             _pickedKind = LinkPart.None;
+            _pickedHighlight.Clear();
         }
     }
 }

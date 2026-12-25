@@ -43,6 +43,7 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
         public string EnabledWhen;
         public string LabelFrom;
         public string YEnabledWhen;
+        public bool IsDanger;
         public string[] Items;
         public string ItemsFrom;
         public string[] EnumValues;
@@ -93,6 +94,7 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
                     EnabledWhen = Named(attribute, "EnabledWhen"),
                     LabelFrom = Named(attribute, "LabelFrom"),
                     YEnabledWhen = Named(attribute, "YEnabledWhen"),
+                    IsDanger = attribute.NamedArguments.Any(a => a.Key == "IsDanger" && a.Value.Value is true),
                     ItemsFrom = Named(attribute, "ItemsFrom"),
                     Items = NamedArray(attribute, "Items"),
                     Minimum = NamedDouble(attribute, "Minimum"),
@@ -292,6 +294,8 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
         {
             case "Toggle":
                 b.AppendLine(I + "if (!__shown || " + m + " != " + v + ") { " + v + " = " + m + "; " + f + ".IsChecked = " + v + "; }");
+                if (row.IsDanger)
+                    b.AppendLine(I + f + ".IsDanger = " + v + ";");
                 break;
             case "Number":
                 b.AppendLine(I + "if (!__shown || " + m + " != " + v + ") { " + v + " = " + m + "; " + f + ".Value = " + v + "; }");
