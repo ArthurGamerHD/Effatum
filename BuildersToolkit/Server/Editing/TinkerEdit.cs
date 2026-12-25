@@ -166,14 +166,14 @@ namespace BuildersToolkit.Server.Editing
 
         // The game has no way for a mod to set a door's opening: the door is built again with it saved. That is
         // not done when the rebuild would lose something: an advanced door saves no opening, a removed block leaves
-        // its terminal groups and only a merge puts it back (GridMerge needs two blocks left in the grid), and a door
+        // its terminal groups and only a merge puts it back (GridMerge needs a block left in the grid), and a door
         // holding two parts together would split the grid in the frame it is gone.
         static string WhyNotInstant(IMyCubeGrid grid, IMySlimBlock slim, MyObjectBuilder_CubeBlock builder,
             string[] groups)
         {
             if (!(builder is MyObjectBuilder_Door) && !(builder is MyObjectBuilder_AirtightDoorGeneric))
                 return "this door has no instant mode";
-            if (groups != null && PlacementEdit.CountBlocks(grid) < 3)
+            if (groups != null && PlacementEdit.CountBlocks(grid) < 2)
                 return "in a terminal group";
             if (IsBridge(slim))
                 return "it holds the grid together";

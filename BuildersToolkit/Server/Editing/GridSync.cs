@@ -45,6 +45,24 @@ namespace BuildersToolkit.Server.Editing
             return block;
         }
 
+        /// <summary>
+        /// Blocks GridMerge merged into <paramref name="grid"/>, sent at once: later events of the grid may name them.
+        /// </summary>
+        /// <param name="blocks">The temporary grid they came in, as it was before the merge.</param>
+        public static void SendMerged(IMyCubeGrid grid, MyObjectBuilder_CubeGrid blocks)
+        {
+            // This frame's removals leave first: the blocks may take their cells.
+            ((MyCubeGrid)grid).SendRemovedBlocks();
+            var packet = new BlocksMergedPacket { GridId = grid.EntityId, Blocks = blocks };
+            ulong server = MyAPIGateway.Multiplayer.ServerId;
+            Players.Clear();
+            MyAPIGateway.Players.GetPlayers(Players);
+            foreach (var player in Players)
+                if (player.SteamUserId != server)
+                    NetworkManager.Instance.TransmitToPlayer(packet, player.SteamUserId);
+            Players.Clear();
+        }
+
         /// <summary>Each frame, after the jobs.</summary>
         public static void Flush()
         {

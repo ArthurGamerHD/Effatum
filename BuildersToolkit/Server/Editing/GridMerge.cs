@@ -5,6 +5,7 @@ using VRage;
 using VRage.Utils;
 using Sandbox.ModAPI;
 using VRage.Game;
+using VRage.Game.Entity;
 using VRage.Game.ModAPI;
 using VRage.ObjectBuilders;
 using VRageMath;
@@ -16,11 +17,12 @@ namespace BuildersToolkit.Server.Editing
     /// <summary>
     /// Adds blocks with their terminal groups, which a mod cannot create: the blocks are built in a temporary grid
     /// carrying the groups, merged into the target (MyCubeGrid.MoveBlocksAndClose hands the groups over, joining
-    /// groups of the same name). The merge moves the blocks themselves, so they keep the entity ids the clients get,
-    /// and the game sends it as a blocking event: a client receives the temporary grid before the merge even though
-    /// the server closes it at once. The target only survives a merge with fewer blocks than it has
-    /// (MyCubeGrid.ShouldBeMergedToThis, which a mod cannot skip), so the blocks go in chunks of the target's count
-    /// less one; what cannot be merged is added through <see cref="GridSync"/>, without its groups.
+    /// groups of the same name). The merge moves the blocks themselves, so they keep their entity ids. What cannot be
+    /// merged is added through <see cref="GridSync"/>, without its groups.
+    /// The game's own merge event is no use to the clients: it makes them wait for the temporary grid, which the server
+    /// closes before it is ever sent, and every later event of the target would wait behind it until they rejoin. So
+    /// the temporary grid gets no network id, which leaves the event with nothing to wait for or merge, and
+    /// <see cref="GridSync"/> sends the grid for each client to merge its own copy.
     /// </summary>
     public static class GridMerge
     {
@@ -71,14 +73,6 @@ namespace BuildersToolkit.Server.Editing
             return result;
         }
 
-        /// <summary>
-        /// Adds a chunk of <paramref name="builders"/> from <paramref name="start"/> to <paramref name="grid"/>, each
-        /// into the groups named at the same index of <paramref name="groups"/> (null for none).
-        /// </summary>
-        /// <returns>
-        /// How many builders were used; <paramref name="failed"/> is how many of them were not placed, and
-        /// <paramref name="groupsLost"/> whether any was placed without its groups (logged with the reason).
-        /// </returns>
         /// <summary>The chunks <see cref="Add"/> takes for <paramref name="count"/> blocks, at most.</summary>
         public static int Steps(int count)
         {
@@ -91,18 +85,21 @@ namespace BuildersToolkit.Server.Editing
             return next / MAX_CHUNK + 1;
         }
 
+        /// <summary>
+        /// Adds a chunk of <paramref name="builders"/> from <paramref name="start"/> to <paramref name="grid"/>, each
+        /// into the groups named at the same index of <paramref name="groups"/> (null for none).
+        /// </summary>
+        /// <returns>
+        /// How many builders were used; <paramref name="failed"/> is how many of them were not placed, and
+        /// <paramref name="groupsLost"/> whether any was placed without its groups (logged with the reason).
+        /// </returns>
         public static int Add(IMyCubeGrid grid, List<MyObjectBuilder_CubeBlock> builders, List<string[]> groups,
             int start, out int failed, out bool groupsLost)
         {
             failed = 0;
             groupsLost = false;
             Blocked.Clear();
-            int targetBlocks = ((MyCubeGrid)grid).BlocksCount;
-            int count = System.Math.Min(builders.Count - start, System.Math.Min(MAX_CHUNK, targetBlocks - 1));
-            if (count < 1)
-                return AddDirect(grid, builders, groups, start, 1,
-                    "the grid has " + targetBlocks + " block(s), too few to survive a merge", out failed,
-                    out groupsLost);
+            int count = System.Math.Min(builders.Count - start, MAX_CHUNK);
 
             IMyCubeGrid temp = CreateTemp(grid, builders, groups, start, count);
             string reason = temp == null ? "the temporary grid could not be created" : null;
@@ -139,9 +136,12 @@ namespace BuildersToolkit.Server.Editing
                 return AddDirect(grid, builders, groups, start, count, reason, out failed, out groupsLost);
 
             int built = ((MyCubeGrid)temp).BlocksCount;
-            // A client must have this frame's removals before the merge fills their cells.
-            ((MyCubeGrid)grid).SendRemovedBlocks();
-            IMyCubeGrid merged = grid.MergeGrid_MergeBlock(temp, Vector3I.Zero);
+            // Before the merge empties it. As built, with the entity ids the server gave the blocks.
+            MyObjectBuilder_CubeGrid sent = MyAPIGateway.Multiplayer.MultiplayerActive
+                ? temp.GetObjectBuilder() as MyObjectBuilder_CubeGrid
+                : null;
+            // checkMergeOrder false: the game would otherwise keep the grid with more blocks.
+            MyCubeGrid merged = ((MyCubeGrid)grid).MergeGrid_MergeBlock((MyCubeGrid)temp, Vector3I.Zero, false);
             // MergeGridInternal returns the target without merging when the temporary grid has no render component.
             if (merged == null || !temp.MarkedForClose)
             {
@@ -152,6 +152,8 @@ namespace BuildersToolkit.Server.Editing
                 Discard(temp, builders, start, count);
                 return AddDirect(grid, builders, groups, start, count, reason, out failed, out groupsLost);
             }
+            if (sent != null)
+                GridSync.SendMerged(grid, sent);
             failed = count - built;
             Blocked.Clear();
             return count;
@@ -190,7 +192,14 @@ namespace BuildersToolkit.Server.Editing
                 }
             }
             ChunkGroups.Clear();
-            return MyAPIGateway.Entities.CreateFromObjectBuilderAndAdd(tempBuilder) as IMyCubeGrid;
+            var temp = MyAPIGateway.Entities.CreateFromObjectBuilder(tempBuilder) as IMyCubeGrid;
+            if (temp == null)
+                return null;
+            // The grid's network id is queued here until it enters the scene. The blocks' own are queued apart: they
+            // keep them, and need them once merged.
+            ((MyEntity)temp).ReadyForReplicationAction.Clear();
+            MyAPIGateway.Entities.AddEntity(temp, true);
+            return temp;
         }
 
         static bool CanMerge(IMyCubeGrid grid, IMyCubeGrid temp)

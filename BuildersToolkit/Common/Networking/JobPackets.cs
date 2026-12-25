@@ -240,6 +240,18 @@ namespace BuildersToolkit.Common.Networking
     }
 
     /// <summary>
+    /// Blocks the server's jobs merged into a grid with their terminal groups (Server.Editing.GridMerge), as the
+    /// temporary grid they came in.
+    /// </summary>
+    [ProtoContract]
+    [NetworkPayload(33)]
+    public partial class BlocksMergedPacket
+    {
+        [ProtoMember(1)] public long GridId { get; set; }
+        [ProtoMember(2)] public MyObjectBuilder_CubeGrid Blocks { get; set; }
+    }
+
+    /// <summary>
     /// Grids the server split blocks off into and closed at once (PlacementEdit.Remove): each client made its own copy
     /// from the game's split event and is never told it is gone, since the server closed it before replicating it.
     /// </summary>
