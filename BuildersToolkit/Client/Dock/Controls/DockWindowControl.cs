@@ -8,10 +8,7 @@ using VRageMath;
 
 namespace BuildersToolkit.Client.Dock.Controls
 {
-    /// <summary>
-    /// A floating <see cref="DockWindow"/>, placed on the host's window layer at the model's rectangle: its docks, and
-    /// grips along its edges and corners that resize it. Moved by dragging a tab (the host's drag). Class dock-window.
-    /// </summary>
+    /// <summary>A floating <see cref="DockWindow"/>. Styled by class: dock-window.</summary>
     public sealed class DockWindowControl : Panel
     {
         public const float MIN_WIDTH = 160;
@@ -43,7 +40,6 @@ namespace BuildersToolkit.Client.Dock.Controls
 
         internal DockControl Host => _host;
 
-        /// <summary>Shows the window's docks under the grips.</summary>
         internal void SetLayout(VisualElement layout)
         {
             // The host takes every dock out of its parent before it rebuilds, so the same layout may need adding back.
@@ -60,8 +56,7 @@ namespace BuildersToolkit.Client.Dock.Controls
             }
         }
 
-        /// <summary>Puts the control where the model's rectangle says.</summary>
-        // A window holding one folded tool dock folds with it, keeping its height for when it unfolds.
+        // A folded window keeps its model's height for when it unfolds.
         internal void Place()
         {
             Canvas.SetLeft(this, Window.X);
@@ -73,8 +68,7 @@ namespace BuildersToolkit.Client.Dock.Controls
                 grip.IsVisible = dock == null || !dock.IsCollapsed || grip.Dy == 0;
         }
 
-        // Moves the edges given by dx, dy (-1 the left or top edge, 1 the right or bottom one) by delta, keeping the
-        // least size; returns how far they moved.
+        // Returns how far the edges moved, which the least size limits.
         internal Vector2 Resize(int dx, int dy, Vector2 delta)
         {
             Vector2 applied = Vector2.Zero;
@@ -120,7 +114,6 @@ namespace BuildersToolkit.Client.Dock.Controls
         }
     }
 
-    /// <summary>An edge or corner of a floating window: dragged, it moves that side of the window.</summary>
     public sealed class DockResizeGrip : Panel
     {
         readonly DockWindowControl _window;

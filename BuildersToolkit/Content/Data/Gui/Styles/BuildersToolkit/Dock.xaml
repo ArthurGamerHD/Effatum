@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The dock (Client/Dock/Controls) in the editor's panel colours, in 1080p pixels: a tool dock's tab band in the
-     panels' band colour (#35444C), the shown tab lighter, the body in the panels' colour (#27343B); splitters show only
-     under the cursor; the drag's targets and drop preview in the text colour (#DCF4FC). -->
+     panels' band colour (#35444C), the shown tab lighter; no body background, as each tool's view paints its own;
+     splitters show only under the cursor; the drag's targets and drop preview in the text colour (#DCF4FC). -->
 <Styles xmlns="https://github.com/ArthurGamerHD/AcruxUI"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:dock="using:BuildersToolkit.Client.Dock.Controls">
@@ -70,10 +70,6 @@
     <Setter Property="RenderTransform" Value="rotate(-90deg)" />
   </Style>
 
-  <Style Selector="Panel.dock-content">
-    <Setter Property="Background" Value="#E627343B" />
-  </Style>
-
   <!-- Transparent but hit: the gap between docks is the splitter's grip. Under the cursor its bar shows, 2 px in
        from every side so it never touches the docks beside it. -->
   <Style Selector="dock|DockSplitter">
@@ -92,9 +88,6 @@
 
   <Style Selector="dock|DockResizeGrip">
     <Setter Property="Background" Value="#00000000" />
-  </Style>
-  <Style Selector="dock|DockWindowControl">
-    <Setter Property="Background" Value="#FF35444C" />
   </Style>
 
   <Style Selector="Border.dock-indicator">

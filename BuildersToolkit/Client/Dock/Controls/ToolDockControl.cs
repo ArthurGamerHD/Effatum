@@ -11,11 +11,9 @@ using VRageMath;
 namespace BuildersToolkit.Client.Dock.Controls
 {
     /// <summary>
-    /// A <see cref="ToolDock"/>: its tabs in a band across the top (one tab, the band's whole width, while it holds one
-    /// tool) with a button that folds the dock to the band, over the active tool's view. The fold button sits just
-    /// left of a single tab's close button, or at the band's right end past several tabs.
-    /// Styled by class: dock-tool (collapsed), dock-tab-strip, dock-tab (active, single), dock-tab-title,
-    /// dock-tab-close, dock-collapse (collapsed) and dock-content.
+    /// A <see cref="ToolDock"/>: its tabs over the active tool's view. Styled by class: dock-tool (collapsed),
+    /// dock-tab-strip, dock-tab (active, single), dock-tab-title, dock-tab-close, dock-collapse (collapsed) and
+    /// dock-content.
     /// </summary>
     public sealed class ToolDockControl : Panel
     {
@@ -49,14 +47,12 @@ namespace BuildersToolkit.Client.Dock.Controls
             AddChild(_collapse);
         }
 
-        /// <summary>Folded to its title band.</summary>
         internal bool IsCollapsed => Dock.IsCollapsed;
 
         public ToolDock Dock { get; }
 
         internal RectangleF HeaderBounds => _strip.Bounds;
 
-        /// <summary>Brings the tabs and the shown view in line with the dock.</summary>
         internal void Sync()
         {
             bool reorder = _order.Count != Dock.VisibleDockables.Count;
@@ -129,7 +125,6 @@ namespace BuildersToolkit.Client.Dock.Controls
             }
         }
 
-        /// <summary>The dock left the layout: its tabs stop following their tools.</summary>
         internal void Release()
         {
             foreach (DockTab tab in _tabs.Values)
@@ -140,8 +135,6 @@ namespace BuildersToolkit.Client.Dock.Controls
             _content.ClearChildren();
         }
 
-        // A single tab spans the band and keeps room for the fold button before its close button; past several tabs
-        // the fold button takes the band's right end.
         float StripWidth(float width)
         {
             return _single ? width : Math.Max(0, width - COLLAPSE_WIDTH);
@@ -175,10 +168,6 @@ namespace BuildersToolkit.Client.Dock.Controls
         }
     }
 
-    /// <summary>
-    /// The tabs across a tool dock's band, each its own width, shrunk evenly when they do not fit; one tab alone takes
-    /// the whole band, as a window's title.
-    /// </summary>
     public sealed class DockTabStrip : Panel
     {
         internal DockTabStrip()
@@ -219,13 +208,8 @@ namespace BuildersToolkit.Client.Dock.Controls
         }
     }
 
-    /// <summary>
-    /// A tool's tab: its title and, if it can close, a close button. A click shows the tool; dragging it past a few
-    /// units drags the tool (<see cref="DockControl.BeginDrag"/>).
-    /// </summary>
     public sealed class DockTab : Panel
     {
-        // How far the pointer moves with the button down before a press becomes a drag.
         const float DRAG_THRESHOLD = 6;
         const float PADDING = 10;
         const float CLOSE_WIDTH = 22;
@@ -259,7 +243,6 @@ namespace BuildersToolkit.Client.Dock.Controls
 
         public Tool Tool { get; }
 
-        // Room kept between the title and the close button, where the dock puts its fold button.
         internal float Reserve
         {
             get { return _reserve; }
@@ -336,8 +319,6 @@ namespace BuildersToolkit.Client.Dock.Controls
             e.Handled = true;
         }
 
-        // The tab keeps the pointer from the press to the release (and stays in the tree, as the host changes the
-        // layout only at the drop), so it hands the drag's moves to the host.
         protected override void OnPointerMoved(PointerEventArgs e)
         {
             base.OnPointerMoved(e);

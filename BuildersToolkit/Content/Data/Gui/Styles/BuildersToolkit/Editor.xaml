@@ -29,6 +29,11 @@
     <Setter Property="FontFamily" Value="Red" />
     <Setter Property="FontSize" Value="0.68" />
   </Style>
+  <!-- A risky option's label, while it is on: the same red. White leaves the font its own colour. -->
+  <Style Selector="TextBlock.editor-text.danger">
+    <Setter Property="FontFamily" Value="Red" />
+    <Setter Property="Foreground" Value="#FFFFFF" />
+  </Style>
 
   <!-- A tool's cell: a square frame in the panels' band colour under the tool's icon, lit on the current tool. The
        button draws nothing itself. -->

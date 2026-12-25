@@ -10,18 +10,14 @@ using VRageMath;
 
 namespace BuildersToolkit.Client.Editor
 {
-    /// <summary>
-    /// Feeds the editor's clipboard panel: the copy the clipboard holds, as a turning model, from the moment the
-    /// editor opens and after each new copy.
-    /// </summary>
     sealed class EditorClipboard : IDisposable
     {
         const double SPIN_RADIANS_PER_SECOND = 0.5;
-        // Copies past this many blocks get the caption only: building their model would stall the game.
+        // Building a larger model would stall the game.
         const int MAX_MODEL_BLOCKS = 2048;
 
-        // The plate behind the model: the editor panels' background (editor-panel in Editor.xaml).
-        static readonly Vector4 Plate = new Color(0x27, 0x34, 0x3B).ToVector4();
+        // editor-panel's background in Editor.xaml, premultiplied by its alpha.
+        static readonly Vector4 Plate = new Color(0x27, 0x34, 0x3B).ToVector4() * (0xE6 / 255f);
 
         readonly ClipboardViewModel _model;
         readonly Clipboard _clipboard;
@@ -36,7 +32,6 @@ namespace BuildersToolkit.Client.Editor
             Refresh();
         }
 
-        /// <summary>Each frame, before the tree is arranged: a new copy replaces the model.</summary>
         public void Refresh()
         {
             ClipboardContent content = _clipboard != null ? _clipboard.Content : null;
@@ -67,13 +62,11 @@ namespace BuildersToolkit.Client.Editor
             _thumbnail.Show(content.GridSize, blocks, _clipboard.ContentSeen);
         }
 
-        /// <param name="frame">The model's area, in pixels from the viewport's top left.</param>
-        /// <param name="ghost">The model's area in the dragged window's ghost, which takes the model meanwhile.</param>
         public void Draw(RectangleF frame, RectangleF? ghost)
         {
             if (_shown == null)
                 return;
-            // The window paints no background of its own: a frame without the model still needs its plate.
+            // The window has no background of its own: a frame without the model still needs its plate.
             if (ghost.HasValue || !_thumbnail.IsShown)
                 GridThumbnail.DrawPlate(frame, Plate);
             if (ghost.HasValue)
@@ -82,7 +75,6 @@ namespace BuildersToolkit.Client.Editor
             _thumbnail.Draw(frame, frame, spin, Plate);
         }
 
-        /// <summary>Each frame the window does not show the model.</summary>
         public void Hide()
         {
             _thumbnail.Hide();

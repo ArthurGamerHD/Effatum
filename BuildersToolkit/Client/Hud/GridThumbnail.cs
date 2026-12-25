@@ -128,16 +128,12 @@ namespace BuildersToolkit.Client.Hud
                 return;
             SetHidden(false);
 
+            DrawPlate(plate, plateColor);
+
             MatrixD view = camera.WorldMatrix;
             Vector2 viewport = camera.ViewportSize;
             double tanV = Math.Tan(MathHelper.ToRadians(camera.FieldOfViewAngle) / 2);
             double tanH = tanV * viewport.X / viewport.Y;
-
-            Vector4D plateRay = ToTangent(plate, viewport, tanH, tanV);
-            var plateCenter = view.Translation + PLATE_DISTANCE * (view.Forward + view.Right * plateRay.X + view.Up * plateRay.Y);
-            MyTransparentGeometry.AddBillboardOriented(PlateMaterial, plateColor, plateCenter,
-                (Vector3)view.Left, (Vector3)view.Up, (float)(PLATE_DISTANCE * plateRay.Z),
-                (float)(PLATE_DISTANCE * plateRay.W), Vector2.Zero, MyBillboard.BlendTypeEnum.PostPP);
 
             MatrixD world = Place(view, ToTangent(model, viewport, tanH, tanV), spin);
             _grid.WorldMatrix = world;
@@ -151,7 +147,24 @@ namespace BuildersToolkit.Client.Hud
             }
         }
 
-        /// <summary>Hides the model while it is not drawn: left alone, it would stay where the camera last was.</summary>
+        /// <param name="color">Premultiplied by its alpha, as the post-processed billboards blend.</param>
+        public static void DrawPlate(RectangleF plate, Vector4 color)
+        {
+            var camera = MyAPIGateway.Session?.Camera;
+            if (camera == null)
+                return;
+            MatrixD view = camera.WorldMatrix;
+            Vector2 viewport = camera.ViewportSize;
+            double tanV = Math.Tan(MathHelper.ToRadians(camera.FieldOfViewAngle) / 2);
+            double tanH = tanV * viewport.X / viewport.Y;
+            Vector4D plateRay = ToTangent(plate, viewport, tanH, tanV);
+            var plateCenter = view.Translation + PLATE_DISTANCE * (view.Forward + view.Right * plateRay.X + view.Up * plateRay.Y);
+            MyTransparentGeometry.AddBillboardOriented(PlateMaterial, color, plateCenter,
+                (Vector3)view.Left, (Vector3)view.Up, (float)(PLATE_DISTANCE * plateRay.Z),
+                (float)(PLATE_DISTANCE * plateRay.W), Vector2.Zero, MyBillboard.BlendTypeEnum.PostPP);
+        }
+
+        // Left alone, the model would stay where the camera last was.
         public void Hide()
         {
             if (_grid != null && !_grid.Closed)

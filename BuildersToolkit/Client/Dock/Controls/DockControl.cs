@@ -23,14 +23,11 @@ namespace BuildersToolkit.Client.Dock.Controls
         public static readonly StyledProperty<DockFactory> FactoryProperty =
             StyledProperty.Register<DockControl, DockFactory>(nameof(Factory), null);
 
-        // A torn-off tool's window: its dock's size, within these.
         const float FLOAT_MAX_WIDTH = 480;
         const float FLOAT_MAX_HEIGHT = 600;
-        // How much of a floating window stays on the control when it is dragged past an edge.
         const float KEEP_VISIBLE = 60;
 
         readonly Panel _docked = new Panel();
-        // Nothing drawn and no hit: the world behind the host shows and takes the pointer there.
         readonly Panel _viewport = new Panel { IsHitTestVisible = false };
         readonly Canvas _windowLayer = new Canvas();
         readonly DockTargets _targets;
@@ -62,12 +59,8 @@ namespace BuildersToolkit.Client.Dock.Controls
             set { SetValue(FactoryProperty, value); }
         }
 
-        /// <summary>A tool is being dragged.</summary>
         public bool IsDragging => _drag != null;
 
-        /// <summary>
-        /// The point (in the tree's units) is on a dock, a splitter or a floating window, not on empty space.
-        /// </summary>
         public bool IsOverUi(Vector2 point)
         {
             if (_drag != null)
@@ -85,19 +78,28 @@ namespace BuildersToolkit.Client.Dock.Controls
             return false;
         }
 
-        /// <summary>The tool's view is on screen: placed, available, and the shown tab of its dock.</summary>
         public bool IsShown(Tool tool)
         {
-            return _factory != null && _factory.IsPlaced(tool) && ShownTool((ToolDock)tool.Owner) == tool;
+            if (_factory == null || !_factory.IsPlaced(tool))
+                return false;
+            var dock = (ToolDock)tool.Owner;
+            return !dock.IsCollapsed && ShownTool(dock) == tool;
         }
 
-        /// <summary>The view of the tool, built on first use; for the host to reach a tool's view.</summary>
+        /// <summary>Where the dragged tool's view would be in its ghost, in the tree's units; null while there is no ghost.</summary>
+        public RectangleF? GhostContent(Tool tool)
+        {
+            if (_drag == null || _drag.Tool != tool || _drag.Window != null || _drag.Target != null)
+                return null;
+            return new RectangleF(Bounds.X + _drag.At.X, Bounds.Y + _drag.At.Y + ToolDockControl.HEADER, _drag.Size.X,
+                Math.Max(0, _drag.Size.Y - ToolDockControl.HEADER));
+        }
+
         public VisualElement GetView(Tool tool)
         {
             return ViewFor(tool);
         }
 
-        /// <summary>The tool a dock shows: its active one while that is available, else its first available one.</summary>
         internal static Tool ShownTool(ToolDock dock)
         {
             var active = dock.ActiveDockable as Tool;
@@ -112,7 +114,6 @@ namespace BuildersToolkit.Client.Dock.Controls
             return null;
         }
 
-        /// <summary>The dockable has a tool to draw: a dock or window without one is hidden.</summary>
         internal static bool IsDrawn(Dockable dockable)
         {
             var tool = dockable as Tool;
@@ -201,7 +202,6 @@ namespace BuildersToolkit.Client.Dock.Controls
                 Refresh();
         }
 
-        // Rebuilds the control tree from the layout, keeping each model's control.
         void Restructure()
         {
             var toolDocks = new HashSet<ToolDock>();
@@ -268,8 +268,7 @@ namespace BuildersToolkit.Client.Dock.Controls
             return panel;
         }
 
-        // The layout's shape: which docks hold which, in order. Activation, proportions and window rectangles leave
-        // it as it is, so they only refresh the controls in place.
+        // Activation, proportions and window rectangles are left out: they only refresh the controls in place.
         string Signature()
         {
             var text = new StringBuilder();
@@ -299,7 +298,6 @@ namespace BuildersToolkit.Client.Dock.Controls
             text.Append(')');
         }
 
-        /// <summary>The tool's view, built on first use from the DataTemplate matching it.</summary>
         internal VisualElement ViewFor(Tool tool)
         {
             VisualElement view;
@@ -321,7 +319,6 @@ namespace BuildersToolkit.Client.Dock.Controls
             return template == null ? null : template.Build(tool) as VisualElement;
         }
 
-        /// <summary>Takes an element out of whatever parent holds it, for it to be added elsewhere.</summary>
         internal static void Detach(VisualElement element)
         {
             VisualElement parent = element.Parent;
@@ -355,12 +352,8 @@ namespace BuildersToolkit.Client.Dock.Controls
             _signature = Signature();
         }
 
-        /// <summary>
-        /// Starts dragging a tool, from its tab, which keeps the pointer (and forwards its moves here) until the drop.
-        /// A tool alone in a floating window moves the window; any other leaves its dock only at the drop, a ghost of
-        /// its window following the cursor meanwhile, so nothing under the pointer leaves the tree during the drag.
-        /// </summary>
-        /// <param name="grab">Where the pointer holds the tab, from the tab's top left.</param>
+        // A tool that is not alone in a floating window leaves its dock only at the drop: the pressed tab must stay in the
+        // tree to keep the pointer.
         internal bool BeginDrag(Tool tool, Vector2 point, Vector2 grab)
         {
             if (_drag != null || !tool.CanDrag)
@@ -420,13 +413,11 @@ namespace BuildersToolkit.Client.Dock.Controls
                 target = onEdge ? _factory.Root : over;
             _drag.Target = target;
             _drag.Operation = operation;
-            // The ghost shows where the window floats if dropped here, while no target would take it.
             if (_drag.Window == null)
                 _targets.ShowGhost(target == null, new RectangleF(Bounds.X + local.X, Bounds.Y + local.Y, _drag.Size.X,
                     _drag.Size.Y));
         }
 
-        /// <summary>Drops the dragged tool: on the target under the cursor, else floating where it was let go.</summary>
         internal void DragEnd()
         {
             Drag drag = EndDrag();
@@ -440,7 +431,6 @@ namespace BuildersToolkit.Client.Dock.Controls
                 _factory.NotifyLayoutChanged();
         }
 
-        /// <summary>The drag lost the pointer: nothing is docked, a moved window stays where it got to.</summary>
         internal void DragCancel()
         {
             Drag drag = EndDrag();
@@ -456,15 +446,12 @@ namespace BuildersToolkit.Client.Dock.Controls
             return drag;
         }
 
-        // Keeps a window's title band on the control, so it can always be dragged back.
         Vector2 Clamp(Vector2 at, Vector2 size)
         {
             return new Vector2(Math.Max(KEEP_VISIBLE - size.X, Math.Min(Bounds.Width - KEEP_VISIBLE, at.X)),
                 Math.Max(0, Math.Min(Bounds.Height - ToolDockControl.HEADER, at.Y)));
         }
 
-        // The tool dock (or the viewport) under the point, from the topmost floating window down to the docked tree,
-        // past the window being dragged.
         Dockable DockAt(Vector2 point, DockWindow dragged, out RectangleF bounds)
         {
             ToolDockControl dock = ToolDockAt(point, dragged);
@@ -528,7 +515,7 @@ namespace BuildersToolkit.Client.Dock.Controls
         sealed class Drag
         {
             public Tool Tool;
-            // The floating window moved with the tool; null while the tool's window is a ghost until the drop.
+            // Null while the tool's window is a ghost.
             public DockWindow Window;
             public Vector2 Grab;
             public Vector2 Size;
