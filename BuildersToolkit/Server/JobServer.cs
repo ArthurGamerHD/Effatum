@@ -547,6 +547,23 @@ namespace BuildersToolkit.Server
                 job.IncludeConnected, job.IncludeMagnetic, job.IncludeMechanical, job.CheckCollision));
         }
 
+        [NetworkCallback(typeof(GridConvertJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnGridConvertJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<GridConvertJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid grid;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.GridId, out grid, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            Run(args.SenderId, job.RequestId, grid, context => GridMoveEdits.Convert(context, grid, job.ToStatic));
+        }
+
         [NetworkCallback(typeof(GridPivotJobPacket), NetworkCallbackFilter.IsServer)]
         internal static void OnGridPivotJob(ReceivedPacketEventArgs args)
         {

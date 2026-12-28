@@ -102,6 +102,25 @@ namespace BuildersToolkit.Common.Networking
         [ProtoMember(7)] public bool AllowLoops { get; set; }
     }
 
+    /// <summary>The grid becomes a station, or a ship.</summary>
+    [ProtoContract]
+    [NetworkPayload(35)]
+    public partial class GridConvertJobPacket : IJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public long GridId { get; set; }
+        [ProtoMember(3)] public bool ToStatic { get; set; }
+    }
+
+    /// <summary>From the server: it made a grid a station or a ship, for every client to do the same.</summary>
+    [ProtoContract]
+    [NetworkPayload(36)]
+    public partial class GridConvertedPacket
+    {
+        [ProtoMember(1)] public long GridId { get; set; }
+        [ProtoMember(2)] public bool IsStatic { get; set; }
+    }
+
     /// <summary>The part at <see cref="Cell"/> is parted from the head, base or connector it is joined to.</summary>
     [ProtoContract]
     [NetworkPayload(34)]

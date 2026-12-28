@@ -5,9 +5,9 @@ using VRageMath;
 namespace BuildersToolkit.Common.Grids
 {
     /// <summary>
-    /// Turns back into a station a grid the game made a ship after an edit split blocks off it. Run on the server and
-    /// on every client: MyCubeGrid.ConvertToStatic is a broadcast event mods cannot raise, and the ModAPI's
-    /// IsStatic setter goes through a request the server refuses itself on a dedicated server (HasConversionRights).
+    /// Turns ships into stations and back. Run on the server and on every client: MyCubeGrid.ConvertToStatic and
+    /// OnConvertToDynamic are broadcast events mods cannot raise, and the ModAPI's IsStatic setter goes through a
+    /// request the server refuses itself on a dedicated server (HasConversionRights).
     /// </summary>
     public static class StationConversion
     {
@@ -25,6 +25,14 @@ namespace BuildersToolkit.Common.Grids
                 grid.Physics.AngularVelocity = Vector3.Zero;
             }
             ((MyCubeGrid)grid).ConvertToStatic();
+        }
+
+        public static void MakeShip(IMyCubeGrid grid)
+        {
+            // OnConvertToDynamic uses the rigid body unchecked.
+            if (grid.Closed || !grid.IsStatic || grid.Physics == null || !grid.Physics.HasRigidBody)
+                return;
+            ((MyCubeGrid)grid).OnConvertToDynamic();
         }
     }
 }

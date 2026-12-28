@@ -11,12 +11,15 @@
     <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
   </Design.Styles>
 
-  <!-- The context grid, titled by its name: what it is, and symmetry. -->
+  <!-- The context grid, titled by its name: what it is, symmetry, and station or ship. -->
   <controls:EditorWindow x:Name="Window">
     <StackPanel Margin="10" Spacing="8">
       <TextBlock Classes="editor-text" Text="{Binding GridInfo}" />
       <Button Classes="editor-option" Command="{Binding SymmetryCommand}">
         <TextBlock Classes="se-button-text" Text="{Binding SymmetryText}" />
+      </Button>
+      <Button Classes="editor-option" Command="{Binding ConvertCommand}" IsVisible="{Binding HasGrid}">
+        <TextBlock Classes="se-button-text" Text="{Binding ConvertText}" />
       </Button>
     </StackPanel>
   </controls:EditorWindow>

@@ -30,6 +30,23 @@ namespace BuildersToolkit.Server.Editing
             Watched[grid] = WATCH_TICKS;
         }
 
+        /// <summary>Makes the grid a station or a ship, here and on the clients, as a player asked.</summary>
+        internal static void Convert(IMyCubeGrid grid, bool toStatic)
+        {
+            if (grid.Closed || grid.IsStatic == toStatic)
+                return;
+            // A watch left from an earlier split would turn the ship back into a station.
+            if (Watched.ContainsKey(grid))
+                Unwatch(grid);
+            Converted.Remove(grid);
+            if (toStatic)
+                StationConversion.MakeStatic(grid);
+            else
+                StationConversion.MakeShip(grid);
+            if (grid.IsStatic == toStatic)
+                Notify(grid, new GridConvertedPacket { GridId = grid.EntityId, IsStatic = toStatic });
+        }
+
         // Raised inside MyCubeGrid.OnConvertToDynamic, before it changes the physics: the grid is restored next frame.
         static void OnStaticChanged(IMyCubeGrid grid, bool isStatic)
         {
@@ -46,7 +63,7 @@ namespace BuildersToolkit.Server.Editing
                     if (grid.Closed || grid.IsStatic)
                         continue;
                     StationConversion.MakeStatic(grid);
-                    Notify(grid);
+                    Notify(grid, new StaticRestorePacket { GridId = grid.EntityId });
                 }
                 Converted.Clear();
             }
@@ -82,11 +99,10 @@ namespace BuildersToolkit.Server.Editing
             Watched.Remove(grid);
         }
 
-        // The players in sync range, who have the grid. The others receive it as it is, static, when they come near;
+        // The players in sync range, who have the grid. The others receive it as it is when they come near;
         // the grid's radius covers a player near its edge.
-        static void Notify(IMyCubeGrid grid)
+        static void Notify(IMyCubeGrid grid, NetworkPackage packet)
         {
-            var packet = new StaticRestorePacket { GridId = grid.EntityId };
             ulong server = MyAPIGateway.Multiplayer.ServerId;
             BoundingSphereD volume = grid.WorldVolume;
             double range = MyAPIGateway.Session.SessionSettings.SyncDistance + volume.Radius;

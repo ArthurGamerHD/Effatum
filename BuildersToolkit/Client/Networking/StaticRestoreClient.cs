@@ -8,8 +8,9 @@ using VRage.Game.ModAPI;
 namespace BuildersToolkit.Client.Networking
 {
     /// <summary>
-    /// The client's half of the server's StaticRestore. The packet and the game's own convert-to-ship event travel
-    /// separately: a grid still static when the packet arrives is watched until the game converts it.
+    /// The client's half of the server's StaticRestore, and of its conversions a player asked for. The
+    /// restore packet and the game's own convert-to-ship event travel separately: a grid still static when the packet
+    /// arrives is watched until the game converts it.
     /// </summary>
     internal static class StaticRestoreClient
     {
@@ -36,6 +37,24 @@ namespace BuildersToolkit.Client.Networking
             if (!Watched.ContainsKey(grid))
                 grid.OnIsStaticChanged += OnStaticChanged;
             Watched[grid] = WATCH_TICKS;
+        }
+
+        [NetworkCallback(typeof(GridConvertedPacket), NetworkCallbackFilter.FromServer | NetworkCallbackFilter.IsClient)]
+        internal static void OnConverted(ReceivedPacketEventArgs args)
+        {
+            if (MyAPIGateway.Session.IsServer)
+                return;
+            var packet = args.UnWrap<GridConvertedPacket>();
+            var grid = MyAPIGateway.Entities.GetEntityById(packet.GridId) as IMyCubeGrid;
+            if (grid == null || grid.Closed)
+                return;
+            // A watch left from an earlier split would turn the ship back into a station.
+            Unwatch(grid);
+            Converted.Remove(grid);
+            if (packet.IsStatic)
+                StationConversion.MakeStatic(grid);
+            else
+                StationConversion.MakeShip(grid);
         }
 
         // Raised inside MyCubeGrid.OnConvertToDynamic, before it changes the physics: the grid is restored next frame.

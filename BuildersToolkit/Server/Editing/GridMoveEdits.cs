@@ -18,12 +18,38 @@ namespace BuildersToolkit.Server.Editing
 {
     /// <summary>
     /// The editor's whole-grid edits: Move turns and shifts a grid and the grids joined to it, Move Pivot puts a grid's
-    /// origin on another cell without moving a block in the world.
+    /// origin on another cell without moving a block in the world, Convert makes it a station or a ship.
     /// </summary>
     public static class GridMoveEdits
     {
         const string MOVE_LABEL = "Move";
         const string PIVOT_LABEL = "Move Pivot";
+        const string STATIC_LABEL = "Convert to Static";
+        const string SHIP_LABEL = "Convert to Ship";
+
+        // Forced: neither the world's EnableConvertToStation nor the vanilla terrain test (ShouldBeStatic) refuses it;
+        // the editor asks before making a ship of a grid in the terrain.
+        public static IEnumerable<JobStep> Convert(JobContext context, IMyCubeGrid grid, bool toStatic)
+        {
+            if (grid.IsStatic == toStatic)
+            {
+                context.Outcome = JobOutcome.Nothing(toStatic ? "The grid is already static" : "The grid is already a ship");
+                yield break;
+            }
+            MatrixD world = grid.WorldMatrix;
+            StaticRestore.Convert(grid, toStatic);
+            if (grid.IsStatic != toStatic)
+            {
+                context.Outcome = JobOutcome.Failed("The grid could not be converted");
+                yield break;
+            }
+            context.History.SnapshotEntities(grid, toStatic ? STATIC_LABEL : SHIP_LABEL);
+            context.History.RecordConverted(grid, !toStatic);
+            // A ship may fall or fly off: undo makes it a station where it was.
+            if (!toStatic)
+                context.History.RecordMoved(grid, world);
+            context.Outcome = JobOutcome.Done(toStatic ? "Converted to static" : "Converted to ship");
+        }
 
         /// <param name="rotation">The grid's turn about its origin, in its own frame (<see cref="MoveTransform"/>).</param>
         public static IEnumerable<JobStep> Move(JobContext context, IMyCubeGrid grid, MatrixD rotation,
@@ -118,7 +144,7 @@ namespace BuildersToolkit.Server.Editing
                     }
 
                     var voxel = entity as MyVoxelBase;
-                    if (voxel != null && InsideVoxel(member, transform, voxel))
+                    if (voxel != null && GridTerrain.IsInside(member, transform, voxel))
                         return "the terrain";
                 }
             }
@@ -143,30 +169,6 @@ namespace BuildersToolkit.Server.Editing
                     Vector3D world = Vector3D.Transform(from.GridIntegerToWorld(new Vector3I(x, y, z)), transform);
                     if (reach.Contains(world) != ContainmentType.Disjoint &&
                         onto.GetCubeBlock(onto.WorldToGridInteger(world)) != null)
-                        return true;
-                }
-                return false;
-            }
-            finally
-            {
-                Blocks.Clear();
-            }
-        }
-
-        // Any corner of a block's cell box, moved, inside the voxel's solid.
-        static bool InsideVoxel(IMyCubeGrid grid, MatrixD transform, MyVoxelBase voxel)
-        {
-            MatrixD matrix = grid.WorldMatrix * transform;
-            double half = grid.GridSize * 0.5;
-            Blocks.Clear();
-            grid.GetBlocks(Blocks);
-            try
-            {
-                foreach (IMySlimBlock block in Blocks)
-                {
-                    var box = new BoundingBoxD((Vector3D)block.Min * grid.GridSize - half,
-                        (Vector3D)block.Max * grid.GridSize + half);
-                    if (voxel.IsAnyAabbCornerInside(ref matrix, box))
                         return true;
                 }
                 return false;

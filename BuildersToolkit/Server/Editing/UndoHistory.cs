@@ -50,6 +50,8 @@ namespace BuildersToolkit.Server.Editing
             public readonly List<long> Created = new List<long>();
             public List<MyObjectBuilder_EntityBase> Removed = new List<MyObjectBuilder_EntityBase>();
             public readonly List<KeyValuePair<long, MatrixD>> Moved = new List<KeyValuePair<long, MatrixD>>();
+            // Grids the edit made a station or a ship, and whether they were static before.
+            public readonly List<KeyValuePair<long, bool>> Converted = new List<KeyValuePair<long, bool>>();
             // Pairs of parts (block entity ids) the edit joined, which undo parts, and parted, which undo joins.
             public readonly List<KeyValuePair<long, long>> Linked = new List<KeyValuePair<long, long>>();
             public readonly List<KeyValuePair<long, long>> Unlinked = new List<KeyValuePair<long, long>>();
@@ -226,6 +228,12 @@ namespace BuildersToolkit.Server.Editing
         {
             if (_entries.Count > 0 && entity != null)
                 _entries[_entries.Count - 1].Moved.Add(new KeyValuePair<long, MatrixD>(entity.EntityId, previous));
+        }
+
+        public void RecordConverted(IMyCubeGrid grid, bool wasStatic)
+        {
+            if (_entries.Count > 0)
+                _entries[_entries.Count - 1].Converted.Add(new KeyValuePair<long, bool>(grid.EntityId, wasStatic));
         }
 
         /// <summary>The motion the last snapshot's edit is about to make: undo plays it backwards.</summary>
@@ -427,6 +435,12 @@ namespace BuildersToolkit.Server.Editing
             foreach (var moved in entry.Moved)
                 if (MyAPIGateway.Entities.TryGetEntityById(moved.Key, out entity) && !entity.MarkedForClose)
                     inverse.Moved.Add(new KeyValuePair<long, MatrixD>(moved.Key, entity.WorldMatrix));
+            foreach (var converted in entry.Converted)
+            {
+                var grid = MyAPIGateway.Entities.TryGetEntityById(converted.Key, out entity) ? entity as IMyCubeGrid : null;
+                if (grid != null && !grid.MarkedForClose)
+                    inverse.Converted.Add(new KeyValuePair<long, bool>(converted.Key, grid.IsStatic));
+            }
             inverse.KeepsBases = entry.KeepsBases;
             inverse.Motion = entry.Motion;
             inverse.MotionForward = !entry.MotionForward;
@@ -589,6 +603,12 @@ namespace BuildersToolkit.Server.Editing
                 MyAPIGateway.Entities.CreateFromObjectBuilderAndAdd(builder);
             }
             PutBack(entry);
+            foreach (var converted in entry.Converted)
+            {
+                var grid = MyAPIGateway.Entities.TryGetEntityById(converted.Key, out entity) ? entity as IMyCubeGrid : null;
+                if (grid != null && !grid.MarkedForClose)
+                    StaticRestore.Convert(grid, converted.Value);
+            }
         }
 
         static void PutBack(Entry entry)

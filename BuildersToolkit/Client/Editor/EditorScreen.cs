@@ -26,6 +26,7 @@ using BuildersToolkit.Client.ViewModel.Editor.ToolSettings;
 using BuildersToolkit.Client.ViewModel.Editor.Tools;
 using BuildersToolkit.Client.ViewModel.Editor;
 using BuildersToolkit.Common.Editing;
+using BuildersToolkit.Common.Grids;
 using BuildersToolkit.Common.Networking;
 using Sandbox.Game;
 using Sandbox.ModAPI;
@@ -98,6 +99,7 @@ namespace BuildersToolkit.Client.Editor
         ScreenSpaceInputSource _input;
         float _shownSpeedPosition = -1f;
         string _shownGridName;
+        bool _shownGridStatic;
         IMyCharacter _character;
         IMyCubeGrid _grid;
         // The grid the context grid was merged into (Move Pivot rebuilds it so): the editor moves over to it.
@@ -366,7 +368,7 @@ namespace BuildersToolkit.Client.Editor
                     PasteCopy = () => Placing?.Paste(true)
                 }),
                 Clipboard = new ClipboardViewModel(),
-                ContextGrid = new ContextGridViewModel(ToggleSymmetry),
+                ContextGrid = new ContextGridViewModel(ToggleSymmetry, ConvertGrid),
                 Fill = new FillViewModel(skinNames.ConvertAll(name => new SkinOptionViewModel(name, EditorFill.SkinIcon(name)))),
                 Environment = new EnvironmentViewModel(weatherNames, new EnvironmentCommands
                 {
@@ -646,6 +648,23 @@ namespace BuildersToolkit.Client.Editor
             AudioHelper.Play(AudioHelper.HudClick);
         }
 
+        void ConvertGrid()
+        {
+            if (_grid == null || _grid.MarkedForClose)
+                return;
+            AudioHelper.Play(AudioHelper.HudClick);
+            long gridId = _grid.EntityId;
+            bool toStatic = !_grid.IsStatic;
+            Action convert = () => JobClient.Send(new GridConvertJobPacket { GridId = gridId, ToStatic = toStatic });
+            if (toStatic || !GridTerrain.IsInside(_grid))
+            {
+                convert();
+                return;
+            }
+            EditorConfirm.Ask("KLANG OPERATION",
+                "This grid appears to be clipping with the terrain. Converting it to a ship can invoke the wrath of KLANG.\nAre you sure you want to continue it?", convert);
+        }
+
         // The windows' models follow the game: the current tool, the selection, undo, symmetry, the grid's name, the
         // sun and weather and the camera's speed. Setters that do not change a value raise nothing.
         void Refresh()
@@ -687,13 +706,17 @@ namespace BuildersToolkit.Client.Editor
             _model.ContextGrid.SymmetryText = symmetry ? "Symmetry: On" : "Symmetry: Off";
 
             string name = _grid != null ? _grid.CustomName ?? _grid.DisplayName : "";
-            if (name != _shownGridName)
+            bool isStatic = _grid != null && _grid.IsStatic;
+            if (name != _shownGridName || isStatic != _shownGridStatic)
             {
                 _shownGridName = name;
+                _shownGridStatic = isStatic;
+                _model.ContextGrid.HasGrid = _grid != null;
+                _model.ContextGrid.ConvertText = isStatic ? "Convert to Ship" : "Convert to Static";
                 _model.ContextGrid.GridName = _grid != null ? name : "No grid";
                 _model.ContextGrid.GridInfo = _grid == null ? "Click a grid with a tool that needs one"
                     : (_grid.GridSizeEnum == MyCubeSize.Large ? "Large grid" : "Small grid") +
-                      (_grid.IsStatic ? ", station" : ", ship");
+                      (isStatic ? ", station" : ", ship");
             }
 
             // The slider moved since the last frame: it sets the speed; otherwise it shows the camera's (Alt+Wheel).
