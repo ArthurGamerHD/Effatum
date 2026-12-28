@@ -7,9 +7,22 @@ namespace BuildersToolkit.Client.View.Editor.Environment
         public EnvironmentView()
         {
             InitializeComponent();
+            
+            PatternBox.SelectionChanged += OnPatternBoxOnSelectionChanged;
         }
 
-        /// <summary>The weather drop-down is open: its list may reach past the window.</summary>
-        internal bool IsDropDownOpen => WeatherBox.IsDropDownOpen;
+        private void OnPatternBoxOnSelectionChanged(object s, SelectionChangedEventArgs e)
+        {
+            PatternColor.IsVisible = PatternBox.SelectedIndex > 0;
+        }
+
+        public override void Dispose()
+        {
+            PatternBox.SelectionChanged -= OnPatternBoxOnSelectionChanged;
+            base.Dispose();
+        }
+
+        /// <summary>A drop-down is open: its list may reach past the window.</summary>
+        internal bool IsDropDownOpen => WeatherBox.IsDropDownOpen || PatternBox.IsDropDownOpen || AxisBox.IsDropDownOpen;
     }
 }

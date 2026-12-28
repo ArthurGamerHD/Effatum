@@ -1,17 +1,18 @@
 using System;
 using BuildersToolkit.Client.Building;
 using BuildersToolkit.Client.Editing;
+using BuildersToolkit.Client.Editor;
 using BuildersToolkit.Client.Tools;
 using BuildersToolkit.Common.Networking;
 using Generated;
-using Sandbox.ModAPI;
+using VRageMath;
 
 namespace BuildersToolkit.Client.Networking
 {
     /// <summary>
-    /// The player's options (placement options, build modes, the slot's tool) as the server keeps them in the save:
-    /// loaded once the HUD is up, then sent back whenever they change, however they were changed (buttons, Ctrl+O,
-    /// the picker). Nothing is sent before the saved ones arrive, so defaults never overwrite them.
+    /// The player's options (placement options, build modes, the slot's tool, the sky) as the server keeps them in
+    /// the save: loaded once the HUD is up, then sent back whenever they change, however they were changed (buttons,
+    /// Ctrl+O, the picker). Nothing is sent before the saved ones arrive, so defaults never overwrite them.
     /// </summary>
     public static class OptionsSync
     {
@@ -47,7 +48,7 @@ namespace BuildersToolkit.Client.Networking
             if (!_loaded)
                 return;
             PlayerOptions current = Capture();
-            DateTime now = MyAPIGateway.Session.GameDateTime;
+            DateTime now = DateTime.UtcNow;
             if (_pending == null || !current.SameAs(_pending))
             {
                 _pending = current;
@@ -99,11 +100,29 @@ namespace BuildersToolkit.Client.Networking
             for (int i = 0; i < _tools.Tools.Count; i++)
                 if (_tools.Tools[i].Name == options.Tool)
                     _tools.Select(i);
+            if (options.SkyboxColor != 0)
+                EditorSkybox.SetDesign(new SkyboxDesign
+                {
+                    Background = new Color(options.SkyboxColor),
+                    PatternColor = options.SkyboxPatternColor != 0
+                        ? new Color(options.SkyboxPatternColor)
+                        : EditorSkybox.Design.PatternColor,
+                    Pattern = (SkyboxPattern)options.SkyboxPattern,
+                    Axis = (SkyboxAxis)options.SkyboxAxis,
+                    HasAmbient = options.Ambient,
+                    AmbientColor = options.AmbientColor != 0
+                        ? new Color(options.AmbientColor)
+                        : EditorSkybox.Design.AmbientColor
+                });
+            if (options.Skybox)
+                EditorSkybox.Enable();
+            EditorSun.SetOff(options.NoSun);
         }
 
         static PlayerOptions Capture()
         {
             var current = _tools.Current;
+            SkyboxDesign skybox = EditorSkybox.Design;
             return new PlayerOptions
             {
                 KeepExisting = PlacementOptions.KeepExisting,
@@ -118,7 +137,15 @@ namespace BuildersToolkit.Client.Networking
                 NoClip = BuildModes.NoClip,
                 CancelInertia = BuildModes.CancelInertia,
                 Tinker = BuildModes.Tinker,
-                Tool = current != null ? current.Name : null
+                Tool = current != null ? current.Name : null,
+                Skybox = EditorSkybox.IsEnabled,
+                SkyboxColor = skybox.Background.PackedValue,
+                SkyboxPatternColor = skybox.PatternColor.PackedValue,
+                SkyboxPattern = (int)skybox.Pattern,
+                SkyboxAxis = (int)skybox.Axis,
+                Ambient = skybox.HasAmbient,
+                AmbientColor = skybox.AmbientColor.PackedValue,
+                NoSun = EditorSun.IsOff
             };
         }
     }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Acrux.Core.Input;
 using Adk.Mvvm;
+using VRageMath;
 
 namespace BuildersToolkit.Client.ViewModel.Editor.Environment
 {
@@ -36,6 +37,10 @@ namespace BuildersToolkit.Client.ViewModel.Editor.Environment
         [PreviewWith("Sun Movement: On")] [ObservableProperty]
         string _sunMovesText;
 
+        /// <summary>This player sees no sun, sunlight or shadows.</summary>
+        [PreviewWith(false)] [ObservableProperty]
+        bool _isSunOff;
+
         /// <summary>The weathers a player may set, by display name; <see cref="WeatherIndex"/> picks one.</summary>
         [PreviewWith("Rain")]
         public IReadOnlyList<string> Weathers { get; }
@@ -53,6 +58,41 @@ namespace BuildersToolkit.Client.ViewModel.Editor.Environment
 
         [PreviewWith("Freeze Weather: Off")] [ObservableProperty]
         string _weatherFrozenText;
+
+        /// <summary>
+        /// This player sees <see cref="SkyboxColor"/>, with the pattern and axis labels, in place of the world's skybox.
+        /// </summary>
+        [PreviewWith(false)] [ObservableProperty]
+        bool _isSkyboxReplaced;
+
+        [ObservableProperty]
+        Color _skyboxColor;
+        
+        [ObservableProperty]
+        Color _skyboxPatternColor;
+
+        /// <summary>In the order of <see cref="Client.Editor.SkyboxPattern"/>.</summary>
+        [PreviewWith("None")]
+        public IReadOnlyList<string> SkyboxPatterns { get; } = new[] { "None", "Cross", "Grid" };
+
+        [PreviewWith(0)] [ObservableProperty]
+        int _skyboxPatternIndex;
+
+        /// <summary>In the order of <see cref="Client.Editor.SkyboxAxis"/>.</summary>
+        [PreviewWith("None")]
+        public IReadOnlyList<string> SkyboxAxes { get; } = new[] { "None", "Gray", "Colored" };
+
+        [PreviewWith(0)] [ObservableProperty]
+        int _skyboxAxisIndex;
+
+        /// <summary>The replaced skybox lights the world with <see cref="AmbientColor"/>, not with its own colors.</summary>
+        [PreviewWith(false)] [ObservableProperty]
+        bool _hasAmbient;
+
+        [ObservableProperty]
+        Color _ambientColor;
+        
+        public bool SkyboxHasPattens => _skyboxPatternIndex > 0;
     }
 
     /// <summary>What the Environment window's commands do, given by the editor.</summary>

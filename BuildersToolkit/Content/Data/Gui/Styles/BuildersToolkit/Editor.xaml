@@ -6,6 +6,7 @@
         xmlns:controls="using:BuildersToolkit.Client.Controls">
   <StyleInclude Source="/Data/Gui/Styles/Acrux/SpaceEngineers/SpaceEngineersStyle.xaml" />
   <StyleInclude Source="/Data/Gui/Styles/Acrux/Addons/SpaceEngineers/ColorPicker.xaml" />
+  <StyleInclude Source="/Data/Gui/Styles/Controls/ColorExpander.xaml" />
 
   <Style Selector="Window.editor">
     <Setter Property="Background" Value="#00000000" />
@@ -97,6 +98,42 @@
     <Setter Property="FontFamily" Value="Blue" />
     <Setter Property="FontSize" Value="0.55" />
     <Setter Property="Foreground" Value="#8FA3AD" />
+  </Style>
+
+  <!-- A section that folds: the theme's header, and a frame around the content alone, open at the top where the header
+       closes it. The frame is itself PART_ContentPresenter, so it hides with the content. -->
+  <Style Selector="Expander.editor-expander">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid RowDefinitions="Auto Auto">
+          <Grid>
+            <ToggleButton Name="PART_ToggleButton" Classes="expander-header" />
+            <Border Classes="expander-chevron" IsHitTestVisible="False">
+              <Border.OpacityMask>
+                <ImageBrush Source="Triangle" />
+              </Border.OpacityMask>
+            </Border>
+          </Grid>
+          <Border Name="PART_ContentPresenter" Grid.Row="1"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  Padding="{TemplateBinding Padding}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="Background" Value="#00000000" />
+    <Setter Property="BorderBrush" Value="#FF35444C" />
+    <Setter Property="BorderThickness" Value="2 0 2 2" />
+    <Setter Property="Padding" Value="8" />
+  </Style>
+  <!-- The theme's "Expander:expanded" also matches the EditorWindow around the section, an Expander kept open, so its
+       arrow always points up. The class ties the arrow to the section's own state. -->
+  <Style Selector="Expander.editor-expander Border.expander-chevron">
+    <Setter Property="RenderTransform" Value="rotate(180deg)" />
+  </Style>
+  <Style Selector="Expander.editor-expander:expanded Border.expander-chevron">
+    <Setter Property="RenderTransform" Value="rotate(0deg)" />
   </Style>
 
   <!-- A whole number in a row of three: the field alone, without the step buttons. -->

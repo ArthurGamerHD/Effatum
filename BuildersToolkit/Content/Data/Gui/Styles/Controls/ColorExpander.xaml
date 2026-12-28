@@ -1,0 +1,58 @@
+<Styles xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+        xmlns:addons="using:Acrux.Addons"
+        xmlns:controls="using:BuildersToolkit.Client.Controls">
+  <!-- A colour picker folded under its colour (Client/Controls/ColorExpander.cs): include it after the theme, whose
+       header it keeps. The frame around the picker is itself PART_ContentPresenter, so it hides with the picker. -->
+  <Design.PreviewWith>
+    <Border Padding="16" Background="#E627343B" Width="300">
+      <StackPanel Spacing="8">
+        <controls:ColorExpander Header="Folded" Color="#FF62B6E0" />
+        <controls:ColorExpander Header="Open" Color="#FFF6626E" IsExpanded="True">
+          <addons:ColorView Color="#FFF6626E" IsAlphaVisible="False" />
+        </controls:ColorExpander>
+      </StackPanel>
+    </Border>
+  </Design.PreviewWith>
+  <Style Selector="controls|ColorExpander">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid RowDefinitions="Auto Auto">
+          <Grid>
+            <ToggleButton Name="PART_ToggleButton" Classes="expander-header" />
+            <Border Name="PART_ColorBox" Classes="color-expander-box" IsHitTestVisible="False"
+                    Background="{TemplateBinding Color}">
+              <Border.OpacityMask>
+                <ImageBrush Source="ToolbarColorVariantSquare" />
+              </Border.OpacityMask>
+            </Border>
+          </Grid>
+          <Border Name="PART_ContentPresenter" Grid.Row="1"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  Padding="{TemplateBinding Padding}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Setter Property="Background" Value="#00000000" />
+    <Setter Property="BorderBrush" Value="#FF35444C" />
+    <Setter Property="BorderThickness" Value="2 0 2 2" />
+    <Setter Property="Padding" Value="8" />
+  </Style>
+  <!-- The header's text ends before the box. -->
+  <Style Selector="controls|ColorExpander ToggleButton.expander-header">
+    <Setter Property="Padding" Value="12 8 66 8" />
+  </Style>
+  <!-- The vanilla toolbar's ColorPanelStyle (Data/Hud/Default.sbc): 0.032 x 0.016 of the 1440 x 1080 GUI area. -->
+  <Style Selector="Border.color-expander-box">
+    <Setter Property="Width" Value="46" />
+    <Setter Property="Height" Value="17" />
+    <Setter Property="Margin" Value="0 0 12 0" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <!-- The theme's picker is 320 wide, more than an editor column leaves inside the frame. -->
+  <Style Selector="controls|ColorExpander addons|ColorView">
+    <Setter Property="Width" Value="NaN" />
+  </Style>
+</Styles>

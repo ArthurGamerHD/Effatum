@@ -34,8 +34,10 @@
           </DataTemplate>
         </ComboBox.ItemTemplate>
       </ComboBox>
-      <addons:ColorView x:Name="Picker" Color="{Binding Color, Mode=TwoWay}" PaletteColors="{Binding PaletteColors}"
-                        PaletteColumnCount="7" IsAlphaVisible="False" />
+      <controls:ColorExpander Header="Color" Color="{Binding Color}" IsExpanded="True">
+        <addons:ColorView x:Name="Picker" Color="{Binding Color, Mode=TwoWay}" PaletteColors="{Binding PaletteColors}"
+                          PaletteColumnCount="7" IsAlphaVisible="False" />
+      </controls:ColorExpander>
     </StackPanel>
   </controls:EditorWindow>
 </UserControl>

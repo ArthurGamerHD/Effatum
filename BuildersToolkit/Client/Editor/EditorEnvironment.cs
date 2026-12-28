@@ -37,6 +37,9 @@ namespace BuildersToolkit.Client.Editor
         int _sendWait;
         DateTime _holdUntil;
         int _weatherWait;
+        SkyboxDesign _shownSkybox;
+        bool _shownReplaced;
+        bool _shownSunOff;
 
         /// <param name="place">Where the weather is read and set: the context grid, or the camera without one.</param>
         public EditorEnvironment(EnvironmentViewModel model, Func<Vector3D> place, IReadOnlyList<string> weatherIds)
@@ -44,6 +47,8 @@ namespace BuildersToolkit.Client.Editor
             _model = model;
             _place = place;
             _weatherIds = weatherIds;
+            ShowSkybox();
+            ShowSun();
             Refresh();
         }
 
@@ -89,6 +94,10 @@ namespace BuildersToolkit.Client.Editor
         /// <summary>Each frame, before the tree is arranged.</summary>
         public void Refresh()
         {
+            RefreshSkybox();
+            if (_model.IsSunOff != _shownSunOff)
+                EditorSun.SetOff(_model.IsSunOff);
+            ShowSun();
             // The slider moved since the last frame: the sun goes there; otherwise the slider shows the sun's place.
             if (_shownAngle >= 0f && _model.SunAngle != _shownAngle)
             {
@@ -130,6 +139,50 @@ namespace BuildersToolkit.Client.Editor
             _model.WeatherText = !_model.HasPlanet ? "No planet here"
                 : string.IsNullOrEmpty(weather) || weather == "Clear" ? "Here: clear"
                 : "Here: " + (index >= 0 ? _model.Weathers[index] : weather);
+        }
+
+        // What changed in the window goes to the skybox; otherwise the window shows it as it is (the saved one arrives
+        // after the world has loaded, and a failure turns it off).
+        void RefreshSkybox()
+        {
+            var picked = new SkyboxDesign
+            {
+                Background = _model.SkyboxColor,
+                PatternColor = _model.SkyboxPatternColor,
+                Pattern = (SkyboxPattern)_model.SkyboxPatternIndex,
+                Axis = (SkyboxAxis)_model.SkyboxAxisIndex,
+                HasAmbient = _model.HasAmbient,
+                AmbientColor = _model.AmbientColor
+            };
+            if (!picked.Equals(_shownSkybox))
+                EditorSkybox.SetDesign(picked);
+            if (_model.IsSkyboxReplaced != _shownReplaced)
+            {
+                if (_model.IsSkyboxReplaced)
+                    EditorSkybox.Enable();
+                else
+                    EditorSkybox.Disable();
+            }
+            ShowSkybox();
+        }
+
+        void ShowSkybox()
+        {
+            _shownSkybox = EditorSkybox.Design;
+            _shownReplaced = EditorSkybox.IsEnabled;
+            _model.SkyboxColor = _shownSkybox.Background;
+            _model.SkyboxPatternColor = _shownSkybox.PatternColor;
+            _model.SkyboxPatternIndex = (int)_shownSkybox.Pattern;
+            _model.SkyboxAxisIndex = (int)_shownSkybox.Axis;
+            _model.HasAmbient = _shownSkybox.HasAmbient;
+            _model.AmbientColor = _shownSkybox.AmbientColor;
+            _model.IsSkyboxReplaced = _shownReplaced;
+        }
+
+        void ShowSun()
+        {
+            _shownSunOff = EditorSun.IsOff;
+            _model.IsSunOff = _shownSunOff;
         }
 
         int IndexOf(string id)

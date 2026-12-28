@@ -118,7 +118,10 @@ namespace BuildersToolkit
             }
             WorldEnvironment.Update();
             if (!MyAPIGateway.Utilities.IsDedicated)
+            {
                 SkinProbeClient.Update();
+                EditorSun.Update();
+            }
         }
 
         public override void HandleInput()
@@ -144,6 +147,8 @@ namespace BuildersToolkit
         public override void Draw()
         {
             ParkedCharacters.Update();
+            EditorSkybox.Update();
+            EditorSun.Update();
             EditorScreen.DrawWorld();
             if (_hud != null)
                 _hud.Draw();
@@ -188,6 +193,8 @@ namespace BuildersToolkit
             ArmorSkins.Unload();
             BuildersToolkit.Client.Editor.MagicSelectTool.Unload();
             WorldEnvironment.Unload();
+            EditorSkybox.Unload();
+            EditorSun.Unload();
             ParkedCharacters.Unload();
             JobClient.Unload();
             OptionsSync.Unload();

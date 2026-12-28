@@ -4,8 +4,8 @@ using ProtoBuf;
 namespace BuildersToolkit.Common.Networking
 {
     /// <summary>
-    /// A player's toolkit options, kept by the server in the world's save: the placement options, the build modes and
-    /// the slot's current tool. Also the XML of the saved variable.
+    /// A player's toolkit options, kept by the server in the world's save: the placement options, the build modes,
+    /// the slot's current tool and the editor's skybox and sun. Also the XML of the saved variable.
     /// </summary>
     [ProtoContract]
     public class PlayerOptions
@@ -26,6 +26,23 @@ namespace BuildersToolkit.Common.Networking
         [ProtoMember(11)] public bool CancelInertia { get; set; }
         [ProtoMember(12)] public bool Tinker { get; set; }
         [ProtoMember(13)] public string Tool { get; set; }
+        [ProtoMember(14)] public bool Skybox { get; set; }
+
+        /// <summary>The skybox's colour, packed with its alpha: 0 is none saved, not black.</summary>
+        [ProtoMember(15)] public uint SkyboxColor { get; set; }
+
+        [ProtoMember(16)] public int SkyboxPattern { get; set; }
+        [ProtoMember(17)] public int SkyboxAxis { get; set; }
+        [ProtoMember(18)] public bool NoSun { get; set; }
+
+        /// <summary>The skybox pattern's colour, packed with its alpha: 0 is none saved, not black.</summary>
+        [ProtoMember(19)] public uint SkyboxPatternColor { get; set; }
+
+        /// <summary>The replaced skybox lights the world with <see cref="AmbientColor"/>.</summary>
+        [ProtoMember(20)] public bool Ambient { get; set; }
+
+        /// <summary>The ambient light's colour, packed with its alpha: 0 is none saved, not black.</summary>
+        [ProtoMember(21)] public uint AmbientColor { get; set; }
 
         public bool SameAs(PlayerOptions other)
         {
@@ -33,7 +50,11 @@ namespace BuildersToolkit.Common.Networking
                    AllowPartial == other.AllowPartial && CopyEntities == other.CopyEntities &&
                    FastPlace == other.FastPlace && Bulldoze == other.Bulldoze && NoUpdate == other.NoUpdate &&
                    Replace == other.Replace && Angel == other.Angel && NoClip == other.NoClip &&
-                   CancelInertia == other.CancelInertia && Tinker == other.Tinker && Tool == other.Tool;
+                   CancelInertia == other.CancelInertia && Tinker == other.Tinker && Tool == other.Tool &&
+                   Skybox == other.Skybox && SkyboxColor == other.SkyboxColor &&
+                   SkyboxPatternColor == other.SkyboxPatternColor &&
+                   SkyboxPattern == other.SkyboxPattern && SkyboxAxis == other.SkyboxAxis &&
+                   NoSun == other.NoSun && Ambient == other.Ambient && AmbientColor == other.AmbientColor;
         }
     }
 

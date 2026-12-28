@@ -76,6 +76,8 @@ namespace BuildersToolkit.Client.Resources
                 @"Textures\GUI\Icons\HUD 2017\ToolbarItemInactive.png");
             yield return new KeyValuePair<string, string>("ToolbarItem_highlight",
                 @"Textures\GUI\Icons\HUD 2017\ToolbarItemActive.png");
+            yield return new KeyValuePair<string, string>("ToolbarColorVariantSquare",
+                @"Textures\GUI\Icons\HUD 2017\ToolbarColorVariantSquare.png");
         }
     }
 }
