@@ -119,8 +119,9 @@ namespace BuildersToolkit.Server.Editing
             return released;
         }
 
-        // A block of a moving grid, moved, on a block of a grid staying put, or inside the terrain. Each pair of grids
-        // is tested from the finer grid's cells, so small blocks are not missed between large cells' centres.
+        // A block of a moving grid, moved, on a block of a grid staying put, or a ship's inside the terrain (stations may
+        // stand in it). Each pair of grids is tested from the finer grid's cells, so small blocks are not missed
+        // between large cells' centres.
         static string FindCollision(List<IMyCubeGrid> moving, HashSet<IMyCubeGrid> set, MatrixD transform)
         {
             MatrixD inverse = MatrixD.Invert(transform);
@@ -144,7 +145,7 @@ namespace BuildersToolkit.Server.Editing
                     }
 
                     var voxel = entity as MyVoxelBase;
-                    if (voxel != null && GridTerrain.IsInside(member, transform, voxel))
+                    if (voxel != null && !member.IsStatic && GridTerrain.IsInside(member, transform, voxel))
                         return "the terrain";
                 }
             }
