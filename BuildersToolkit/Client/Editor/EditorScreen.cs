@@ -92,6 +92,7 @@ namespace BuildersToolkit.Client.Editor
         EditorSelection _selection;
         EditorPlacement _placement;
         ShapePlacement _shapePlacement;
+        TextPlacement _textPlacement;
         int _currentTool;
         // The confirmation and placement the option windows last opened for: a new one opens them again.
         int _optionsOpenedFor = -1;
@@ -194,6 +195,9 @@ namespace BuildersToolkit.Client.Editor
                 ? (IEditorTool)new ShapeTool(_grid, _shapePlacement)
                 : new ContextPickTool(ShapeTool.NAME, ShapeTool.ICON, ShapeTool.DESCRIPTION, PickContext));
             _tools.Add(_grid != null
+                ? (IEditorTool)new TextTool(_grid, _textPlacement)
+                : new ContextPickTool(TextTool.NAME, TextTool.ICON, TextTool.DESCRIPTION, PickContext));
+            _tools.Add(_grid != null
                 ? (IEditorTool)new RulerTool(_grid)
                 : new ContextPickTool(RulerTool.NAME, RulerTool.ICON, RulerTool.DESCRIPTION, PickContext));
         }
@@ -212,6 +216,7 @@ namespace BuildersToolkit.Client.Editor
                 _selection = new EditorSelection(grid);
                 _placement = new EditorPlacement(grid);
                 _shapePlacement = new ShapePlacement(grid, () => _fill);
+                _textPlacement = new TextPlacement(grid, () => _fill);
             }
             CreateTools();
         }
@@ -228,6 +233,8 @@ namespace BuildersToolkit.Client.Editor
             _placement = null;
             _shapePlacement?.Dispose();
             _shapePlacement = null;
+            _textPlacement?.Dispose();
+            _textPlacement = null;
             _selection?.Dispose();
             _selection = null;
             _aim.Clear();
@@ -321,10 +328,12 @@ namespace BuildersToolkit.Client.Editor
             for (int i = 0; i < _tools.Count; i++)
             {
                 int index = i;
+                bool isGlyph = _tools[i].Icon.Length == 1;
                 _toolItems.Add(new ToolItemViewModel(() => SelectTool(index))
                 {
                     ToolTip = _tools[i].Name + "\n" + _tools[i].Description,
-                    Icon = _tools[i].Icon
+                    Icon = isGlyph ? null : _tools[i].Icon,
+                    Glyph = isGlyph ? _tools[i].Icon : null
                 });
             }
 
@@ -401,15 +410,20 @@ namespace BuildersToolkit.Client.Editor
             _input = new ScreenSpaceInputSource(MyAPIGateway.Input);
             _view = new EditorView { DataContext = _model, Platform = HostedWindowPlatform.Instance };
             EditorView asking = _view;
-            EditorConfirm.SetHost((title, text, onYes) =>
+            EditorConfirm.SetHost((title, text, onYes, onNo) =>
             {
                 if (asking.ConfirmElement.IsOpen)
+                {
+                    onNo?.Invoke();
                     return;
+                }
                 asking.ConfirmElement.Show(title, text, "Yes", MessageBoxResult.Ok, "No", MessageBoxResult.Cancel,
                     result =>
                     {
                         if (result == MessageBoxResult.Ok)
                             onYes();
+                        else
+                            onNo?.Invoke();
                     });
             });
             SpaceEngineersWindow.SetCloseOnEscape(_view, false);
@@ -515,6 +529,7 @@ namespace BuildersToolkit.Client.Editor
                 _tools[_currentTool].Cancel();
                 _selection.Clear();
                 _shapePlacement.End();
+                _textPlacement.End();
                 placement.Begin(content, origin, !cut);
             }, !cut);
             AudioHelper.Play(AudioHelper.HudClick);
@@ -541,6 +556,7 @@ namespace BuildersToolkit.Client.Editor
             }
             _tools[_currentTool].Cancel();
             _shapePlacement.End();
+            _textPlacement.End();
             _placement.Begin(content, PasteAnchor(content), false);
             AudioHelper.Play(AudioHelper.HudClick);
         }
@@ -552,12 +568,8 @@ namespace BuildersToolkit.Client.Editor
             Vector3I size = content.Box.Max + Vector3I.One;
             if (_aim.IsSet)
             {
-                Vector3D normal = Vector3D.TransformNormal(_aim.HitNormal, MatrixD.Transpose(_grid.WorldMatrix));
-                Vector3D abs = Vector3D.Abs(normal);
-                Vector3I face = abs.X >= abs.Y && abs.X >= abs.Z ? new Vector3I(Math.Sign(normal.X), 0, 0)
-                    : abs.Y >= abs.Z ? new Vector3I(0, Math.Sign(normal.Y), 0)
-                    : new Vector3I(0, 0, Math.Sign(normal.Z));
-                Vector3I cell = _grid.WorldToGridInteger(_aim.HitPosition - _aim.HitNormal * _grid.GridSize * 0.25);
+                Vector3I cell, face;
+                _aim.GetFace(_grid, out cell, out face);
                 Vector3I anchor = cell + face;
                 if (face.X < 0) anchor.X -= size.X - 1;
                 if (face.Y < 0) anchor.Y -= size.Y - 1;
@@ -582,7 +594,8 @@ namespace BuildersToolkit.Client.Editor
 
         // At most one floats: starting one ends the other.
         IEditorPlacement Placing => _placement != null && _placement.IsActive ? _placement
-            : _shapePlacement != null && _shapePlacement.IsActive ? (IEditorPlacement)_shapePlacement : null;
+            : _shapePlacement != null && _shapePlacement.IsActive ? (IEditorPlacement)_shapePlacement
+            : _textPlacement != null && _textPlacement.IsActive ? _textPlacement : null;
 
         void CancelPlacement()
         {
@@ -730,6 +743,7 @@ namespace BuildersToolkit.Client.Editor
                 footer.SpeedPosition = position;
                 footer.SpeedText = _camera.Speed.ToString(_camera.Speed < 10f ? "0.0" : "0") + " m/s";
             }
+            footer.Status = tool.Status ?? "";
             string job = JobClient.Progress;
             if (footer.HasJob != (job != null))
                 footer.HasJob = job != null;
@@ -951,6 +965,8 @@ namespace BuildersToolkit.Client.Editor
             _placement = null;
             _shapePlacement?.Dispose();
             _shapePlacement = null;
+            _textPlacement?.Dispose();
+            _textPlacement = null;
             _selection?.Dispose();
             _selection = null;
             _clipboard?.Dispose();

@@ -51,6 +51,7 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
         public double? Minimum;
         public double? Maximum;
         public double? Increment;
+        public double? MaxLength;
     }
 
     static void Generate(SourceProductionContext spc, INamedTypeSymbol type)
@@ -82,7 +83,7 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
                     continue;
                 string kind = name.Substring(NS.Length, name.Length - NS.Length - "Attribute".Length);
                 if (kind != "Toggle" && kind != "Choice" && kind != "Number" && kind != "Cells" && kind != "Button" &&
-                    kind != "Text")
+                    kind != "TextBox")
                     continue;
                 var row = new Row
                 {
@@ -99,7 +100,8 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
                     Items = NamedArray(attribute, "Items"),
                     Minimum = NamedDouble(attribute, "Minimum"),
                     Maximum = NamedDouble(attribute, "Maximum"),
-                    Increment = NamedDouble(attribute, "Increment")
+                    Increment = NamedDouble(attribute, "Increment"),
+                    MaxLength = NamedDouble(attribute, "MaxLength")
                 };
                 string error = Check(row);
                 if (error != null)
@@ -139,8 +141,8 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
         {
             case "Toggle":
                 return type.SpecialType == SpecialType.System_Boolean && writable ? null : "[Toggle] " + where + " must be a bool property with a setter";
-            case "Text":
-                return type.SpecialType == SpecialType.System_String ? null : "[Text] " + where + " must be a string property";
+            case "TextBox":
+                return type.SpecialType == SpecialType.System_String && writable ? null : "[TextBox] " + where + " must be a string property with a setter";
             case "Number":
                 return writable && (type.SpecialType == SpecialType.System_Int32 || type.SpecialType == SpecialType.System_Single ||
                                     type.SpecialType == SpecialType.System_Double)
@@ -204,6 +206,8 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
                 b.AppendLine("                " + row.Field + ".Command = new global::Acrux.Core.Input.DelegateCommand(_ => " + row.Member.Name + "());");
             if (row.Kind == "Choice" && row.Items != null && row.ItemsFrom == null)
                 b.AppendLine("                " + row.Field + ".Items = new string[] { " + string.Join(", ", row.Items.Select(Literal)) + " };");
+            if (row.Kind == "TextBox" && row.MaxLength.HasValue)
+                b.AppendLine("                " + row.Field + ".MaxLength = " + Number(row.MaxLength.Value) + ";");
             if (row.Kind == "Number")
             {
                 if (row.Minimum.HasValue)
@@ -249,7 +253,7 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
             case "Choice": return "int";
             case "Number": return "double";
             case "Cells": return "global::VRageMath.Vector3I";
-            case "Text": return "string";
+            case "TextBox": return "string";
             default: return null;
         }
     }
@@ -263,6 +267,9 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
         {
             case "Toggle":
                 b.AppendLine(I + "if (" + f + ".IsChecked != " + v + ") " + m + " = " + f + ".IsChecked;");
+                break;
+            case "TextBox":
+                b.AppendLine(I + "if (" + f + ".Text != " + v + ") " + m + " = " + f + ".Text ?? string.Empty;");
                 break;
             case "Number":
                 string number = row.ValueType == "int"
@@ -304,7 +311,7 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
                 b.AppendLine(I + "if (!__shown || " + m + " != " + v + ") { " + v + " = " + m + "; " + f + ".X = " + v + ".X; " + f + ".Y = " + v + ".Y; " +
                              f + ".Z = " + v + ".Z; }");
                 break;
-            case "Text":
+            case "TextBox":
                 b.AppendLine(I + "if (!__shown || " + m + " != " + v + ") { " + v + " = " + m + "; " + f + ".Text = " + v + "; }");
                 break;
             case "Choice":

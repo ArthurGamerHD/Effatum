@@ -26,6 +26,17 @@ namespace BuildersToolkit.Server.Editing
                 yield break;
             }
 
+            var support = new SurfaceSupport();
+            support.Add(definition, min, orientation);
+            support.Begin(grid, IsLive(source) ? new[] { source } : null);
+            Vector3I cell;
+            if (support.Count > 0 && !support.IsSupported(0, out cell))
+            {
+                RemoveSource(source);
+                context.Outcome = JobOutcome.Failed(SurfaceSupport.Reason(1));
+                yield break;
+            }
+
             foreach (var step in context.History.Snapshot(grid, LABEL, new[] { new BoundingBoxI(min, max) }))
                 yield return step;
             yield return JobStep.InBackground(context.History.OffloadOld);

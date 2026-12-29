@@ -123,6 +123,13 @@ namespace BuildersToolkit.Server.Editing
                 yield break;
             }
 
+            var support = new SupportCheck();
+            foreach (var step in support.Run(context, grid, builders, null))
+                yield return step;
+            if (support.Stops)
+                yield break;
+            support.LeaveOut(grid, builders, null, null);
+
             foreach (var step in history.Snapshot(grid, EXTRUDE_LABEL, found.Groups.ToArray()))
                 yield return step;
             yield return JobStep.InBackground(history.OffloadOld);

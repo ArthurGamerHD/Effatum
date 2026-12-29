@@ -20,13 +20,23 @@ namespace BuildersToolkit.Common.Grids
             return Apply(SourceBlock.Capture(block), transform, false);
         }
 
+        /// <summary>A copy of the block <paramref name="builder"/> makes, in a symmetry mirror.</summary>
+        public static MyObjectBuilder_CubeBlock Mirrored(MyObjectBuilder_CubeBlock builder, CellTransform mirror)
+        {
+            return Apply(SourceBlock.From(builder), mirror, true);
+        }
+
         /// <param name="clone">
         /// Build on a copy of the source's builder, so one capture serves many copies; else the builder is changed.
         /// </param>
-        public static MyObjectBuilder_CubeBlock Apply(SourceBlock block, CellTransform transform, bool clone)
+        /// <param name="text">The texts to keep readable in a mirror, among the blocks mirrored together.</param>
+        public static MyObjectBuilder_CubeBlock Apply(SourceBlock block, CellTransform transform, bool clone,
+            MirroredText text = null)
         {
             var builder = clone ? (MyObjectBuilder_CubeBlock)block.Builder.Clone() : block.Builder;
-            BoundingBoxI cells = transform.Transform(block.Min, block.Max);
+            BoundingBoxI cells = text != null
+                ? text.Place(transform, block.Min, block.Max)
+                : transform.Transform(block.Min, block.Max);
             builder.Min = cells.Min;
 
             GridRotation rotation = transform.Rotation;
@@ -37,7 +47,9 @@ namespace BuildersToolkit.Common.Grids
             Vector3I forward = Base6Directions.GetIntVector(orientation.Forward);
             Vector3I up = Base6Directions.GetIntVector(orientation.Up);
 
-            if (rotation.Determinant < 0)
+            // A character stays itself in a mirror, its top and face where the mirror puts them; the definitions' own
+            // options would turn some of them on their side.
+            if (rotation.Determinant < 0 && (text == null || !MirroredText.IsSymbol(builder.GetId())))
             {
                 // A mirror is the vanilla mirror across the X plane, then a rotation: rotation = rest * mirrorX.
                 var mirrorX = GridRotation.Mirror(Vector3I.UnitX);

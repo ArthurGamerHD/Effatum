@@ -17,10 +17,17 @@ namespace BuildersToolkit.Common.Networking
         string RequestId { get; set; }
     }
 
+    /// <summary>A job that builds blocks, some of which may have no surface to attach to.</summary>
+    public interface IBuildJobPacket : IJobPacket
+    {
+        /// <summary>The player was warned (<see cref="JobResultPacket.Asks"/>): build the others without them.</summary>
+        bool LeaveUnsupported { get; set; }
+    }
+
     /// <summary>Move, Clone, Stack or Smear the blocks inside a box of a grid (<see cref="Editing.PlacementPlan"/>).</summary>
     [ProtoContract]
     [NetworkPayload(1)]
-    public partial class PlacementJobPacket : IJobPacket
+    public partial class PlacementJobPacket : IBuildJobPacket
     {
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public long GridId { get; set; }
@@ -44,6 +51,7 @@ namespace BuildersToolkit.Common.Networking
         [ProtoMember(12)] public bool CopyEntities { get; set; }
         [ProtoMember(13)] public bool UseSymmetry { get; set; }
         [ProtoMember(14)] public bool CopyEmpty { get; set; }
+        [ProtoMember(15)] public bool LeaveUnsupported { get; set; }
 
         public PlacementJobPacket()
         {
@@ -76,7 +84,7 @@ namespace BuildersToolkit.Common.Networking
     /// <summary>Extrude (or intrude) the face at a cell's side (<see cref="Editing.ExtrudeFace"/>).</summary>
     [ProtoContract]
     [NetworkPayload(3)]
-    public partial class ExtrudeJobPacket : IJobPacket
+    public partial class ExtrudeJobPacket : IBuildJobPacket
     {
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public long GridId { get; set; }
@@ -88,6 +96,7 @@ namespace BuildersToolkit.Common.Networking
         [ProtoMember(5)] public bool Intrude { get; set; }
         [ProtoMember(6)] public bool UseSymmetry { get; set; }
         [ProtoMember(7)] public int MaxBlocks { get; set; }
+        [ProtoMember(8)] public bool LeaveUnsupported { get; set; }
     }
 
     /// <summary>
@@ -108,7 +117,7 @@ namespace BuildersToolkit.Common.Networking
     /// </summary>
     [ProtoContract]
     [NetworkPayload(6)]
-    public partial class ReplaceJobPacket : IJobPacket
+    public partial class ReplaceJobPacket : IBuildJobPacket
     {
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public long GridId { get; set; }
@@ -118,6 +127,7 @@ namespace BuildersToolkit.Common.Networking
         [ProtoMember(5)] public string TypeId { get; set; }
         [ProtoMember(6)] public string SubtypeId { get; set; }
         [ProtoMember(7)] public bool UseSymmetry { get; set; }
+        [ProtoMember(8)] public bool LeaveUnsupported { get; set; }
     }
 
     /// <summary>
@@ -297,6 +307,9 @@ namespace BuildersToolkit.Common.Networking
         /// </summary>
         [ProtoMember(9)] public bool ToDuplicate { get; set; }
 
+        /// <summary>A cut also removes the blocks in the selection's symmetry mirrors, as an erase does.</summary>
+        [ProtoMember(10)] public bool UseSymmetry { get; set; }
+
         public CopyJobPacket()
         {
             RegionMins = new List<SerializableVector3I>();
@@ -310,7 +323,7 @@ namespace BuildersToolkit.Common.Networking
     /// </summary>
     [ProtoContract]
     [NetworkPayload(19)]
-    public partial class PasteJobPacket : IJobPacket
+    public partial class PasteJobPacket : IBuildJobPacket
     {
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public long GridId { get; set; }
@@ -323,6 +336,10 @@ namespace BuildersToolkit.Common.Networking
 
         /// <summary>From the duplicate slot (<see cref="CopyJobPacket.ToDuplicate"/>) instead of the clipboard.</summary>
         [ProtoMember(9)] public bool FromDuplicate { get; set; }
+        [ProtoMember(10)] public bool LeaveUnsupported { get; set; }
+
+        /// <summary>Also in each of the grid's symmetry mirrors (<see cref="Grids.GridSymmetry"/>).</summary>
+        [ProtoMember(11)] public bool UseSymmetry { get; set; }
     }
 
     /// <summary>
@@ -332,7 +349,7 @@ namespace BuildersToolkit.Common.Networking
     /// </summary>
     [ProtoContract]
     [NetworkPayload(28)]
-    public partial class ShapeJobPacket : IJobPacket
+    public partial class ShapeJobPacket : IBuildJobPacket
     {
         [ProtoMember(1)] public string RequestId { get; set; }
         [ProtoMember(2)] public long GridId { get; set; }
@@ -363,6 +380,43 @@ namespace BuildersToolkit.Common.Networking
 
         /// <summary>The server smooths the edges with the block's armor family (<see cref="Editing.ArmorFamily"/>).</summary>
         [ProtoMember(18)] public bool Smooth { get; set; }
+        [ProtoMember(19)] public bool LeaveUnsupported { get; set; }
+
+        /// <summary>Also in each of the grid's symmetry mirrors (<see cref="Grids.GridSymmetry"/>).</summary>
+        [ProtoMember(20)] public bool UseSymmetry { get; set; }
+    }
+
+    /// <summary>
+    /// Build a text (<see cref="Editing.TextSpec"/>) of the game's symbol blocks, in <see cref="ColorMaskHsv"/> and
+    /// <see cref="SkinSubtypeId"/>.
+    /// </summary>
+    [ProtoContract]
+    [NetworkPayload(37)]
+    public partial class TextJobPacket : IBuildJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public long GridId { get; set; }
+        [ProtoMember(3)] public string Text { get; set; }
+        [ProtoMember(4)] public SerializableVector3I Anchor { get; set; }
+        [ProtoMember(5)] public SerializableVector3I Right { get; set; }
+        [ProtoMember(6)] public SerializableVector3I Up { get; set; }
+
+        /// <summary>A <see cref="Editing.TextAlign"/>.</summary>
+        [ProtoMember(7)] public int Align { get; set; }
+
+        [ProtoMember(8)] public int LetterSpacing { get; set; }
+        [ProtoMember(9)] public int LineSpacing { get; set; }
+        [ProtoMember(10)] public SerializableVector3 ColorMaskHsv { get; set; }
+
+        /// <summary>An armor skin's subtype; empty for none.</summary>
+        [ProtoMember(11)] public string SkinSubtypeId { get; set; }
+
+        /// <summary>Cells already taken are left as they are; otherwise their blocks are replaced.</summary>
+        [ProtoMember(12)] public bool KeepExisting { get; set; }
+        [ProtoMember(13)] public bool LeaveUnsupported { get; set; }
+
+        /// <summary>Also in each of the grid's symmetry mirrors (<see cref="Grids.GridSymmetry"/>).</summary>
+        [ProtoMember(14)] public bool UseSymmetry { get; set; }
     }
 
     /// <summary>The server's answer to a job, to the player who sent it.</summary>
@@ -386,5 +440,11 @@ namespace BuildersToolkit.Common.Networking
 
         /// <summary>Undos this player can redo.</summary>
         [ProtoMember(7)] public int RedoCount { get; set; }
+
+        /// <summary>
+        /// Nothing done yet: <see cref="Message"/> warns of blocks with no surface to attach to, and the job sent
+        /// again with <see cref="IBuildJobPacket.LeaveUnsupported"/> goes on without them.
+        /// </summary>
+        [ProtoMember(8)] public bool Asks { get; set; }
     }
 }

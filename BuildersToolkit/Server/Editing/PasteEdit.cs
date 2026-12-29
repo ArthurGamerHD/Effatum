@@ -42,7 +42,8 @@ namespace BuildersToolkit.Server.Editing
         }
 
         public static IEnumerable<JobStep> Copy(JobContext context, ulong player, IMyCubeGrid grid,
-            IList<BoundingBoxI> selection, bool copyEmpty, bool cut, bool toDuplicate)
+            IList<BoundingBoxI> selection, bool copyEmpty, bool cut, bool toDuplicate,
+            bool useSymmetry)
         {
             var taken = new List<IMySlimBlock>();
             ClipboardContent content = ClipboardContent.Capture(grid, selection, copyEmpty, taken);
@@ -59,7 +60,9 @@ namespace BuildersToolkit.Server.Editing
                 yield break;
             }
 
-            if (cut && count > 0 && count >= PlacementEdit.CountBlocks(grid))
+            if (cut && useSymmetry)
+                AddMirrored(grid, selection, taken);
+            if (cut && count > 0 && taken.Count >= PlacementEdit.CountBlocks(grid))
             {
                 context.Outcome = JobOutcome.Failed("Cannot cut every block of a grid");
                 yield break;
@@ -88,36 +91,118 @@ namespace BuildersToolkit.Server.Editing
                                               (copyEmpty ? " and the empty space" : ""));
         }
 
+        static void AddMirrored(IMyCubeGrid grid, IList<BoundingBoxI> selection, List<IMySlimBlock> taken)
+        {
+            var mirrors = new List<CellTransform>();
+            GridSymmetry.GetMirrors(grid, true, mirrors);
+            var known = new HashSet<IMySlimBlock>(taken);
+            var mirrored = new List<IMySlimBlock>();
+            foreach (CellTransform mirror in mirrors)
+            {
+                var regions = new List<BoundingBoxI>(selection.Count);
+                foreach (BoundingBoxI region in selection)
+                    regions.Add(mirror.Transform(region.Min, region.Max));
+                mirrored.Clear();
+                ClipboardContent.Capture(grid, regions, false, mirrored);
+                foreach (IMySlimBlock block in mirrored)
+                    if (known.Add(block))
+                        taken.Add(block);
+            }
+        }
+
+        static bool Claim(HashSet<Vector3I> claimed, BoundingBoxI cells)
+        {
+            for (int x = cells.Min.X; x <= cells.Max.X; x++)
+            for (int y = cells.Min.Y; y <= cells.Max.Y; y++)
+            for (int z = cells.Min.Z; z <= cells.Max.Z; z++)
+                if (claimed.Contains(new Vector3I(x, y, z)))
+                    return false;
+            for (int x = cells.Min.X; x <= cells.Max.X; x++)
+            for (int y = cells.Min.Y; y <= cells.Max.Y; y++)
+            for (int z = cells.Min.Z; z <= cells.Max.Z; z++)
+                claimed.Add(new Vector3I(x, y, z));
+            return true;
+        }
+
         public static IEnumerable<JobStep> Paste(JobContext context, IMyCubeGrid grid, ClipboardContent content,
-            CellTransform placement, bool keepExisting, bool allowPartial)
+            CellTransform placement, bool keepExisting, bool allowPartial, bool useSymmetry)
         {
             UndoHistory history = context.History;
-            var accepted = new List<SourceBlock>();
-            var overridden = new HashSet<IMySlimBlock>();
-            var obstacles = new HashSet<IMySlimBlock>();
-            int skipped = 0;
-            foreach (var block in content.Blocks)
+            var mirrors = new List<CellTransform>();
+            GridSymmetry.GetMirrors(grid, useSymmetry, mirrors);
+            var placements = new List<CellTransform> { placement };
+            foreach (CellTransform mirror in mirrors)
+                placements.Add(placement.Then(mirror));
+            long most = (long)content.Blocks.Count * placements.Count;
+            if (most > EditLimits.MAX_BLOCKS)
             {
-                BoundingBoxI cells = placement.Transform(block.Min, block.Max);
-                obstacles.Clear();
-                if (GridBlocks.GetObstacles(grid, cells.Min, cells.Max, null, obstacles))
-                {
-                    if (keepExisting)
-                    {
-                        if (!allowPartial)
-                        {
-                            context.Outcome = JobOutcome.Failed("The destination is blocked");
-                            yield break;
-                        }
-                        skipped++;
-                        continue;
-                    }
-                    overridden.UnionWith(obstacles);
-                }
-                accepted.Add(block);
+                context.Outcome = JobOutcome.Failed("The paste has " + most + " blocks with its mirrors, more than " +
+                                                    EditLimits.MAX_BLOCKS + " at once");
+                yield break;
             }
 
-            content.GetClearedByAir(grid, placement, overridden);
+            // The mirrors copy the blocks as pasted, turned or flipped, as the client's preview shows them.
+            var pasted = new List<SourceBlock>(content.Blocks.Count);
+            MirroredText text = null;
+            yield return JobStep.InBackground(() =>
+            {
+                foreach (var block in content.Blocks)
+                    pasted.Add(SourceBlock.From(BlockTransform.Apply(block, placement, true)));
+                if (mirrors.Count > 0)
+                    text = MirroredText.Of(pasted);
+            });
+
+            var accepted = new List<KeyValuePair<SourceBlock, CellTransform?>>();
+            var overridden = new HashSet<IMySlimBlock>();
+            var obstacles = new HashSet<IMySlimBlock>();
+            var claimed = new HashSet<Vector3I>(Vector3I.Comparer);
+            int skipped = 0;
+            for (int i = 0; i <= mirrors.Count; i++)
+            {
+                CellTransform? mirror = i > 0 ? mirrors[i - 1] : (CellTransform?)null;
+                var texts = new Dictionary<List<Vector3I>, bool>();
+                foreach (var block in pasted)
+                {
+                    BoundingBoxI cells = mirror.HasValue
+                        ? text.Place(mirror.Value, block.Min, block.Max)
+                        : new BoundingBoxI(block.Min, block.Max);
+                    // Where the paste crosses a plane its own block stands, not the mirrored one. A text goes
+                    // whole or not at all: parts of two would read as neither.
+                    if (mirrors.Count > 0)
+                    {
+                        List<Vector3I> own = mirror.HasValue ? text.TextAt(block.Min) : null;
+                        bool fits = true;
+                        if (own != null && !texts.TryGetValue(own, out fits))
+                        {
+                            fits = true;
+                            foreach (Vector3I cell in own)
+                                fits &= !claimed.Contains(text.Place(mirror.Value, cell, cell).Min);
+                            texts[own] = fits;
+                        }
+                        if (!fits || !Claim(claimed, cells))
+                            continue;
+                    }
+                    obstacles.Clear();
+                    if (GridBlocks.GetObstacles(grid, cells.Min, cells.Max, null, obstacles))
+                    {
+                        if (keepExisting)
+                        {
+                            if (!allowPartial)
+                            {
+                                context.Outcome = JobOutcome.Failed("The destination is blocked");
+                                yield break;
+                            }
+                            skipped++;
+                            continue;
+                        }
+                        overridden.UnionWith(obstacles);
+                    }
+                    accepted.Add(new KeyValuePair<SourceBlock, CellTransform?>(block, mirror));
+                }
+            }
+
+            foreach (CellTransform copy in placements)
+                content.GetClearedByAir(grid, copy, overridden);
             if (accepted.Count == 0 && overridden.Count == 0)
             {
                 context.Outcome = JobOutcome.Failed(content.Blocks.Count == 0
@@ -133,7 +218,7 @@ namespace BuildersToolkit.Server.Editing
 
             var sourceBuilders = new List<MyObjectBuilder_CubeBlock>(accepted.Count);
             foreach (var block in accepted)
-                sourceBuilders.Add(block.Builder);
+                sourceBuilders.Add(block.Key.Builder);
             int shapes = JobLimits.EstimateShapes(grid);
             string tooBig;
             if (!JobLimits.FitsGrid(shapes, shapes - JobLimits.EstimateShapes(overridden) +
@@ -144,22 +229,30 @@ namespace BuildersToolkit.Server.Editing
             }
 
             yield return JobStep.Next;
-            BoundingBoxI destination = placement.Transform(content.Box.Min, content.Box.Max);
-            foreach (var step in history.Snapshot(grid, LABEL, new[] { destination }))
-                yield return step;
-
             var builders = new List<MyObjectBuilder_CubeBlock>(accepted.Count);
             var groups = new List<string[]>(accepted.Count);
             yield return JobStep.InBackground(() =>
             {
                 foreach (var block in accepted)
                 {
-                    builders.Add(BlockTransform.Apply(block, placement, true));
+                    builders.Add(block.Value.HasValue
+                        ? BlockTransform.Apply(block.Key, block.Value.Value, true, text)
+                        : block.Key.Builder);
                     groups.Add(null);
                 }
-
-                history.OffloadOld();
             });
+
+            var support = new SupportCheck();
+            foreach (var step in support.Run(context, grid, builders, overridden))
+                yield return step;
+            if (support.Stops)
+                yield break;
+            support.LeaveOut(grid, builders, groups, overridden);
+
+            BoundingBoxI destination = placement.Transform(content.Box.Min, content.Box.Max);
+            foreach (var step in history.Snapshot(grid, LABEL, GridSymmetry.Regions(destination, mirrors)))
+                yield return step;
+            yield return JobStep.InBackground(history.OffloadOld);
 
             var removing = new List<IMySlimBlock>(overridden);
             int removeSteps = (removing.Count + PlacementEdit.REMOVE_BATCH - 1) / PlacementEdit.REMOVE_BATCH;

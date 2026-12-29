@@ -40,6 +40,8 @@ namespace BuildersToolkit.Client.Editor
 
         public IReadOnlyList<IToolSettings> Settings => NoSettings;
 
+        public string Status => "Click a grid to work on it";
+
         public void HandleInput(EditorAim aim, bool free)
         {
             if (free && aim.AnyBlock != null && Keybinds.Editor.UseTool.IsNewPressed())

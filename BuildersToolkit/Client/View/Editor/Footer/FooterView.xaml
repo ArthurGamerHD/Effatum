@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:BuildersToolkit.Client.Controls"
              xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.Footer"
              x:Class="BuildersToolkit.Client.View.Editor.Footer.FooterView"
              x:DataType="viewModel:FooterViewModel"
@@ -9,13 +10,14 @@
     <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
   </Design.Styles>
 
-  <!-- The footer, a bar rather than a window: keybind tips on the left, the flight speed on the right. -->
+  <!-- The footer, a bar rather than a window: keybind tips on the left (the last ones, which
+       fit the moment best, when there is no room for all), then the current tool's status and the flight speed. -->
   <Border Classes="editor-panel" Padding="8 4 8 4">
-    <Grid ColumnDefinitions="*,Auto">
+    <Grid ColumnDefinitions="*,Auto,Auto">
       <ItemsControl Grid.Column="0" ItemsSource="{Binding Hints}" VerticalAlignment="Center">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
-            <StackPanel Orientation="Horizontal" Spacing="16" />
+            <controls:TrailingStackPanel Spacing="16" />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
@@ -29,7 +31,9 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+      <TextBlock Grid.Column="1" Classes="editor-text" Text="{Binding Status}" MaxWidth="420" Margin="16 0 24 0"
+                 VerticalAlignment="Center" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
         <TextBlock Classes="editor-text" Text="{Binding JobText}" IsVisible="{Binding HasJob}"
                    Margin="0 0 16 0" VerticalAlignment="Center" />
         <TextBlock Classes="editor-text" Text="Speed" VerticalAlignment="Center" />

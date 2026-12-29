@@ -27,8 +27,6 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
         static bool _exact = true;
         static readonly Dictionary<ShapeKind, float[]> Numbers = new Dictionary<ShapeKind, float[]>();
 
-        string _countText = "Click a face to place the shape there";
-
         [Section("Shape")]
         [Choice("Shape", Items = new[]
         {
@@ -148,9 +146,6 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
             set { _thickness = Clamp(value); }
         }
 
-        [Text]
-        public string CountText => _countText;
-
         /// <summary>The shape as set, at <paramref name="anchor"/> on <paramref name="face"/>.</summary>
         public ShapeSpec Spec(Vector3I anchor, Vector3I face)
         {
@@ -171,15 +166,6 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
                 SeparateHv = _separateHv,
                 Smooth = _smooth && ShapeCells.CanSmooth(_kind)
             };
-        }
-
-        /// <summary>The floating shape's block count, or null while there is none.</summary>
-        public void ShowCount(int? count)
-        {
-            _countText = count == null ? "Click a face to place the shape there"
-                : count.Value > EditLimits.MAX_BLOCKS
-                    ? count.Value + " blocks: at most " + EditLimits.MAX_BLOCKS + " at once"
-                    : count.Value + " blocks";
         }
 
         /// <summary>The floating shape's handles are taking hold: its sizes are measured from here.</summary>

@@ -85,10 +85,13 @@ namespace BuildersToolkit.Client.ViewModel.Editor.ToolSettings
         public Acrux.Core.Input.ICommand Command { get; set; }
     }
 
-    /// <summary>A line of text.</summary>
-    public sealed partial class TextRowViewModel : SettingRowViewModel
+    /// <summary>A box to type a text of several lines in.</summary>
+    public sealed partial class TextBoxRowViewModel : SettingRowViewModel
     {
-        [PreviewWith("214 blocks")] [ObservableProperty]
+        [PreviewWith("EFFATUM")] [ObservableProperty]
         string _text;
+
+        [PreviewWith(128)] [ObservableProperty]
+        int _maxLength = 128;
     }
 }

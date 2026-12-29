@@ -86,6 +86,13 @@ namespace BuildersToolkit.Server.Editing
                 yield break;
             }
 
+            var support = new SupportCheck();
+            foreach (var step in support.Run(context, grid, builders, removed, true))
+                yield return step;
+            if (support.Stops)
+                yield break;
+            KeepOriginals(grid, support, removed, builders, footprints);
+
             foreach (var step in context.History.Snapshot(grid, LABEL, regions.ToArray()))
                 yield return step;
             yield return JobStep.InBackground(context.History.OffloadOld);
@@ -215,6 +222,32 @@ namespace BuildersToolkit.Server.Editing
                 piston.CurrentPosition = oldPiston.CurrentPosition;
                 piston.MaxImpulseAxis = oldPiston.MaxImpulseAxis;
                 piston.MaxImpulseNonAxis = oldPiston.MaxImpulseNonAxis;
+            }
+        }
+
+        // A replacement left out leaves its block standing, so one that would need that block's cells is left out too.
+        static void KeepOriginals(IMyCubeGrid grid, SupportCheck support, List<IMySlimBlock> removed,
+            List<MyObjectBuilder_CubeBlock> builders, List<BoundingBoxI> footprints)
+        {
+            var staying = new HashSet<IMySlimBlock>();
+            for (int i = 0; i < builders.Count; i++)
+                if (support.LeavesOut(builders[i]))
+                    staying.Add(removed[i]);
+            var there = new HashSet<IMySlimBlock>();
+            for (int before = -1; before != staying.Count;)
+            {
+                before = staying.Count;
+                for (int i = builders.Count - 1; i >= 0; i--)
+                {
+                    there.Clear();
+                    GridBlocks.GetObstacles(grid, footprints[i].Min, footprints[i].Max, null, there);
+                    if (!staying.Contains(removed[i]) && !there.Overlaps(staying))
+                        continue;
+                    staying.Add(removed[i]);
+                    removed.RemoveAt(i);
+                    builders.RemoveAt(i);
+                    footprints.RemoveAt(i);
+                }
             }
         }
 

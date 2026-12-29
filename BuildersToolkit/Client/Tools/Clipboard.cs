@@ -27,6 +27,7 @@ namespace BuildersToolkit.Client.Tools
         const float FRAME_WALL_ALPHA = 0.15f;
 
         readonly BlockPreview _preview = new BlockPreview();
+        readonly MirrorPreview _mirrored = new MirrorPreview();
         ClipboardContent _content;
         bool _copying;
         bool _deleting;
@@ -116,6 +117,7 @@ namespace BuildersToolkit.Client.Tools
                 return;
             }
             _preview.Update();
+            _mirrored.Update();
             BoundingBoxI box = Placement.Transform(_content.Box.Min, _content.Box.Max);
             SelectionContext.DrawRegion(_grid, box.Min, box.Max, FRAME_WALL_ALPHA);
         }
@@ -152,6 +154,7 @@ namespace BuildersToolkit.Client.Tools
         {
             SetSlotActive(false);
             _preview.Dispose();
+            _mirrored.Dispose();
             _content = null;
         }
 
@@ -190,7 +193,7 @@ namespace BuildersToolkit.Client.Tools
             var job = new CopyJobPacket
             {
                 GridId = grid.EntityId, Min = bounds.Min, Max = bounds.Max, CopyEmpty = copyEmpty, Cut = cut,
-                ToDuplicate = toDuplicate
+                ToDuplicate = toDuplicate, UseSymmetry = LocalSymmetry.IsOn
             };
             if (regions.Count > 1)
             {
@@ -262,6 +265,7 @@ namespace BuildersToolkit.Client.Tools
             _shownGrid = null;
             _previewValid = false;
             _preview.Clear();
+            _mirrored.Clear();
         }
 
         void HandlePasting(SelectionContext selection, VRage.ModAPI.IMyInput input)
@@ -337,6 +341,8 @@ namespace BuildersToolkit.Client.Tools
         // (Keep Existing: No) are marked again whenever the box moves.
         void RefreshPreview()
         {
+            if (_mirrored.Sync(_grid))
+                _previewValid = false;
             bool rebuild = !_previewValid || _shownGrid != _grid || !SameRotation(_shownRotation, _rotation);
             if (rebuild)
             {
@@ -345,6 +351,7 @@ namespace BuildersToolkit.Client.Tools
                 foreach (var block in _content.Blocks)
                     impostors.Add(BlockTransform.Apply(block, placement, true));
                 _preview.Show(_grid, impostors, null);
+                _mirrored.ShowPaste(_grid, impostors);
                 _shownGrid = _grid;
                 _shownRotation = _rotation;
                 _shownAnchor = _anchor;
@@ -352,6 +359,7 @@ namespace BuildersToolkit.Client.Tools
             }
 
             _preview.Offset = _anchor - _shownAnchor;
+            _mirrored.SetOffset(_anchor - _shownAnchor);
             bool overrides = !PlacementOptions.KeepExisting;
             if (!rebuild && _marksValid && overrides == _shownOverride && _markedAnchor == _anchor)
                 return;
@@ -359,16 +367,20 @@ namespace BuildersToolkit.Client.Tools
             _shownOverride = overrides;
             _markedAnchor = _anchor;
             var replaced = new HashSet<IMySlimBlock>();
-            CellTransform marked = Placement;
+            var marked = new List<CellTransform> { Placement };
+            foreach (CellTransform mirror in _mirrored.Mirrors)
+                marked.Add(Placement.Then(mirror));
             if (overrides)
             {
                 foreach (var block in _content.Blocks)
                 {
-                    BoundingBoxI cells = marked.Transform(block.Min, block.Max);
+                    BoundingBoxI cells = Placement.Transform(block.Min, block.Max);
                     GridBlocks.GetObstacles(_grid, cells.Min, cells.Max, null, replaced);
                 }
+                _mirrored.GetPasteObstacles(_grid, _anchor - _shownAnchor, replaced);
             }
-            _content.GetClearedByAir(_grid, marked, replaced);
+            foreach (CellTransform copy in marked)
+                _content.GetClearedByAir(_grid, copy, replaced);
             _preview.ShowReplaced(replaced);
         }
 
@@ -386,7 +398,8 @@ namespace BuildersToolkit.Client.Tools
                 RotationY = _rotation.Y,
                 RotationZ = _rotation.Z,
                 KeepExisting = PlacementOptions.KeepExisting,
-                AllowPartial = PlacementOptions.AllowPartial
+                AllowPartial = PlacementOptions.AllowPartial,
+                UseSymmetry = LocalSymmetry.IsOn
             }, result =>
             {
                 if (activation != _activation)

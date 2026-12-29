@@ -38,6 +38,8 @@ namespace BuildersToolkit.Client.Editor
         Vector3I _dragSecond;
         bool _canUnconfirm;
         bool _dirty;
+        int _describedVersion = -1;
+        string _status;
         bool _disposed;
 
         public EditorSelection(IMyCubeGrid grid)
@@ -102,6 +104,36 @@ namespace BuildersToolkit.Client.Editor
 
         /// <summary>Goes up with every change to the selection or its blocks, for views to notice.</summary>
         public int Version { get; private set; }
+
+        /// <summary>What is selected, for the footer.</summary>
+        public string Status
+        {
+            get
+            {
+                if (Version != _describedVersion)
+                {
+                    _describedVersion = Version;
+                    _status = Describe();
+                }
+                return _status;
+            }
+        }
+
+        string Describe()
+        {
+            if (IsEmpty)
+                return "No selection";
+            string text = ConfirmedBlockCount > 0 || !HasBox ? "Selected: " + Blocks(ConfirmedBlockCount) : null;
+            if (!HasBox)
+                return text;
+            string box = "Box: " + Size.X + " x " + Size.Y + " x " + Size.Z + ", " + Blocks(BoxBlockCount);
+            return text == null ? box : text + "; " + box;
+        }
+
+        static string Blocks(int count)
+        {
+            return count + (count == 1 ? " block" : " blocks");
+        }
 
         /// <summary>The box spanning two corners, each given as the cells of a block.</summary>
         public void Set(Vector3I firstMin, Vector3I firstMax, Vector3I secondMin, Vector3I secondMax)

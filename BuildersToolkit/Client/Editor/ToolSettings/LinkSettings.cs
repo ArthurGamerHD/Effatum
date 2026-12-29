@@ -15,9 +15,6 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
             _tool = tool;
         }
 
-        [Text]
-        public string Help => "Click a part, then the one it joins.";
-
         [Button("Clear Pick")]
         void ClearPick()
         {

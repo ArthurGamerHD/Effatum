@@ -25,6 +25,9 @@ namespace BuildersToolkit.Server.Jobs
         public UndoHistory History;
         public JobOutcome Outcome;
 
+        /// <summary>The player was warned that the blocks with no surface to attach to are left out.</summary>
+        public bool LeaveUnsupported;
+
         /// <summary>The step the job is on and how many it takes, from 1; none told while 0.</summary>
         public int CurrentStep { get; private set; }
 

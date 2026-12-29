@@ -2,9 +2,9 @@ using Acrux.Controls;
 
 namespace BuildersToolkit.Client.View.Editor.ToolSettings
 {
-    public sealed partial class TextRowView : UserControl
+    public sealed partial class TextBoxRowView : UserControl
     {
-        public TextRowView()
+        public TextBoxRowView()
         {
             InitializeComponent();
         }

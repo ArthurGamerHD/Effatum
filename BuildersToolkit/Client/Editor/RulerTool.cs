@@ -34,6 +34,7 @@ namespace BuildersToolkit.Client.Editor
         const float LINE_WIDTH = 0.004f;
         const float TEXT_HEIGHT = 0.05f;
         const int CIRCLE_SEGMENTS = 96;
+        const string SEPARATOR = "; ";
 
         static readonly MyStringId LineMaterial = MyStringId.GetOrCompute("Square");
         static readonly Color LineColor = new Color(255, 210, 60);
@@ -71,6 +72,8 @@ namespace BuildersToolkit.Client.Editor
         public string Description => DESCRIPTION;
 
         public IReadOnlyList<IToolSettings> Settings { get; }
+
+        public string Status => Describe();
 
         public IReadOnlyList<Vector3I> Nodes => _nodes;
 
@@ -173,7 +176,7 @@ namespace BuildersToolkit.Client.Editor
             _description = null;
         }
 
-        public string Describe()
+        string Describe()
         {
             if (_description == null || _describedMode != _settings.Mode || _describedUnits != _settings.Units)
             {
@@ -190,21 +193,11 @@ namespace BuildersToolkit.Client.Editor
                 return "Click a block to add the first node";
             if (_nodes.Count == 1)
                 return "Click another block to measure to it";
-            var text = new StringBuilder();
-            bool circle = _settings.Mode == RulerMode.Circle;
-            for (int i = 1; i < _nodes.Count; i++)
-            {
-                text.Append(i).Append(": ");
-                if (circle)
-                    WriteCircle(text, _nodes[i - 1], _nodes[i]);
-                else
-                    WriteLine(text, _nodes[i - 1], _nodes[i]);
-                text.Append('\n');
-            }
-            text.Append(_nodes.Count).Append(" nodes");
-            if (circle)
-                return text.ToString();
+            // The lines' own lengths are drawn on them.
+            if (_settings.Mode == RulerMode.Circle)
+                return Circle(_nodes[_nodes.Count - 2], _nodes[_nodes.Count - 1]);
 
+            var text = new StringBuilder();
             Vector3I first = _nodes[0], last = _nodes[_nodes.Count - 1];
             Vector3I min = first, max = first;
             double path = 0;
@@ -220,12 +213,12 @@ namespace BuildersToolkit.Client.Editor
             Vector3I bounds = max - min + Vector3I.One;
             bool blocks = _settings.Units == RulerUnits.Blocks;
             if (_nodes.Count > 2)
-                text.Append("\nAlong the path: ").Append(blocks ? Blocks(pathBlocks) : Format(path));
-            text.Append("\nFirst to last: ").Append(blocks ? Blocks(Count(first, last)) : Format(Metres(first, last)));
-            text.Append("\nManhattan: ").Append(blocks
+                text.Append("Path: ").Append(blocks ? Blocks(pathBlocks) : Format(path)).Append(SEPARATOR);
+            text.Append("First to last: ").Append(blocks ? Blocks(Count(first, last)) : Format(Metres(first, last)));
+            text.Append(SEPARATOR).Append("Manhattan: ").Append(blocks
                 ? Blocks(span.X + span.Y + span.Z + 1)
                 : Format((span.X + span.Y + span.Z) * _grid.GridSize));
-            text.Append("\nBounds: ").Append(blocks
+            text.Append(SEPARATOR).Append("Bounds: ").Append(blocks
                 ? bounds.X + " x " + bounds.Y + " x " + bounds.Z + " blocks"
                 : Number(bounds.X * _grid.GridSize) + " x " + Number(bounds.Y * _grid.GridSize) + " x " +
                   Format(bounds.Z * _grid.GridSize));
@@ -235,33 +228,21 @@ namespace BuildersToolkit.Client.Editor
                 Vector3I d = last - first;
                 double yaw = Math.Atan2(d.X, -d.Z) * 180 / Math.PI;
                 double pitch = Math.Atan2(d.Y, Math.Sqrt(d.X * d.X + d.Z * d.Z)) * 180 / Math.PI;
-                text.Append("\nYaw ").Append(Angle(yaw)).Append(", pitch ").Append(Angle(pitch)).Append(" degrees");
+                text.Append(SEPARATOR).Append("Yaw ").Append(Angle(yaw)).Append(", pitch ").Append(Angle(pitch)).Append(" degrees");
             }
             return text.ToString();
         }
 
-        void WriteLine(StringBuilder text, Vector3I a, Vector3I b)
-        {
-            Vector3I d = Vector3I.Abs(b - a);
-            if (_settings.Units == RulerUnits.Blocks)
-                text.Append(Blocks(Count(a, b))).Append(" (").Append(d.X + 1).Append(" x ").Append(d.Y + 1)
-                    .Append(" x ").Append(d.Z + 1).Append(')');
-            else
-                text.Append(Format(Metres(a, b)));
-        }
-
-        void WriteCircle(StringBuilder text, Vector3I centre, Vector3I edge)
+        string Circle(Vector3I centre, Vector3I edge)
         {
             if (_settings.Units == RulerUnits.Blocks)
             {
                 int radius = RadiusBlocks(centre, edge);
-                text.Append("radius ").Append(Blocks(radius)).Append(", ").Append(Blocks(2 * radius + 1))
-                    .Append(" across");
-                return;
+                return "Radius: " + Blocks(radius) + SEPARATOR + Blocks(2 * radius + 1) + " across";
             }
             double metres = Metres(centre, edge);
-            text.Append("radius ").Append(Format(metres)).Append(", ").Append(Format(2 * metres)).Append(" across, ")
-                .Append(Format(2 * Math.PI * metres)).Append(" around");
+            return "Radius: " + Format(metres) + SEPARATOR + Format(2 * metres) + " across" + SEPARATOR +
+                   Format(2 * Math.PI * metres) + " around";
         }
 
         double Metres(Vector3I a, Vector3I b)

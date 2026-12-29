@@ -35,6 +35,7 @@ namespace BuildersToolkit.Client.Editor
         readonly IMyCubeGrid _grid;
         readonly Func<EditorFill> _fill;
         readonly BlockPreview _preview = new BlockPreview();
+        readonly MirrorPreview _mirrored = new MirrorPreview();
         readonly CellGizmo _gizmo;
         readonly List<ShapeBlock> _blocks = new List<ShapeBlock>();
         // The fill block's armor family, found again when the block changes.
@@ -61,6 +62,10 @@ namespace BuildersToolkit.Client.Editor
         bool _isSolving;
         List<ShapeBlock> _solved;
         List<MyObjectBuilder_CubeBlock> _solvedImpostors;
+        List<List<MyObjectBuilder_CubeBlock>> _solvedCopies;
+        List<CellTransform> _solvingMirrors;
+        // The copies shown are for other mirrors than the grid has now.
+        bool _mirrorsStale;
         ShapeCancel _solvingCancel;
         ShapeSpec _solvingSpec;
         MyCubeBlockDefinition _solvingBlock;
@@ -81,8 +86,11 @@ namespace BuildersToolkit.Client.Editor
 
         public bool IsActive => _settings != null;
 
-        /// <summary>The cells the shape covers where it floats now.</summary>
-        public int Count => _blocks.Count;
+        /// <summary>The cells the shape covers where it floats now, with its copies in the symmetry mirrors.</summary>
+        public int Count { get; private set; }
+
+        // At most: the copies may share cells with the shape.
+        int Most => _blocks.Count * (_mirrored.Mirrors.Count + 1);
 
         /// <summary>The shape stands on the cell <paramref name="anchor"/>, growing along <paramref name="face"/>.</summary>
         public void Begin(ShapeSettings settings, Vector3I anchor, Vector3I face)
@@ -102,8 +110,10 @@ namespace BuildersToolkit.Client.Editor
             _settings = null;
             _awaitingPaste = false;
             _blocks.Clear();
+            Count = 0;
             _gizmo.Cancel();
             _preview.Clear();
+            _mirrored.Clear();
         }
 
         public bool HandleInput(EditorAim aim, bool free)
@@ -123,13 +133,13 @@ namespace BuildersToolkit.Client.Editor
                 FailureToast.Show("No one-cell block of this grid size to build with");
                 return;
             }
-            if (_blocks.Count > EditLimits.MAX_BLOCKS)
+            if (Most > EditLimits.MAX_BLOCKS)
             {
-                FailureToast.Show("The shape has " + _blocks.Count + " blocks: at most " + EditLimits.MAX_BLOCKS +
+                FailureToast.Show("The shape has " + Most + " blocks: at most " + EditLimits.MAX_BLOCKS +
                                   " at once");
                 return;
             }
-            EditorConfirm.AskForLarge(_blocks.Count, () => Send(keepPlacing));
+            EditorConfirm.AskForLarge(Count, () => Send(keepPlacing));
         }
 
         void Send(bool keepPlacing)
@@ -159,7 +169,8 @@ namespace BuildersToolkit.Client.Editor
                 SubtypeId = block.Id.SubtypeName,
                 ColorMaskHsv = fill.ColorMaskHsv,
                 SkinSubtypeId = fill.Skin.String,
-                KeepExisting = PlacementOptions.KeepExisting
+                KeepExisting = PlacementOptions.KeepExisting,
+                UseSymmetry = LocalSymmetry.IsOn
             }, result =>
             {
                 if (_settings != pasted)
@@ -186,11 +197,13 @@ namespace BuildersToolkit.Client.Editor
             ReadSettings();
             RefreshPreview();
             _preview.Update();
+            _mirrored.Update();
             BoundingBoxI box = ShapeCells.Bounds(_spec);
-            if (_blocks.Count > EditLimits.MAX_BLOCKS)
+            if (Most > EditLimits.MAX_BLOCKS)
                 SelectionContext.DrawRegion(_grid, box.Min, box.Max, Color.Red, TOO_BIG_WALL_ALPHA, 0.02);
             else
-                SelectionContext.DrawRegion(_grid, box.Min, box.Max, FRAME_WALL_ALPHA);
+                foreach (BoundingBoxI region in GridSymmetry.Regions(box, _mirrored.Mirrors))
+                    SelectionContext.DrawRegion(_grid, region.Min, region.Max, FRAME_WALL_ALPHA);
             _gizmo.Draw();
         }
 
@@ -214,13 +227,16 @@ namespace BuildersToolkit.Client.Editor
             MyStringHash skin = fill.Skin;
             Vector3 color = fill.ColorMaskHsv;
             MyDefinitionId blockId = block != null ? block.Id : default(MyDefinitionId);
+            bool mirrorsChanged = _mirrored.Sync(_grid);
+            _mirrorsStale |= mirrorsChanged;
             // A change while the shape is worked out stops that work: its answer is out of date.
             if (_isSolving && !_solvingCancel.IsCancelled &&
-                (!SameShape(_solvingSpec, _spec) || blockId != (_solvingBlock != null ? _solvingBlock.Id : default(MyDefinitionId)) ||
+                (mirrorsChanged || !SameShape(_solvingSpec, _spec) || blockId != (_solvingBlock != null ? _solvingBlock.Id : default(MyDefinitionId)) ||
                  skin != _solvingSkin || color != _solvingColor))
             {
                 _solvingCancel.Cancel();
                 _preview.CancelLoading();
+                _mirrored.CancelLoading();
             }
             if (_isSolving && _solving.IsComplete)
             {
@@ -229,10 +245,11 @@ namespace BuildersToolkit.Client.Editor
                 else
                     ShowSolved();
             }
-            if (!_isSolving && (!_previewValid || !SameShape(_shownSpec, _spec) || blockId != _shownBlock ||
+            if (!_isSolving && (!_previewValid || _mirrorsStale || !SameShape(_shownSpec, _spec) || blockId != _shownBlock ||
                                 skin != _shownSkin || color != _shownColor))
             {
                 _preview.CancelLoading();
+                _mirrored.CancelLoading();
                 var cancel = new ShapeCancel();
                 _solvingCancel = cancel;
                 _solvingSpec = _spec;
@@ -250,21 +267,28 @@ namespace BuildersToolkit.Client.Editor
                 var impostors = new List<MyObjectBuilder_CubeBlock>();
                 _solved = solved;
                 _solvedImpostors = impostors;
+                var copies = new List<List<MyObjectBuilder_CubeBlock>>();
+                _solvedCopies = copies;
+                var mirrors = new List<CellTransform>(_mirrored.Mirrors);
+                _solvingMirrors = mirrors;
                 ShapeSpec spec = _spec;
                 Dictionary<MyCubeTopology, MyCubeBlockDefinition> family = _solvingFamily;
                 List<ArmorPiece> pieces = ArmorShapes.Pieces(family.Keys);
+                // A shape too large to place shows only its red bounds.
                 _solving = MyAPIGateway.Parallel.Start(() =>
                 {
                     ShapeCells.GetBlocks(spec, pieces, solved, cancel, null, extras);
-                    if (!cancel.IsCancelled)
-                        Impostors(solved, block, family, column, color, skin, impostors);
+                    if (cancel.IsCancelled || solved.Count * (mirrors.Count + 1) > EditLimits.MAX_BLOCKS)
+                        return;
+                    Impostors(solved, block, family, column, color, skin, impostors);
+                    copies.AddRange(MirrorPreview.Copies(impostors, mirrors));
                 });
                 _isSolving = true;
             }
             if (!_previewValid)
                 return;
             _preview.Offset = _spec.Anchor - _shownSpec.Anchor;
-            _settings.ShowCount(_blocks.Count);
+            _mirrored.SetOffset(_spec.Anchor - _shownSpec.Anchor);
             MarkReplaced();
         }
 
@@ -276,8 +300,7 @@ namespace BuildersToolkit.Client.Editor
             Dictionary<MyCubeTopology, MyCubeBlockDefinition> family, MyCubeBlockDefinition column, Vector3 color,
             MyStringHash skin, List<MyObjectBuilder_CubeBlock> impostors)
         {
-            // A shape too large to place shows only its red bounds.
-            if (block == null || blocks.Count > EditLimits.MAX_BLOCKS)
+            if (block == null)
                 return;
             foreach (ShapeBlock shaped in blocks)
             {
@@ -311,11 +334,13 @@ namespace BuildersToolkit.Client.Editor
             Vector3 color = _solvingColor;
             MyStringHash skin = _solvingSkin;
             _preview.Show(_grid, _solvedImpostors, null);
+            _mirrored.Show(_grid, _solvingMirrors, _solvedCopies);
             _shownSpec = _solvingSpec;
             _shownBlock = block != null ? block.Id : default(MyDefinitionId);
             _shownSkin = skin;
             _shownColor = color;
             _previewValid = true;
+            _mirrorsStale = false;
             _marksValid = false;
         }
 
@@ -327,18 +352,34 @@ namespace BuildersToolkit.Client.Editor
             _marksValid = true;
             _markedAnchor = _spec.Anchor;
             _markedKeepExisting = keepExisting;
+            var cells = new HashSet<Vector3I>(Vector3I.Comparer);
+            bool mirrors = _mirrored.Mirrors.Count > 0 && Most <= EditLimits.MAX_BLOCKS;
             var replaced = new HashSet<IMySlimBlock>();
-            if (!keepExisting)
-            {
-                Vector3I offset = _spec.Anchor - _shownSpec.Anchor;
+            Vector3I offset = _spec.Anchor - _shownSpec.Anchor;
+            if (!keepExisting || mirrors)
                 foreach (ShapeBlock shaped in _blocks)
                 {
-                    IMySlimBlock existing = _grid.GetCubeBlock(shaped.Cell + offset);
-                    if (existing != null)
-                        replaced.Add(existing);
+                    Vector3I cell = shaped.Cell + offset;
+                    Mark(cell, keepExisting, replaced);
+                    if (!mirrors)
+                        continue;
+                    cells.Add(cell);
+                    foreach (CellTransform mirror in _mirrored.Mirrors)
+                    {
+                        Vector3I image = mirror.Transform(cell);
+                        if (cells.Add(image))
+                            Mark(image, keepExisting, replaced);
+                    }
                 }
-            }
+            Count = mirrors ? cells.Count : Most;
             _preview.ShowReplaced(replaced);
+        }
+
+        void Mark(Vector3I cell, bool keepExisting, HashSet<IMySlimBlock> replaced)
+        {
+            IMySlimBlock existing = keepExisting ? null : _grid.GetCubeBlock(cell);
+            if (existing != null)
+                replaced.Add(existing);
         }
 
         // As the server finds it, the DLCs being the local player's: a smoothed shape's edges use its pieces. Only the
@@ -487,6 +528,7 @@ namespace BuildersToolkit.Client.Editor
         {
             End();
             _preview.Dispose();
+            _mirrored.Dispose();
         }
     }
 }

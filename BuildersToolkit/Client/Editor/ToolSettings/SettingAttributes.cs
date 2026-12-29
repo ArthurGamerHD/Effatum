@@ -116,12 +116,15 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
         }
     }
 
-    /// <summary>A line of text, on a string property; the label is unused.</summary>
+    /// <summary>A box to type a text of several lines in, on a string property.</summary>
     [AttributeUsage(AttributeTargets.Property, Inherited = false)]
-    sealed class TextAttribute : SettingAttribute
+    sealed class TextBoxAttribute : SettingAttribute
     {
-        public TextAttribute() : base(null)
+        public TextBoxAttribute(string label) : base(label)
         {
+            MaxLength = 128;
         }
+
+        public int MaxLength { get; set; }
     }
 }

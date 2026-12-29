@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using BuildersToolkit.Common.Editing;
+using BuildersToolkit.Common.Grids;
 using BuildersToolkit.Server.Jobs;
 using Sandbox.Definitions;
 using VRage.Game;
 using VRage.Game.ModAPI;
-using VRage.ObjectBuilders;
 using VRage.Utils;
 using VRageMath;
 
@@ -21,7 +21,8 @@ namespace BuildersToolkit.Server.Editing
 
         public static IEnumerable<JobStep> Run(JobContext context, IMyCubeGrid grid, ShapeSpec spec,
             MyCubeBlockDefinition definition, Dictionary<MyCubeTopology, MyCubeBlockDefinition> family,
-            MyCubeBlockDefinition column, Vector3 colorMaskHsv, MyStringHash skin, long identity, bool keepExisting)
+            MyCubeBlockDefinition column, Vector3 colorMaskHsv, MyStringHash skin, long identity, bool keepExisting,
+            bool useSymmetry)
         {
             var blocks = new List<ShapeBlock>();
             List<ArmorPiece> pieces = ArmorShapes.Pieces(family.Keys);
@@ -29,111 +30,69 @@ namespace BuildersToolkit.Server.Editing
             if (column == null)
                 extras &= ~ShapeExtras.Columns;
             yield return JobStep.InBackground(() => ShapeCells.GetBlocks(spec, pieces, blocks, null, null, extras));
-            var targets = new List<ShapeBlock>(blocks.Count);
-            var overridden = new HashSet<IMySlimBlock>();
-            foreach (ShapeBlock block in blocks)
+            var mirrors = new List<CellTransform>();
+            GridSymmetry.GetMirrors(grid, useSymmetry, mirrors);
+            long most = (long)blocks.Count * (mirrors.Count + 1);
+            if (most > EditLimits.MAX_BLOCKS)
             {
-                IMySlimBlock existing = grid.GetCubeBlock(block.Cell);
-                if (existing == null)
-                    targets.Add(block);
-                else if (!keepExisting)
-                {
-                    overridden.Add(existing);
-                    targets.Add(block);
-                }
-            }
-            int skipped = blocks.Count - targets.Count;
-            if (targets.Count == 0)
-            {
-                context.Outcome = JobOutcome.Nothing("Nothing to build: the shape's space is taken");
-                yield break;
-            }
-            if (targets.Count > EditLimits.MAX_BLOCKS)
-            {
-                context.Outcome = JobOutcome.Failed("The shape has " + targets.Count + " blocks, more than " +
+                context.Outcome = JobOutcome.Failed("The shape has " + most + " blocks" +
+                                                    (mirrors.Count > 0 ? " with its mirrors" : "") + ", more than " +
                                                     EditLimits.MAX_BLOCKS + " at once");
                 yield break;
             }
-            if (overridden.Count >= PlacementEdit.CountBlocks(grid))
-            {
-                context.Outcome = JobOutcome.Failed("Cannot replace every block of a grid");
-                yield break;
-            }
 
-            var builders = new List<MyObjectBuilder_CubeBlock>(targets.Count);
-            var groups = new List<string[]>(targets.Count);
-            foreach (ShapeBlock block in targets)
+            var shaped = new List<MyObjectBuilder_CubeBlock>((int)most);
+            foreach (ShapeBlock block in blocks)
             {
                 MyCubeBlockDefinition piece;
                 if (block.Column)
                     piece = column;
                 else if (!family.TryGetValue(block.Topology, out piece))
                     piece = definition;
-                var builder = MyObjectBuilderSerializer.CreateNewObject(piece.Id) as MyObjectBuilder_CubeBlock;
+                MyObjectBuilder_CubeBlock builder =
+                    CellBuild.Builder(piece, block.Cell, block.Orientation, colorMaskHsv, skin, identity);
                 if (builder == null)
                 {
                     context.Outcome = JobOutcome.Failed("The block could not be placed");
                     yield break;
                 }
-
-                builder.Min = block.Cell;
-                builder.BlockOrientation = block.Orientation;
-                builder.ColorMaskHSV = colorMaskHsv;
-                builder.SkinSubtypeId = skin.String;
-                builder.Owner = identity;
-                builder.BuiltBy = identity;
-                builder.ShareMode = MyOwnershipShareModeEnum.Faction;
-                builder.IntegrityPercent = 1f;
-                builder.BuildPercent = 1f;
-                builders.Add(builder);
-                groups.Add(null);
+                shaped.Add(builder);
             }
+            // Where the shape crosses a plane its own block stands, not the mirrored one.
+            if (mirrors.Count > 0)
+                yield return JobStep.InBackground(() =>
+                {
+                    int count = shaped.Count;
+                    var claimed = new HashSet<Vector3I>(Vector3I.Comparer);
+                    foreach (MyObjectBuilder_CubeBlock builder in shaped)
+                        claimed.Add(builder.Min);
+                    foreach (CellTransform mirror in mirrors)
+                        for (int i = 0; i < count; i++)
+                            if (claimed.Add(mirror.Transform(shaped[i].Min)))
+                                shaped.Add(BlockTransform.Mirrored(shaped[i], mirror));
+                });
 
-            int shapes = JobLimits.EstimateShapes(grid);
-            string tooBig;
-            if (!JobLimits.FitsGrid(shapes, shapes - JobLimits.EstimateShapes(overridden) +
-                                            JobLimits.EstimateShapes(builders), out tooBig))
+            var builders = new List<MyObjectBuilder_CubeBlock>(shaped.Count);
+            var overridden = new HashSet<IMySlimBlock>();
+            foreach (MyObjectBuilder_CubeBlock builder in shaped)
             {
-                context.Outcome = JobOutcome.Failed(tooBig);
+                IMySlimBlock existing = grid.GetCubeBlock(builder.Min);
+                if (existing != null && keepExisting)
+                    continue;
+                if (existing != null)
+                    overridden.Add(existing);
+                builders.Add(builder);
+            }
+            int skipped = shaped.Count - builders.Count;
+            if (builders.Count == 0)
+            {
+                context.Outcome = JobOutcome.Nothing("Nothing to build: the shape's space is taken");
                 yield break;
             }
 
-            foreach (var step in context.History.Snapshot(grid, LABEL, new[] { ShapeCells.Bounds(spec) }))
+            foreach (var step in CellBuild.Run(context, grid, LABEL,
+                         GridSymmetry.Regions(ShapeCells.Bounds(spec), mirrors), builders, overridden, skipped))
                 yield return step;
-            yield return JobStep.InBackground(context.History.OffloadOld);
-
-            var removing = new List<IMySlimBlock>(overridden);
-            int removeSteps = (removing.Count + PlacementEdit.REMOVE_BATCH - 1) / PlacementEdit.REMOVE_BATCH;
-            int steps = removeSteps + GridMerge.Steps(builders.Count);
-            for (int i = 0; i < removing.Count; i += PlacementEdit.REMOVE_BATCH)
-            {
-                context.Step(i / PlacementEdit.REMOVE_BATCH + 1, steps);
-                PlacementEdit.Remove(grid, removing, i, PlacementEdit.REMOVE_BATCH);
-                yield return JobStep.Next;
-            }
-
-            int failed = 0;
-            for (int next = 0; next < builders.Count;)
-            {
-                if (grid.Closed)
-                {
-                    context.Outcome = JobOutcome.DoneWithError("The grid was removed while the shape was built");
-                    yield break;
-                }
-                int chunkFailed;
-                bool groupsLost;
-                context.Step(removeSteps + GridMerge.Step(next), steps);
-                next += GridMerge.Add(grid, builders, groups, next, out chunkFailed, out groupsLost);
-                failed += chunkFailed;
-                yield return JobStep.Next;
-            }
-
-            if (failed > 0)
-                context.Outcome = JobOutcome.DoneWithError(failed + " blocks could not be placed: Ctrl+Z to undo");
-            else if (skipped > 0)
-                context.Outcome = JobOutcome.Done(skipped + " cells were taken and left as they were");
-            else
-                context.Outcome = JobOutcome.Done();
         }
     }
 }

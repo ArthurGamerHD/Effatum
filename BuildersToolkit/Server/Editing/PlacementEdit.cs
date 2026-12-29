@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using System.Linq;
 using BuildersToolkit.Common.Editing;
 using BuildersToolkit.Common.Grids;
 using BuildersToolkit.Server.Jobs;
+using Sandbox.Definitions;
 using Sandbox.Game.Entities;
 using Sandbox.ModAPI;
 using VRage.Game;
@@ -115,9 +117,6 @@ namespace BuildersToolkit.Server.Editing
                         entities[action] = found;
                 }
 
-            foreach (var step in history.Snapshot(grid, label, regions.ToArray()))
-                yield return step;
-
             // Every source block is read once; its copies are made from that on the worker thread.
             var sources = new Dictionary<IMySlimBlock, SourceBlock>();
             Dictionary<IMySlimBlock, string[]> sourceGroups = GridMerge.FindGroups(grid);
@@ -166,9 +165,20 @@ namespace BuildersToolkit.Server.Editing
                     }
                     jobLinks[job] = links;
                 }
-
-                history.OffloadOld();
             });
+
+            var placed = new List<MyObjectBuilder_CubeBlock>(builders);
+            placed.AddRange(linkBuilders);
+            var support = new SupportCheck();
+            foreach (var step in support.Run(context, grid, placed, settings.KeepsOriginals ? overridden : removed))
+                yield return step;
+            if (support.Stops)
+                yield break;
+            support.LeaveOut(grid, builders, builderGroups, overridden);
+
+            foreach (var step in history.Snapshot(grid, label, regions.ToArray()))
+                yield return step;
+            yield return JobStep.InBackground(history.OffloadOld);
 
             var removing = new List<IMySlimBlock>();
             foreach (var block in overridden)
@@ -302,6 +312,16 @@ namespace BuildersToolkit.Server.Editing
             if (RemoveLive.Count == 0)
                 return;
 
+            if (!CanFormGrid(RemoveLive))
+            {
+                // Mods may not name the game's own block type, which the list must be of.
+                var removing = new HashSet<IMySlimBlock>(RemoveLive);
+                var typed = ((MyCubeGrid)grid).GetBlocks().Where(block => removing.Contains(block)).ToList();
+                MyCubeGrid.RemoveSplit((MyCubeGrid)grid, typed, 0, typed.Count);
+                RemoveLive.Clear();
+                return;
+            }
+
             IMyCubeGrid split = null;
             bool mayConvert;
             if (CanSplitOff(grid, RemoveLive, out mayConvert))
@@ -320,6 +340,24 @@ namespace BuildersToolkit.Server.Editing
                     if (!grid.Closed && grid.GetCubeBlock(block.Position) == block)
                         grid.RemoveBlock(block, true);
             RemoveLive.Clear();
+        }
+
+        // A grid of only blocks that cannot stand alone (the letters) or have no physics (lights) gets no physics, and
+        // MyCubeGrid.CreateSplit throws on it halfway, leaving the blocks behind in a grid of their own. RemoveSplit
+        // removes such blocks as the game does the parts it will not make a grid of, also without the test for
+        // disconnected parts, and tells the clients.
+        static bool CanFormGrid(List<IMySlimBlock> blocks)
+        {
+            bool standsAlone = false, hasPhysics = false;
+            foreach (var block in blocks)
+            {
+                var definition = (MyCubeBlockDefinition)block.BlockDefinition;
+                standsAlone |= definition.IsStandAlone;
+                hasPhysics |= definition.HasPhysics;
+                if (standsAlone && hasPhysics)
+                    return true;
+            }
+            return false;
         }
 
         // A split marks a static grid for the convert-to-ship test (MyCubeGrid.CreateSplit), which keeps it static

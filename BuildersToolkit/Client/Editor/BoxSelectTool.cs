@@ -61,6 +61,8 @@ namespace BuildersToolkit.Client.Editor
 
         public IReadOnlyList<IToolSettings> Settings { get; }
 
+        public string Status => _selection.Status;
+
         public void HandleInput(EditorAim aim, bool free)
         {
             if (!_picking && _gizmo.HandleInput(aim, free))

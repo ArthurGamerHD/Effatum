@@ -62,7 +62,6 @@ namespace BuildersToolkit.Client.View.Editor
                 new CellsRowViewModel { Label = "Size", X = 12, Y = 3, Z = 8 },
                 new ButtonRowViewModel { Label = "Shrink" },
                 new SectionRowViewModel { Label = "Selection" },
-                new TextRowViewModel { Text = "Box: 12 x 3 x 8, 214 blocks" },
                 new ChoiceRowViewModel { Label = "Mode", Items = new[] { "Replace", "Add", "Subtract", "Intersect" }, SelectedIndex = 1 },
                 new ToggleRowViewModel { Label = "Surface only", IsChecked = true },
                 new NumberRowViewModel { Label = "Limit", Value = 10000 },

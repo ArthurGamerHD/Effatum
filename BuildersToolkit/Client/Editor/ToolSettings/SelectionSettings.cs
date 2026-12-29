@@ -1,10 +1,9 @@
 using System;
 using BuildersToolkit.Client.Editing;
-using VRageMath;
 
 namespace BuildersToolkit.Client.Editor.ToolSettings
 {
-    /// <summary>The selection's section, shared by the tools that select: what is selected, the mode and the actions.</summary>
+    /// <summary>The selection's section, shared by the tools that select: the mode and the actions.</summary>
     [ToolSettings]
     sealed partial class SelectionSettings
     {
@@ -12,8 +11,6 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
         readonly Action _confirm;
         readonly Action _unconfirm;
         readonly Action _clear;
-        int _describedVersion = -1;
-        string _description;
 
         public SelectionSettings(EditorSelection selection, Action confirm, Action unconfirm, Action clear)
         {
@@ -23,22 +20,8 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
             _clear = clear;
         }
 
-        [Section("Selection")]
-        [Text]
-        public string Description
-        {
-            get
-            {
-                if (_selection.Version != _describedVersion)
-                {
-                    _describedVersion = _selection.Version;
-                    _description = Describe(_selection);
-                }
-                return _description;
-            }
-        }
-
         /// <summary>Axiom's selection modes, in its order.</summary>
+        [Section("Selection")]
         [Choice("Mode")]
         public SelectionMode Mode
         {
@@ -69,25 +52,6 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
         void ClearSelection()
         {
             _clear();
-        }
-
-        static string Describe(EditorSelection selection)
-        {
-            if (selection.IsEmpty)
-                return "No selection";
-            string text = selection.ConfirmedBlockCount > 0 || !selection.HasBox
-                ? "Selected: " + Blocks(selection.ConfirmedBlockCount)
-                : null;
-            if (!selection.HasBox)
-                return text;
-            Vector3I size = selection.Size;
-            string box = "Box: " + size.X + " x " + size.Y + " x " + size.Z + ", " + Blocks(selection.BoxBlockCount);
-            return text == null ? box : text + "\n" + box;
-        }
-
-        static string Blocks(int count)
-        {
-            return count + (count == 1 ? " block" : " blocks");
         }
     }
 }

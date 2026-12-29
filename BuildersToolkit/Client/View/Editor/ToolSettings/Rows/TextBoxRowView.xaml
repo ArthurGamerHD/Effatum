@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.ToolSettings"
+             x:Class="BuildersToolkit.Client.View.Editor.ToolSettings.TextBoxRowView"
+             x:DataType="viewModel:TextBoxRowViewModel"
+             IsVisible="{Binding IsVisible}" IsEnabled="{Binding IsEnabled}">
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+  <StackPanel Spacing="4" ToolTip.Tip="{Binding Tooltip}" ToolTip.ShowDelay="333">
+    <TextBlock Classes="editor-text" Text="{Binding Label}" />
+    <TextBox Classes="editor-textbox" AcceptsReturn="True" MaxLength="{Binding MaxLength}"
+             Text="{Binding Text, Mode=TwoWay}" />
+  </StackPanel>
+</UserControl>

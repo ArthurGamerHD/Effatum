@@ -205,6 +205,7 @@ namespace BuildersToolkit.Client.Hud
             // A preview grid is left out of explosions, weather, targeting, safe zones and the trash cleaner.
             ((MyCubeGrid)entity).IsPreview = true;
             _grid = (IMyCubeGrid)entity;
+            BlockPreview.FixBounds(_grid);
             _localBox = entity.LocalAABB;
             _fitRect = default(Vector4D);
             // Added while visible: blocks get their render objects only when the grid is visible as they enter the

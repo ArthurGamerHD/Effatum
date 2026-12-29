@@ -23,6 +23,7 @@ namespace BuildersToolkit.Client.Editor
 
         readonly IMyCubeGrid _grid;
         readonly BlockPreview _preview = new BlockPreview();
+        readonly MirrorPreview _mirrored = new MirrorPreview();
         readonly CellGizmo _gizmo;
         ClipboardContent _content;
         bool _fromDuplicate;
@@ -47,7 +48,7 @@ namespace BuildersToolkit.Client.Editor
 
         public bool IsActive => _content != null;
 
-        public bool IsLoading => IsActive && _preview.IsLoading;
+        public bool IsLoading => IsActive && (_preview.IsLoading || _mirrored.IsLoading);
 
         /// <summary>The blocks float with their box's lowest cell at <paramref name="anchor"/>.</summary>
         /// <param name="fromDuplicate">The server holds them in its duplicate slot, not the clipboard.</param>
@@ -69,6 +70,7 @@ namespace BuildersToolkit.Client.Editor
             _awaitingPaste = false;
             _gizmo.Cancel();
             _preview.Clear();
+            _mirrored.Clear();
         }
 
         public bool HandleInput(EditorAim aim, bool free)
@@ -80,7 +82,7 @@ namespace BuildersToolkit.Client.Editor
         {
             if (!IsActive || _awaitingPaste)
                 return;
-            EditorConfirm.AskForLarge(_content.Blocks.Count, () => Send(keepPlacing));
+            EditorConfirm.AskForLarge(_content.Blocks.Count * (_mirrored.Mirrors.Count + 1), () => Send(keepPlacing));
         }
 
         void Send(bool keepPlacing)
@@ -98,7 +100,8 @@ namespace BuildersToolkit.Client.Editor
                 RotationZ = _rotation.Z,
                 KeepExisting = PlacementOptions.KeepExisting,
                 AllowPartial = PlacementOptions.AllowPartial,
-                FromDuplicate = _fromDuplicate
+                FromDuplicate = _fromDuplicate,
+                UseSymmetry = LocalSymmetry.IsOn
             }, result =>
             {
                 if (_content != pasted)
@@ -124,8 +127,10 @@ namespace BuildersToolkit.Client.Editor
             }
             RefreshPreview();
             _preview.Update();
+            _mirrored.Update();
             BoundingBoxI box = Box;
-            SelectionContext.DrawRegion(_grid, box.Min, box.Max, FRAME_WALL_ALPHA);
+            foreach (BoundingBoxI region in GridSymmetry.Regions(box, _mirrored.Mirrors))
+                SelectionContext.DrawRegion(_grid, region.Min, region.Max, FRAME_WALL_ALPHA);
             _gizmo.Draw();
         }
 
@@ -137,6 +142,8 @@ namespace BuildersToolkit.Client.Editor
         // copied air) are marked again whenever the box moves.
         void RefreshPreview()
         {
+            if (_mirrored.Sync(_grid))
+                _previewValid = false;
             if (!_previewValid || !SameRotation(_shownRotation, _rotation))
             {
                 CellTransform placement = Placement;
@@ -144,12 +151,14 @@ namespace BuildersToolkit.Client.Editor
                 foreach (var block in _content.Blocks)
                     impostors.Add(BlockTransform.Apply(block, placement, true));
                 _preview.Show(_grid, impostors, null);
+                _mirrored.ShowPaste(_grid, impostors);
                 _shownAnchor = _anchor;
                 _shownRotation = _rotation;
                 _previewValid = true;
                 _marksValid = false;
             }
             _preview.Offset = _anchor - _shownAnchor;
+            _mirrored.SetOffset(_anchor - _shownAnchor);
 
             bool keepExisting = PlacementOptions.KeepExisting;
             if (_marksValid && _markedAnchor == _anchor && _markedKeepExisting == keepExisting)
@@ -158,16 +167,20 @@ namespace BuildersToolkit.Client.Editor
             _markedAnchor = _anchor;
             _markedKeepExisting = keepExisting;
             var replaced = new HashSet<IMySlimBlock>();
-            CellTransform marked = Placement;
+            var marked = new List<CellTransform> { Placement };
+            foreach (CellTransform mirror in _mirrored.Mirrors)
+                marked.Add(Placement.Then(mirror));
             if (!keepExisting)
             {
                 foreach (var block in _content.Blocks)
                 {
-                    BoundingBoxI cells = marked.Transform(block.Min, block.Max);
+                    BoundingBoxI cells = Placement.Transform(block.Min, block.Max);
                     GridBlocks.GetObstacles(_grid, cells.Min, cells.Max, null, replaced);
                 }
+                _mirrored.GetPasteObstacles(_grid, _anchor - _shownAnchor, replaced);
             }
-            _content.GetClearedByAir(_grid, marked, replaced);
+            foreach (CellTransform copy in marked)
+                _content.GetClearedByAir(_grid, copy, replaced);
             _preview.ShowReplaced(replaced);
         }
 
@@ -219,6 +232,7 @@ namespace BuildersToolkit.Client.Editor
         {
             End();
             _preview.Dispose();
+            _mirrored.Dispose();
         }
     }
 }

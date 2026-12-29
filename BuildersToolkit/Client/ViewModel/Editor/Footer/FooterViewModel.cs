@@ -4,7 +4,8 @@ using Adk.Mvvm;
 namespace BuildersToolkit.Client.ViewModel.Editor.Footer
 {
     /// <summary>
-    /// The editor's footer (<see cref="View.Editor.Footer.FooterView"/>): keybind tips and the flight speed.
+    /// The editor's footer (<see cref="View.Editor.Footer.FooterView"/>): keybind tips, the current
+    /// tool's status and the flight speed.
     /// </summary>
     public sealed partial class FooterViewModel : ObservableObject
     {
@@ -22,6 +23,10 @@ namespace BuildersToolkit.Client.ViewModel.Editor.Footer
 
         [PreviewWith("10 m/s")] [ObservableProperty]
         string _speedText;
+
+        /// <summary>What the current tool counts or measures, or the click it waits for; empty for none.</summary>
+        [PreviewWith("Box: 12 x 3 x 8, 214 blocks")] [ObservableProperty]
+        string _status = "";
 
         /// <summary>How far a long edit has gone on the server ("Running job 2/9"); empty while none runs.</summary>
         [PreviewWith("Running job 2/9")] [ObservableProperty]

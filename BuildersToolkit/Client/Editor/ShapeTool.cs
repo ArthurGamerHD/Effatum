@@ -49,18 +49,18 @@ namespace BuildersToolkit.Client.Editor
 
         public IReadOnlyList<IToolSettings> Settings { get; }
 
+        public string Status => !_placement.IsActive ? "Click a face to place the shape there"
+            : _placement.Count > EditLimits.MAX_BLOCKS
+                ? _placement.Count + " blocks: at most " + EditLimits.MAX_BLOCKS + " at once"
+                : _placement.Count + (_placement.Count == 1 ? " block" : " blocks");
+
         public void HandleInput(EditorAim aim, bool free)
         {
             _hasShape = aim.IsSet && !_grid.MarkedForClose;
-            _settings.ShowCount(null);
             if (!_hasShape)
                 return;
-            Vector3D normal = Vector3D.TransformNormal(aim.HitNormal, MatrixD.Transpose(_grid.WorldMatrix));
-            Vector3D abs = Vector3D.Abs(normal);
-            Vector3I face = abs.X >= abs.Y && abs.X >= abs.Z ? new Vector3I(Math.Sign(normal.X), 0, 0)
-                : abs.Y >= abs.Z ? new Vector3I(0, Math.Sign(normal.Y), 0)
-                : new Vector3I(0, 0, Math.Sign(normal.Z));
-            Vector3I cell = _grid.WorldToGridInteger(aim.HitPosition - aim.HitNormal * _grid.GridSize * 0.25);
+            Vector3I cell, face;
+            aim.GetFace(_grid, out cell, out face);
             _hovered = _settings.Spec(cell + face, face);
             if (!free || !Keybinds.Editor.UseTool.IsNewPressed())
                 return;

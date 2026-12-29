@@ -23,6 +23,10 @@ namespace BuildersToolkit.Client.ViewModel.Editor.Tools
         [PreviewWith("BuildersToolkit_BoxSelection")] [ObservableProperty]
         string _icon;
 
+        /// <summary>A character shown in place of the icon, for a tool without one.</summary>
+        [ObservableProperty]
+        string _glyph;
+
         [PreviewWith(true)] [ObservableProperty]
         bool _isSelected;
     }

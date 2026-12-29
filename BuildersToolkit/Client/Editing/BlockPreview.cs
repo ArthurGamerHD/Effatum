@@ -329,6 +329,7 @@ namespace BuildersToolkit.Client.Editing
                 entity.Save = false;
                 entity.Flags &= ~EntityFlags.Sync;
                 entity.Render.CastShadows = false;
+                FixBounds(grid);
                 MyAPIGateway.Entities.AddEntity(entity);
                 _impostors.Add(grid);
                 int first = _impostorBlocks.Count;
@@ -435,6 +436,7 @@ namespace BuildersToolkit.Client.Editing
                 entity.Save = false;
                 entity.Flags &= ~EntityFlags.Sync;
                 entity.Render.CastShadows = false;
+                FixBounds((IMyCubeGrid)entity);
                 MyAPIGateway.Entities.AddEntity(entity);
                 return entity as MyCubeGrid;
             }
@@ -462,6 +464,24 @@ namespace BuildersToolkit.Client.Editing
                 builder.CubeBlocks.Add(copy);
             }
             return builder;
+        }
+
+        // The game leaves a grid without any block that can stand alone (only letters, signs or lights) with bounds
+        // unrelated to its blocks: MyCubeGrid.RebuildGrid skips it.
+        internal static void FixBounds(IMyCubeGrid grid)
+        {
+            var blocks = new List<IMySlimBlock>();
+            grid.GetBlocks(blocks);
+            if (blocks.Count == 0)
+                return;
+            Vector3I min = Vector3I.MaxValue, max = Vector3I.MinValue;
+            foreach (IMySlimBlock block in blocks)
+            {
+                min = Vector3I.Min(min, block.Min);
+                max = Vector3I.Max(max, block.Max);
+            }
+            var half = new Vector3(grid.GridSize / 2);
+            grid.LocalAABB = new BoundingBox(min * grid.GridSize - half, max * grid.GridSize + half);
         }
 
         // Copies are only for looking at: prepared as the projector prepares a blueprint and switched off, so lights,

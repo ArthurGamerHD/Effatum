@@ -26,6 +26,8 @@ namespace BuildersToolkit.Client.Networking
         struct PendingJob
         {
             public Action<JobResultPacket> OnResult;
+            // Sent again when the server asks (JobResultPacket.Asks) and the player says yes.
+            public Action Confirm;
             public bool ShowsSuccess;
             public DateTime Sent;
             public DateTime Heard;
@@ -95,6 +97,17 @@ namespace BuildersToolkit.Client.Networking
             where T : NetworkPackage, IJobPacket
         {
             job.RequestId = Expect(onResult, showsSuccess);
+            var build = job as IBuildJobPacket;
+            if (build != null)
+            {
+                PendingJob pending = Pending[job.RequestId];
+                pending.Confirm = () =>
+                {
+                    build.LeaveUnsupported = true;
+                    Send(job, onResult, showsSuccess);
+                };
+                Pending[job.RequestId] = pending;
+            }
             Transmit(job);
         }
 
@@ -180,10 +193,20 @@ namespace BuildersToolkit.Client.Networking
 
             UndoCount = result.UndoCount;
             RedoCount = result.RedoCount;
+            if (result.Asks && job.Confirm != null)
+            {
+                SurfaceWarning.Ask(result.Message, job.Confirm, () => Finish(job, result));
+                return;
+            }
+            Finish(job, result);
+        }
+
+        static void Finish(PendingJob job, JobResultPacket result)
+        {
             bool shownBySender = job.ShowsSuccess && result.Success && !result.IsError;
             if (result.IsError)
                 FailureToast.Show(result.Message, result.Success);
-            else if (!string.IsNullOrEmpty(result.Message) && !shownBySender)
+            else if (!string.IsNullOrEmpty(result.Message) && !result.Asks && !shownBySender)
                 MyAPIGateway.Utilities.ShowNotification(result.Message, 2000, MyFontEnum.White);
             if (result.IsUndo && result.Success && Undone != null)
                 Undone();

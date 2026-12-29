@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using BuildersToolkit.Client.Building;
 using Sandbox.ModAPI;
@@ -43,6 +44,19 @@ namespace BuildersToolkit.Client.Editor
 
         /// <summary>From the camera through the cursor, in the world; kept over the panels and during camera drags.</summary>
         public RayD Ray { get; private set; }
+
+        /// <summary>The aimed face on <paramref name="grid"/>, the one last updated with; while <see cref="IsSet"/>.</summary>
+        /// <param name="cell">The aimed block's cell behind the face.</param>
+        /// <param name="face">The face's outward normal, a signed unit axis.</param>
+        public void GetFace(IMyCubeGrid grid, out Vector3I cell, out Vector3I face)
+        {
+            Vector3D normal = Vector3D.TransformNormal(HitNormal, MatrixD.Transpose(grid.WorldMatrix));
+            Vector3D abs = Vector3D.Abs(normal);
+            face = abs.X >= abs.Y && abs.X >= abs.Z ? new Vector3I(Math.Sign(normal.X), 0, 0)
+                : abs.Y >= abs.Z ? new Vector3I(0, Math.Sign(normal.Y), 0)
+                : new Vector3I(0, 0, Math.Sign(normal.Z));
+            cell = grid.WorldToGridInteger(HitPosition - HitNormal * grid.GridSize * 0.25);
+        }
 
         public void Clear()
         {

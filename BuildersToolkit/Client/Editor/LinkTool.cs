@@ -22,6 +22,8 @@ namespace BuildersToolkit.Client.Editor
 
         public IReadOnlyList<IToolSettings> Settings { get; }
 
+        public string Status => "Click a part, then the one it joins";
+
         public string Description => "Links mechanical parts: click a rotor, hinge, suspension or piston (its base, its " +
                                      "head or a wheel) or a connector, on any grid, then the part it should join: a head " +
                                      "for a base, a base for a head, or another connector. The grid free to move is " +

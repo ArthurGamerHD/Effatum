@@ -80,9 +80,5 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
             get { return _corners; }
             set { _corners = value; }
         }
-
-        /// <summary>What the last click selected.</summary>
-        [Text]
-        public string LastResult { get; set; } = "Click a block to select the blocks like it";
     }
 }

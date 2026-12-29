@@ -40,6 +40,8 @@ namespace BuildersToolkit.Client.Editor
         readonly IMyCubeGrid _grid;
         readonly EditorSelection _selection;
         readonly MagicSelectSettings _settings = new MagicSelectSettings();
+        // The selection's confirm count after a click that reached the limit.
+        int _limitedConfirm = -1;
         readonly HashSet<IMySlimBlock> _found = new HashSet<IMySlimBlock>();
         readonly Queue<IMySlimBlock> _open = new Queue<IMySlimBlock>();
         readonly List<Vector3I> _steps = new List<Vector3I>();
@@ -68,6 +70,18 @@ namespace BuildersToolkit.Client.Editor
 
         public IReadOnlyList<IToolSettings> Settings { get; }
 
+        public string Status
+        {
+            get
+            {
+                if (_selection.IsEmpty)
+                    return "Click a block to select the blocks like it";
+                return _selection.HasConfirmed && _selection.ConfirmCount == _limitedConfirm
+                    ? _selection.Status + ", stopped at the limit"
+                    : _selection.Status;
+            }
+        }
+
         public void HandleInput(EditorAim aim, bool free)
         {
             if (!free || !Keybinds.Editor.UseTool.IsNewPressed() || aim.AnyBlock == null || aim.AnyBlock.CubeGrid != _grid)
@@ -80,9 +94,7 @@ namespace BuildersToolkit.Client.Editor
                 return;
             }
             _selection.Apply(region);
-            _settings.LastResult = count >= _settings.Limit
-                ? count + " blocks: stopped at the limit"
-                : count + (count == 1 ? " block" : " blocks");
+            _limitedConfirm = count >= _settings.Limit ? _selection.ConfirmCount : -1;
             AudioHelper.Play(AudioHelper.HudClick);
         }
 

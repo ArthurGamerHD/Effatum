@@ -4,8 +4,8 @@ namespace BuildersToolkit.Client.Editor
 {
     /// <summary>
     /// Blocks floating on the context grid to be placed, moved by a gizmo until pasted or dropped: a clipboard's
-    /// (<see cref="EditorPlacement"/>) or a shape's (<see cref="ShapePlacement"/>). While one is active it has the
-    /// mouse and the confirm key, and the Placement Options window shows.
+    /// (<see cref="EditorPlacement"/>), a shape's (<see cref="ShapePlacement"/>) or a text's
+    /// (<see cref="TextPlacement"/>). While one is active it has the mouse and the confirm key, and the Placement Options window shows.
     /// </summary>
     interface IEditorPlacement : IDisposable
     {

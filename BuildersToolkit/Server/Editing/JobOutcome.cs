@@ -9,6 +9,9 @@ namespace BuildersToolkit.Server.Editing
 
         public bool IsError;
 
+        /// <summary>Nothing done yet: the message is a warning, and the job goes on if the player says so.</summary>
+        public bool Asks;
+
         public static JobOutcome Done(string message = null)
         {
             return new JobOutcome { Success = true, Message = message };
@@ -23,6 +26,11 @@ namespace BuildersToolkit.Server.Editing
         public static JobOutcome Failed(string message)
         {
             return new JobOutcome { Message = message, IsError = true };
+        }
+
+        public static JobOutcome Ask(string warning)
+        {
+            return new JobOutcome { Message = warning, Asks = true };
         }
 
         /// <summary>Nothing changed, nothing went wrong (e.g. nothing to erase).</summary>

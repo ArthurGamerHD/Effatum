@@ -83,6 +83,8 @@ namespace BuildersToolkit.Client.Editor
 
         public IReadOnlyList<IToolSettings> Settings { get; } = new IToolSettings[] { new MoveSettings() };
 
+        public string Status => null;
+
         public string Icon => "BuildersToolkit_Move";
 
         public string Description => "Moves a ship in the world: press on any grid and drag it where it should go, " +

@@ -37,6 +37,16 @@ namespace BuildersToolkit.Common.Grids
             }
         }
 
+        /// <summary>The box, and its image in each mirror.</summary>
+        public static BoundingBoxI[] Regions(BoundingBoxI box, List<CellTransform> mirrors)
+        {
+            var regions = new BoundingBoxI[mirrors.Count + 1];
+            regions[0] = box;
+            for (int i = 0; i < mirrors.Count; i++)
+                regions[i + 1] = mirrors[i].Transform(box.Min, box.Max);
+            return regions;
+        }
+
         static CellTransform Plane(Vector3I axis, int position, int oddShift)
         {
             return new CellTransform(GridRotation.Mirror(axis), axis * (2 * position + oddShift));

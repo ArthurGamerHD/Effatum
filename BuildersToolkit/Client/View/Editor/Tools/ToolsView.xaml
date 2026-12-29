@@ -27,6 +27,7 @@
             <Grid>
               <Border Classes="editor-tool-frame" Classes.selected="{Binding IsSelected}" />
               <Image Classes="editor-tool-icon" Source="{Binding Icon}" />
+              <TextBlock Classes="editor-tool-glyph" Text="{Binding Glyph}" />
             </Grid>
           </Button>
         </DataTemplate>

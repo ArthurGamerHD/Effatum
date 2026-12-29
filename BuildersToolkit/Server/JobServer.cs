@@ -128,7 +128,7 @@ namespace BuildersToolkit.Server
                 AllowPartial = job.AllowPartial,
                 CopyEmpty = job.CopyEmpty
             };
-            Run(args.SenderId, job.RequestId, grid, context => PlacementEdit.Run(context, grid, source, rotation,
+            Build(args.SenderId, job, grid, context => PlacementEdit.Run(context, grid, source, rotation,
                 offsets, job.UseSymmetry, settings, job.CopyEntities));
         }
 
@@ -185,7 +185,8 @@ namespace BuildersToolkit.Server
             bool cut = job.Cut;
             bool toDuplicate = job.ToDuplicate;
             Run(sender, job.RequestId, grid,
-                context => PasteEdit.Copy(context, sender, grid, regions, copyEmpty, cut, toDuplicate));
+                context => PasteEdit.Copy(context, sender, grid, regions, copyEmpty, cut, toDuplicate,
+                    job.UseSymmetry));
         }
 
         // The editor's selection is several boxes, each inside the job's box.
@@ -249,8 +250,8 @@ namespace BuildersToolkit.Server
             }
 
             CellTransform placement = content.Placement(rotation, anchor);
-            Run(args.SenderId, job.RequestId, grid, context => PasteEdit.Paste(context, grid, content, placement,
-                job.KeepExisting, job.AllowPartial));
+            Build(args.SenderId, job, grid, context => PasteEdit.Paste(context, grid, content, placement,
+                job.KeepExisting, job.AllowPartial, job.UseSymmetry));
         }
 
         [NetworkCallback(typeof(ExtrudeJobPacket), NetworkCallbackFilter.IsServer)]
@@ -274,7 +275,7 @@ namespace BuildersToolkit.Server
                 return;
             }
 
-            Run(args.SenderId, job.RequestId, grid, context => EraseExtrudeEdits.Extrude(context, grid, job.Cell, face,
+            Build(args.SenderId, job, grid, context => EraseExtrudeEdits.Extrude(context, grid, job.Cell, face,
                 job.Intrude, job.UseSymmetry, job.MaxBlocks));
         }
 
@@ -301,7 +302,7 @@ namespace BuildersToolkit.Server
             }
 
             long identity = MyAPIGateway.Players.TryGetIdentityId(args.SenderId);
-            Run(args.SenderId, job.RequestId, grid, context => ReplaceEdit.Run(context, grid, job.Cell,
+            Build(args.SenderId, job, grid, context => ReplaceEdit.Run(context, grid, job.Cell,
                 (ReplaceMode)job.Mode, replacement, identity, job.UseSymmetry));
         }
 
@@ -320,8 +321,7 @@ namespace BuildersToolkit.Server
             }
 
             Vector3 color = job.ColorMaskHsv;
-            if (!Enum.IsDefined(typeof(PaintMode), job.Mode) || !color.IsValid() ||
-                color.X < 0f || color.X > 1f || Math.Abs(color.Y) > 1f || Math.Abs(color.Z) > 1f)
+            if (!Enum.IsDefined(typeof(PaintMode), job.Mode) || !IsValidColor(color))
             {
                 Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Invalid job"));
                 return;
@@ -457,9 +457,86 @@ namespace BuildersToolkit.Server
                 ArmorFamily.Column(definition, block => MyAPIGateway.DLC.HasDefinitionDLC(block, sender));
             long identity = MyAPIGateway.Players.TryGetIdentityId(args.SenderId);
             Vector3 color = job.ColorMaskHsv;
-            Run(args.SenderId, job.RequestId, grid,
+            Build(args.SenderId, job, grid,
                 context => ShapeEdit.Run(context, grid, spec, definition, family, column, color, skin, identity,
-                    job.KeepExisting));
+                    job.KeepExisting, job.UseSymmetry));
+        }
+
+        [NetworkCallback(typeof(TextJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnTextJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<TextJobPacket>();
+            if (job == null)
+                return;
+            IMyCubeGrid grid;
+            string denied;
+            if (!TryGetEditableGrid(args.SenderId, job.GridId, out grid, out denied))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            var spec = new TextSpec
+            {
+                Text = job.Text, Anchor = job.Anchor, Right = job.Right, Up = job.Up, Align = (TextAlign)job.Align,
+                LetterSpacing = job.LetterSpacing, LineSpacing = job.LineSpacing
+            };
+            Vector3 color = job.ColorMaskHsv;
+            if (!TextCells.IsValid(spec) || !IsNearGrid(grid, spec.Anchor) || !IsValidColor(color))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Invalid job"));
+                return;
+            }
+
+            var cells = new List<TextCell>();
+            TextCells.GetCells(spec, cells);
+            BoundingBoxI bounds = TextCells.Bounds(spec, cells);
+            if (cells.Count == 0)
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("The text is empty"));
+                return;
+            }
+            if (!IsNearGrid(grid, bounds.Min) || !IsNearGrid(grid, bounds.Max))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("The text reaches too far from the grid"));
+                return;
+            }
+
+            var blocks = new Dictionary<char, MyCubeBlockDefinition>();
+            foreach (TextCell cell in cells)
+            {
+                if (blocks.ContainsKey(cell.Character))
+                    continue;
+                MyDefinitionId id = TextCells.BlockId(cell.Character, grid.GridSizeEnum);
+                MyCubeBlockDefinition definition;
+                if (!TryGetBuildable(args.SenderId, id.TypeId.ToString(), id.SubtypeName, grid, out definition,
+                        out denied))
+                {
+                    Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed(cell.Character + ": " + denied));
+                    return;
+                }
+                blocks[cell.Character] = definition;
+            }
+
+            MyStringHash skin;
+            if (!TryGetSkin(args.SenderId, job.SkinSubtypeId, out skin))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("That skin is not yours to use"));
+                return;
+            }
+
+            long identity = MyAPIGateway.Players.TryGetIdentityId(args.SenderId);
+            Build(args.SenderId, job, grid,
+                context =>
+                {
+                    var mirrors = new List<CellTransform>();
+                    GridSymmetry.GetMirrors(grid, job.UseSymmetry, mirrors);
+                    var all = new List<TextCell>(cells);
+                    foreach (List<TextCell> copy in TextCells.GetCopies(spec, cells, mirrors))
+                        all.AddRange(copy);
+                    return TextEdit.Run(context, grid, GridSymmetry.Regions(bounds, mirrors), all, blocks, color, skin,
+                        identity, job.KeepExisting);
+                });
         }
 
         // An armor skin the sender owns, as SkinProbe found.
@@ -761,6 +838,17 @@ namespace BuildersToolkit.Server
         }
 
         // Jobs wait their turn: the grid is checked again when one starts.
+        static void Build(ulong sender, IBuildJobPacket job, IMyCubeGrid grid,
+            Func<JobContext, IEnumerable<JobStep>> edit)
+        {
+            bool leaveUnsupported = job.LeaveUnsupported;
+            Run(sender, job.RequestId, grid, context =>
+            {
+                context.LeaveUnsupported = leaveUnsupported;
+                return edit(context);
+            });
+        }
+
         static void Run(ulong sender, string requestId, IMyCubeGrid grid, Func<JobContext, IEnumerable<JobStep>> edit)
         {
             if (!JobRunner.Enqueue(sender, requestId, false, GetHistory(sender), context =>
@@ -797,6 +885,7 @@ namespace BuildersToolkit.Server
                 IsUndo = isUndo,
                 Message = outcome.Message ?? string.Empty,
                 IsError = outcome.IsError,
+                Asks = outcome.Asks,
                 UndoCount = history != null ? history.Count : 0,
                 RedoCount = history != null ? history.RedoCount : 0
             };
@@ -894,6 +983,12 @@ namespace BuildersToolkit.Server
         {
             Vector3I size = box.Max - box.Min;
             return size.X >= 0 && size.Y >= 0 && size.Z >= 0 && size.AbsMax() < MAX_SOURCE_EXTENT;
+        }
+
+        static bool IsValidColor(Vector3 colorMaskHsv)
+        {
+            return colorMaskHsv.IsValid() && colorMaskHsv.X >= 0f && colorMaskHsv.X <= 1f &&
+                   Math.Abs(colorMaskHsv.Y) <= 1f && Math.Abs(colorMaskHsv.Z) <= 1f;
         }
 
         static bool IsUnitAxis(Vector3I v)

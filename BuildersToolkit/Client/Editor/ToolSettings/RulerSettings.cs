@@ -15,7 +15,7 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
     }
 
     /// <summary>
-    /// The Ruler's options, its measurements, its picked node and the actions on its nodes. The options outlive the
+    /// The Ruler's options, its picked node and the actions on its nodes. The options outlive the
     /// tool, which is made again for each context grid.
     /// </summary>
     [ToolSettings]
@@ -51,10 +51,6 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
             get { return _units; }
             set { _units = value; }
         }
-
-        [Section("Measurements")]
-        [Text]
-        public string Description => _tool.Describe();
 
         bool HasNodes => _tool.Nodes.Count > 0;
 
