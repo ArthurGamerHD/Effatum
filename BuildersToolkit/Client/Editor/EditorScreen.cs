@@ -183,6 +183,7 @@ namespace BuildersToolkit.Client.Editor
         void CreateTools()
         {
             SelectionSettings selectionSettings = _grid != null ? CreateSelectionSettings() : null;
+            _tools.Add(new TargetTool(_grid, PickContext));
             _tools.Add(_grid != null
                 ? (IEditorTool)new BoxSelectTool(_grid, _selection, selectionSettings, Shrink)
                 : new ContextPickTool(BoxSelectTool.NAME, BoxSelectTool.ICON, BoxSelectTool.DESCRIPTION, PickContext));
@@ -560,7 +561,7 @@ namespace BuildersToolkit.Client.Editor
             }
             if (_grid == null)
             {
-                FailureToast.Show("Click a grid with Box Select first: pastes go onto it");
+                FailureToast.Show("Click a grid with Target first: pastes go onto it");
                 return;
             }
             if (content.GridSize != _grid.GridSizeEnum)

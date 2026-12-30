@@ -50,9 +50,12 @@ namespace BuildersToolkit.Client.Editor
 
         public void Draw(EditorAim aim)
         {
-            if (aim.AnyBlock == null)
-                return;
-            IMyCubeGrid grid = aim.AnyBlock.CubeGrid;
+            if (aim.AnyBlock != null)
+                DrawBounds(aim.AnyBlock.CubeGrid);
+        }
+
+        public static void DrawBounds(IMyCubeGrid grid)
+        {
             MatrixD matrix = grid.WorldMatrix;
             var box = new BoundingBoxD(grid.LocalAABB.Min, grid.LocalAABB.Max);
             Color color = Color.White;
