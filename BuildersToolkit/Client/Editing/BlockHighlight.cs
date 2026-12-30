@@ -27,6 +27,7 @@ namespace BuildersToolkit.Client.Editing
         const int CYCLE_FRAMES = 6;
         // Frames between creating the impostor and highlighting it, so its render object exists by then.
         const int APPLY_DELAY_FRAMES = 2;
+        const double HIDING_DISTANCE = 100000;
 
         static int _next;
         static readonly List<BlockHighlight> _on = new List<BlockHighlight>();
@@ -60,6 +61,9 @@ namespace BuildersToolkit.Client.Editing
         /// transform of grid cells, for a selection a tool is placing elsewhere.
         /// </summary>
         public CellTransform? Transform { get; set; }
+
+        /// <summary>Not seen for now, but kept: turning it off and on again would leak (see Recolor).</summary>
+        public bool IsHidden { get; set; }
 
         /// <summary>
         /// Highlights <paramref name="blocks"/> of <paramref name="grid"/>, replacing what was highlighted; the same
@@ -225,6 +229,11 @@ namespace BuildersToolkit.Client.Editing
         // grid space, with the rotation's images of X, Y, Z as the matrix's Right, Up and Backward rows.
         MatrixD WorldMatrix()
         {
+            if (IsHidden)
+            {
+                MatrixD camera = MyAPIGateway.Session.Camera.WorldMatrix;
+                return MatrixD.CreateTranslation(camera.Translation + camera.Backward * HIDING_DISTANCE);
+            }
             if (!Transform.HasValue)
                 return _source.WorldMatrix;
             CellTransform t = Transform.Value;

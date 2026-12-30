@@ -8,7 +8,7 @@
     <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
   </Design.Styles>
   <Grid ColumnDefinitions="Auto,8,*" ToolTip.Tip="{Binding Tooltip}" ToolTip.ShowDelay="333">
-    <NumericUpDown Grid.Column="0" Classes="editor-cell" Value="{Binding Value, Mode=TwoWay}"
+    <NumericUpDown Grid.Column="0" Classes="editor-cell" Classes.wide="{Binding IsLong}" Value="{Binding Value, Mode=TwoWay}"
                    Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Increment="{Binding Increment}" />
     <TextBlock Grid.Column="2" Classes="editor-text" Text="{Binding Label}" VerticalAlignment="Center" />
   </Grid>

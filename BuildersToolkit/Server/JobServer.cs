@@ -331,17 +331,21 @@ namespace BuildersToolkit.Server
                 (PaintMode)job.Mode, color, job.UseSymmetry));
         }
 
+        static bool TryGetDefinition(string typeId, string subtypeId, out MyCubeBlockDefinition definition)
+        {
+            definition = null;
+            MyDefinitionId id;
+            return !string.IsNullOrEmpty(typeId) &&
+                   MyDefinitionId.TryParse(typeId + "/" + (subtypeId ?? string.Empty), out id) &&
+                   MyDefinitionManager.Static.TryGetCubeBlockDefinition(id, out definition);
+        }
+
         // A block the player could build here: public, enabled, theirs to use (DLC) and of the grid's size.
         static bool TryGetBuildable(ulong sender, string typeId, string subtypeId, IMyCubeGrid grid,
             out MyCubeBlockDefinition definition, out string denied)
         {
-            definition = null;
             denied = null;
-            MyDefinitionId id;
-            if (string.IsNullOrEmpty(typeId) ||
-                !MyDefinitionId.TryParse(typeId + "/" + (subtypeId ?? string.Empty), out id) ||
-                !MyDefinitionManager.Static.TryGetCubeBlockDefinition(id, out definition) ||
-                !definition.Public || !definition.Enabled)
+            if (!TryGetDefinition(typeId, subtypeId, out definition) || !definition.Public || !definition.Enabled)
             {
                 denied = "Unknown block";
                 return false;
@@ -835,6 +839,225 @@ namespace BuildersToolkit.Server
                 : history.Undo;
             if (!JobRunner.Enqueue(args.SenderId, job.RequestId, true, history, apply))
                 Reply(args.SenderId, job.RequestId, true, JobOutcome.Failed(BUSY));
+        }
+
+        [NetworkCallback(typeof(RegionBuildJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnRegionBuildJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<RegionBuildJobPacket>();
+            IMyCubeGrid grid;
+            List<BoundingBoxI> regions;
+            if (job == null || !TryGetRegionJob(args.SenderId, job, out grid, out regions))
+                return;
+
+            ulong sender = args.SenderId;
+            var operation = (RegionBuild)job.Operation;
+            string denied = null;
+            MyStringHash skin = MyStringHash.NullOrEmpty;
+            MyCubeBlockDefinition block = null, from = null;
+            bool fills = operation == RegionBuild.Fill || operation == RegionBuild.FillGaps ||
+                         operation == RegionBuild.FillUnreachable;
+            int widest = operation == RegionBuild.Hollow ? RegionCells.MAX_WALL : RegionCells.MAX_GAP;
+            Vector3 color = job.ColorMaskHsv;
+            if (!Enum.IsDefined(typeof(RegionBuild), job.Operation) || !Enum.IsDefined(typeof(FillMode), job.FillMode) ||
+                !IsValidColor(color) ||
+                (operation == RegionBuild.Hollow || operation == RegionBuild.FillGaps) &&
+                (job.Width < 1 || job.Width > widest))
+                denied = "Invalid job";
+            else if ((fills || operation == RegionBuild.Replace) &&
+                     !TryGetBuildable(sender, job.TypeId, job.SubtypeId, grid, out block, out denied))
+                denied = denied ?? "Invalid job";
+            else if (fills && block.Size != Vector3I.One)
+                denied = "Selections are filled with one-cell blocks";
+            else if (fills && !TryGetSkin(sender, job.SkinSubtypeId, out skin))
+                denied = "That skin is not yours to use";
+            else if (operation == RegionBuild.Replace && !TryGetDefinition(job.FromTypeId, job.FromSubtypeId, out from))
+                denied = "Unknown block";
+            if (denied != null)
+            {
+                Reply(sender, job.RequestId, false, JobOutcome.Failed(denied));
+                return;
+            }
+
+            var edit = new RegionBuildEdit
+            {
+                Grid = grid, Regions = regions, Operation = operation, FillMode = (FillMode)job.FillMode,
+                KeepExisting = job.KeepExisting, Width = job.Width, ArmorOnly = job.ArmorOnly, ToHeavy = job.ToHeavy,
+                UseSymmetry = job.UseSymmetry, Block = block, From = from, Color = color, Skin = skin,
+                Identity = MyAPIGateway.Players.TryGetIdentityId(sender),
+                Usable = definition => definition.Public && definition.Enabled &&
+                                       MyAPIGateway.DLC.HasDefinitionDLC(definition, sender)
+            };
+            Build(sender, job, grid, edit.Run);
+        }
+
+        [NetworkCallback(typeof(RegionPaintJobPacket), NetworkCallbackFilter.IsServer)]
+        internal static void OnRegionPaintJob(ReceivedPacketEventArgs args)
+        {
+            var job = args.UnWrap<RegionPaintJobPacket>();
+            IMyCubeGrid grid;
+            List<BoundingBoxI> regions;
+            if (job == null || !TryGetRegionJob(args.SenderId, job, out grid, out regions))
+                return;
+
+            List<Vector3> colors, others;
+            if (!TryGetColors(job.Colors, out colors) || !TryGetColors(job.OtherColors, out others) ||
+                !IsValidPainting(job, colors.Count, others.Count))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("Invalid job"));
+                return;
+            }
+
+            MyStringHash skin = MyStringHash.NullOrEmpty;
+            if (job.SetSkin && !TryGetSkin(args.SenderId, job.SkinSubtypeId, out skin))
+            {
+                Reply(args.SenderId, job.RequestId, false, JobOutcome.Failed("That skin is not yours to use"));
+                return;
+            }
+
+            var edit = new RegionPaintEdit
+            {
+                Grid = grid, Regions = regions, Operation = (RegionPainting)job.Operation, ArmorOnly = job.ArmorOnly,
+                UseSymmetry = job.UseSymmetry, Colors = colors, OtherColors = others,
+                Positions = job.Positions,
+                Skin = job.SetSkin && job.Operation == (int)RegionPainting.Paint ? skin.String ?? "" : null,
+                Identity = MyAPIGateway.Players.TryGetIdentityId(args.SenderId),
+                Space = new GradientSpace
+                {
+                    Shape = (GradientShape)job.Shape, Direction = new SphereAngles(job.Azimuth, job.Elevation),
+                    Scale = job.Stretch, Offset = job.Offset
+                },
+                Image = job.Operation == (int)RegionPainting.Image
+                    ? new ImageMap(job.ImageWidth, job.ImageHeight, job.ImagePixels)
+                    : null,
+                ImageAspect = job.ImageAspect,
+                ImageSpace = new ImageSpace
+                {
+                    Projection = (ImageProjection)job.Projection, Fit = (ImageFit)job.Fit, Scale = job.Stretch,
+                    Direction = new SphereAngles(job.Azimuth, job.Elevation), Rotation = job.Rotation,
+                    Offset = new Vector2(job.Offset.X, job.Offset.Y), Mirror = job.Mirror, Repeat = job.Repeat
+                },
+                AcrossGrid = job.AcrossGrid, BlendMode = (BlendMode)job.BlendMode, Opacity = job.Opacity,
+                Method = (GradientMethod)job.Method, Steps = job.Steps, Noise = (NoiseKind)job.Noise, Scale = job.Scale,
+                Octaves = job.Octaves, Seed = job.Seed, Coverage = job.Coverage, Mix = job.Mix,
+                Strength = job.Strength, Dither = job.Dither,
+                Shade = new ShadeSettings
+                {
+                    Sun = job.Sun, FromPoint = job.FromPoint, Light = job.Light, Ambient = job.Ambient,
+                    Occlusion = job.Occlusion
+                }
+            };
+            Run(args.SenderId, job.RequestId, grid, edit.Run);
+        }
+
+        // The grid and the selection of an operation; answers the sender itself when they will not do.
+        static bool TryGetRegionJob(ulong sender, IRegionJobPacket job, out IMyCubeGrid grid,
+            out List<BoundingBoxI> regions)
+        {
+            regions = new List<BoundingBoxI>();
+            string denied;
+            if (TryGetEditableGrid(sender, job.GridId, out grid, out denied) && !TryGetRegions(job, grid, regions))
+                denied = "Invalid job";
+            if (denied == null)
+                return true;
+            Reply(sender, job.RequestId, false, JobOutcome.Failed(denied));
+            return false;
+        }
+
+        static bool TryGetRegions(IRegionJobPacket job, IMyCubeGrid grid, List<BoundingBoxI> regions)
+        {
+            int count = job.RegionMins != null ? job.RegionMins.Count : 0;
+            if (count == 0 || count > RegionLimits.MAX_REGIONS || job.RegionMaxes == null ||
+                job.RegionMaxes.Count != count)
+                return false;
+            for (int i = 0; i < count; i++)
+            {
+                var region = new BoundingBoxI(job.RegionMins[i], job.RegionMaxes[i]);
+                if (!IsValidBox(region) || !IsNearGrid(grid, region.Min) || !IsNearGrid(grid, region.Max))
+                    return false;
+                regions.Add(region);
+            }
+            return CellBoxes.Volume(regions) <= RegionLimits.MAX_CELLS &&
+                   CellBoxes.Volume(CellBoxes.Bounds(regions)) <= RegionLimits.MAX_BOUNDS;
+        }
+
+        static bool TryGetColors(List<SerializableVector3> packed, out List<Vector3> colors)
+        {
+            colors = new List<Vector3>();
+            if (packed == null)
+                return true;
+            if (packed.Count > RegionLimits.MAX_PALETTE)
+                return false;
+            foreach (SerializableVector3 color in packed)
+            {
+                if (!IsValidColor(color))
+                    return false;
+                colors.Add(color);
+            }
+            return true;
+        }
+
+        static bool IsValidPainting(RegionPaintJobPacket job, int colors, int others)
+        {
+            if (!IsShare(job.Coverage) || !IsShare(job.Strength) || !IsShare(job.Dither) || !IsShare(job.Ambient) ||
+                !IsShare(job.Occlusion))
+                return false;
+            switch ((RegionPainting)job.Operation)
+            {
+                case RegionPainting.Paint:
+                    return colors == 1 || colors == 0 && job.SetSkin;
+                case RegionPainting.Gradient:
+                    return IsValidRamp(job.Positions, colors) && Enum.IsDefined(typeof(GradientShape), job.Shape) &&
+                           Enum.IsDefined(typeof(GradientMethod), job.Method) && job.Steps >= 0 &&
+                           job.Steps <= RegionLimits.MAX_STEPS && IsValidPlacement(job);
+                case RegionPainting.Image:
+                    return IsValidImage(job) && IsValidPlacement(job) &&
+                           Enum.IsDefined(typeof(ImageProjection), job.Projection) &&
+                           Enum.IsDefined(typeof(ImageFit), job.Fit) && job.Rotation >= 0 && job.Rotation <= 360;
+                case RegionPainting.Noise:
+                    return colors == 1 && others <= 1 && Enum.IsDefined(typeof(NoiseKind), job.Noise) &&
+                           job.Scale >= 1f && job.Scale <= RegionLimits.MAX_SCALE && job.Octaves >= 1 &&
+                           job.Octaves <= RegionLimits.MAX_OCTAVES;
+                case RegionPainting.Autoshade:
+                    return colors == 1 && ((Vector3)job.Light).IsValid();
+                case RegionPainting.Palette:
+                    return colors > 0 && colors == others;
+                default:
+                    return false;
+            }
+        }
+
+        static bool IsValidPlacement(RegionPaintJobPacket job)
+        {
+            var offset = (Vector3)job.Offset;
+            return Enum.IsDefined(typeof(BlendMode), job.BlendMode) && IsShare(job.Opacity) &&
+                   new SphereAngles(job.Azimuth, job.Elevation).IsValid && job.Stretch >= 0.01f &&
+                   job.Stretch <= RegionLimits.MAX_STRETCH && offset.IsValid() && Vector3.Abs(offset).Max() <= 1f;
+        }
+
+        static bool IsValidImage(RegionPaintJobPacket job)
+        {
+            return job.ImageWidth >= 1 && job.ImageWidth <= RegionLimits.MAX_IMAGE && job.ImageHeight >= 1 &&
+                   job.ImageHeight <= RegionLimits.MAX_IMAGE && job.ImagePixels != null &&
+                   job.ImagePixels.Length == job.ImageWidth * job.ImageHeight * 4 && job.ImageAspect >= 0.0001f &&
+                   job.ImageAspect <= 10000f;
+        }
+
+        static bool IsValidRamp(List<float> positions, int colors)
+        {
+            if (colors < ColorRamp.MIN_STOPS || colors > ColorRamp.MAX_STOPS || positions == null ||
+                positions.Count != colors)
+                return false;
+            for (int i = 0; i < colors; i++)
+                if (!IsShare(positions[i]) || i > 0 && positions[i] < positions[i - 1])
+                    return false;
+            return true;
+        }
+
+        // False for NaN too.
+        static bool IsShare(float value)
+        {
+            return value >= 0f && value <= 1f;
         }
 
         // Jobs wait their turn: the grid is checked again when one starts.

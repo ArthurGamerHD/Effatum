@@ -12,7 +12,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor
     public abstract class EditorWindowViewModel : Tool
     {
         // Where a window opens when the dock it was closed from is gone: floating near the top of the world view.
-        const float OPEN_X = 340;
+        const float DEFAULT_OPEN_X = 340;
         const float OPEN_Y = 60;
 
         bool _isOpen = true;
@@ -29,6 +29,8 @@ namespace BuildersToolkit.Client.ViewModel.Editor
                     RaiseShownChanged();
             };
         }
+
+        protected float OpenX { get; set; } = DEFAULT_OPEN_X;
 
         public ICommand CloseCommand { get; }
         public ICommand OpenCommand { get; }
@@ -66,7 +68,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor
                     return;
                 }
                 if (value)
-                    _dock.OpenDockable(this, OPEN_X, OPEN_Y);
+                    _dock.OpenDockable(this, OpenX, OPEN_Y);
                 else
                     _dock.CloseDockable(this);
             }

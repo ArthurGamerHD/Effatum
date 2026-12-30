@@ -66,28 +66,30 @@
                                             IsVisible="{Binding IsSkyboxReplaced}">
                         <addons:ColorView Color="{Binding SkyboxColor, Mode=TwoWay}" IsAlphaVisible="False" />
                     </controls:ColorExpander>
-                    <Grid ColumnDefinitions="70,8,*" RowDefinitions="Auto,8,Auto"
-                          IsVisible="{Binding IsSkyboxReplaced}">
-                        <TextBlock Grid.Column="0" Classes="editor-text" Text="Axis" VerticalAlignment="Center" />
-                        <ComboBox x:Name="AxisBox" Grid.Column="2" Classes="editor-mode"
-                                  ItemsSource="{Binding SkyboxAxes}"
-                                  SelectedIndex="{Binding SkyboxAxisIndex, Mode=TwoWay}"
-                                  ToolTip.Tip="Names the world axis each side of the sky faces"
-                                  ToolTip.ShowDelay="333" />
-
-                        <TextBlock Grid.Row="2" Grid.Column="0" Classes="editor-text" Text="Pattern"
-                                   VerticalAlignment="Center" />
-                        <ComboBox Grid.Row="2" x:Name="PatternBox" Grid.Column="2" Classes="editor-mode"
-                                  ItemsSource="{Binding SkyboxPatterns}"
-                                  SelectedIndex="{Binding SkyboxPatternIndex, Mode=TwoWay}" />
-                    </Grid>
-
-                    <controls:ColorExpander x:Name="PatternColor" Header="Pattern color"
-                                            Color="{Binding SkyboxPatternColor}">
-                        <addons:ColorView Color="{Binding SkyboxPatternColor, Mode=TwoWay}" IsAlphaVisible="False" />
-                    </controls:ColorExpander>
-
                     <StackPanel Spacing="8" IsVisible="{Binding IsSkyboxReplaced}">
+                        <Grid ColumnDefinitions="70,8,*" RowDefinitions="Auto,8,Auto">
+                            <TextBlock Grid.Column="0" Classes="editor-text" Text="Axis" VerticalAlignment="Center" />
+                            <ComboBox x:Name="AxisBox" Grid.Column="2" Classes="editor-mode"
+                                      ItemsSource="{Binding SkyboxAxes}"
+                                      SelectedIndex="{Binding SkyboxAxisIndex, Mode=TwoWay}"
+                                      ToolTip.Tip="Names the world axis each side of the sky faces"
+                                      ToolTip.ShowDelay="333" />
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Classes="editor-text" Text="Pattern"
+                                       VerticalAlignment="Center" />
+                            <ComboBox Grid.Row="2" x:Name="PatternBox" Grid.Column="2" Classes="editor-mode"
+                                      ItemsSource="{Binding SkyboxPatterns}"
+                                      SelectedIndex="{Binding SkyboxPatternIndex, Mode=TwoWay}" />
+                        </Grid>
+
+                        <controls:ColorExpander x:Name="PatternColor" Header="Pattern color"
+                                                Color="{Binding SkyboxPatternColor}">
+                            <addons:ColorView Color="{Binding SkyboxPatternColor, Mode=TwoWay}" IsAlphaVisible="False" />
+                        </controls:ColorExpander>
+                    </StackPanel>
+
+                    <!-- Also without a replaced skybox: the world's own sky stays, lit with this color. -->
+                    <StackPanel Spacing="8">
                         <Grid ColumnDefinitions="Auto,8,*"
                               ToolTip.Tip="Lights everything evenly with one color, also with no sun. Only you see it"
                               ToolTip.ShowDelay="333">

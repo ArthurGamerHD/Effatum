@@ -419,6 +419,178 @@ namespace BuildersToolkit.Common.Networking
         [ProtoMember(14)] public bool UseSymmetry { get; set; }
     }
 
+    /// <summary>An operation on the editor's selection: the boxes <see cref="RegionMins"/> to <see cref="RegionMaxes"/>.</summary>
+    public interface IRegionJobPacket : IJobPacket
+    {
+        long GridId { get; set; }
+        List<SerializableVector3I> RegionMins { get; set; }
+        List<SerializableVector3I> RegionMaxes { get; set; }
+
+        /// <summary>Also in each of the grid's symmetry mirrors (<see cref="Grids.GridSymmetry"/>).</summary>
+        bool UseSymmetry { get; set; }
+    }
+
+    /// <summary>Add, change or remove a selection's blocks (<see cref="Editing.RegionBuild"/>).</summary>
+    [ProtoContract]
+    [NetworkPayload(38)]
+    public partial class RegionBuildJobPacket : IBuildJobPacket, IRegionJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public long GridId { get; set; }
+        [ProtoMember(3)] public List<SerializableVector3I> RegionMins { get; set; }
+        [ProtoMember(4)] public List<SerializableVector3I> RegionMaxes { get; set; }
+
+        /// <summary>A <see cref="Editing.RegionBuild"/>.</summary>
+        [ProtoMember(5)] public int Operation { get; set; }
+
+        /// <summary>The block it builds, with its colour and skin, for the operations that use one.</summary>
+        [ProtoMember(6)] public string TypeId { get; set; }
+        [ProtoMember(7)] public string SubtypeId { get; set; }
+        [ProtoMember(8)] public SerializableVector3 ColorMaskHsv { get; set; }
+
+        /// <summary>An armor skin's subtype; empty for none.</summary>
+        [ProtoMember(9)] public string SkinSubtypeId { get; set; }
+
+        /// <summary>The block Replace looks for.</summary>
+        [ProtoMember(10)] public string FromTypeId { get; set; }
+        [ProtoMember(11)] public string FromSubtypeId { get; set; }
+
+        /// <summary>A <see cref="Editing.FillMode"/>.</summary>
+        [ProtoMember(12)] public int FillMode { get; set; }
+
+        /// <summary>A Fill leaves cells already taken as they are; otherwise their blocks are replaced.</summary>
+        [ProtoMember(13)] public bool KeepExisting { get; set; }
+
+        /// <summary>Hollow's wall, or the widest gap Fill Gaps closes, in cells.</summary>
+        [ProtoMember(14)] public int Width { get; set; }
+
+        /// <summary>Hollow removes armor only.</summary>
+        [ProtoMember(15)] public bool ArmorOnly { get; set; }
+
+        /// <summary>Convert Armor makes light armor heavy; otherwise heavy armor light.</summary>
+        [ProtoMember(16)] public bool ToHeavy { get; set; }
+
+        [ProtoMember(17)] public bool LeaveUnsupported { get; set; }
+        [ProtoMember(18)] public bool UseSymmetry { get; set; }
+
+        public RegionBuildJobPacket()
+        {
+            RegionMins = new List<SerializableVector3I>();
+            RegionMaxes = new List<SerializableVector3I>();
+        }
+    }
+
+    /// <summary>Paint a selection's blocks (<see cref="Editing.RegionPainting"/>).</summary>
+    [ProtoContract]
+    [NetworkPayload(39)]
+    public partial class RegionPaintJobPacket : IRegionJobPacket
+    {
+        [ProtoMember(1)] public string RequestId { get; set; }
+        [ProtoMember(2)] public long GridId { get; set; }
+        [ProtoMember(3)] public List<SerializableVector3I> RegionMins { get; set; }
+        [ProtoMember(4)] public List<SerializableVector3I> RegionMaxes { get; set; }
+
+        /// <summary>A <see cref="Editing.RegionPainting"/>.</summary>
+        [ProtoMember(5)] public int Operation { get; set; }
+
+        [ProtoMember(6)] public bool ArmorOnly { get; set; }
+
+        /// <summary>
+        /// Paint's colour, a gradient's in order, the noise's patches, Autoshade's shadows; or the colours a palette
+        /// replaces.
+        /// </summary>
+        [ProtoMember(7)] public List<SerializableVector3> Colors { get; set; }
+
+        /// <summary>The noise's other colour; or the colours a palette puts in their place.</summary>
+        [ProtoMember(8)] public List<SerializableVector3> OtherColors { get; set; }
+
+        /// <summary>Paint also sets the skin.</summary>
+        [ProtoMember(9)] public bool SetSkin { get; set; }
+
+        /// <summary>An armor skin's subtype; empty for none.</summary>
+        [ProtoMember(10)] public string SkinSubtypeId { get; set; }
+
+        /// <summary>A <see cref="Editing.GradientShape"/>.</summary>
+        [ProtoMember(11)] public int Shape { get; set; }
+
+        /// <summary>A <see cref="Editing.GradientMethod"/>.</summary>
+        [ProtoMember(12)] public int Method { get; set; }
+
+        [ProtoMember(13)] public int Steps { get; set; }
+
+        /// <summary>A <see cref="Editing.NoiseKind"/>.</summary>
+        [ProtoMember(14)] public int Noise { get; set; }
+
+        [ProtoMember(15)] public float Scale { get; set; }
+        [ProtoMember(16)] public int Octaves { get; set; }
+        [ProtoMember(17)] public int Seed { get; set; }
+
+        /// <summary>The share of the blocks the noise's patches take, 0 to 1.</summary>
+        [ProtoMember(18)] public float Coverage { get; set; }
+
+        /// <summary>The noise mixes the two colours instead of drawing patches.</summary>
+        [ProtoMember(19)] public bool Mix { get; set; }
+
+        /// <summary>How strong Autoshade's shadows are, 0 to 1.</summary>
+        [ProtoMember(20)] public float Strength { get; set; }
+
+        /// <summary>How far neighbours of a gradient or shadow may differ at random, 0 to 1.</summary>
+        [ProtoMember(21)] public float Dither { get; set; }
+
+        [ProtoMember(22)] public bool Sun { get; set; }
+
+        /// <summary>See <see cref="Editing.ShadeSettings"/>.</summary>
+        [ProtoMember(23)] public bool FromPoint { get; set; }
+        [ProtoMember(24)] public SerializableVector3 Light { get; set; }
+        [ProtoMember(25)] public float Ambient { get; set; }
+        [ProtoMember(26)] public float Occlusion { get; set; }
+
+        [ProtoMember(27)] public bool UseSymmetry { get; set; }
+
+        /// <summary>Where along a gradient each of <see cref="Colors"/> lies, 0 to 1, rising.</summary>
+        [ProtoMember(28)] public List<float> Positions { get; set; }
+
+        /// <summary>A gradient's direction, see <see cref="Editing.SphereAngles"/>.</summary>
+        [ProtoMember(29)] public int Azimuth { get; set; }
+        [ProtoMember(30)] public int Elevation { get; set; }
+
+        /// <summary>See <see cref="Editing.GradientSpace"/>.</summary>
+        [ProtoMember(31)] public float Stretch { get; set; }
+        [ProtoMember(32)] public SerializableVector3 Offset { get; set; }
+
+        /// <summary>The gradient or picture lies in the grid's box, not the selection's.</summary>
+        [ProtoMember(33)] public bool AcrossGrid { get; set; }
+
+        /// <summary>A <see cref="Editing.BlendMode"/>.</summary>
+        [ProtoMember(34)] public int BlendMode { get; set; }
+
+        [ProtoMember(35)] public float Opacity { get; set; }
+
+        /// <summary>See <see cref="Editing.ImageMap"/>.</summary>
+        [ProtoMember(36)] public int ImageWidth { get; set; }
+        [ProtoMember(37)] public int ImageHeight { get; set; }
+        [ProtoMember(38)] public byte[] ImagePixels { get; set; }
+
+        /// <summary>Of the picture as the player has it: the one sent is rounded to blocks.</summary>
+        [ProtoMember(39)] public float ImageAspect { get; set; }
+
+        /// <summary>See <see cref="Editing.ImageSpace"/>.</summary>
+        [ProtoMember(40)] public int Projection { get; set; }
+        [ProtoMember(41)] public int Fit { get; set; }
+        [ProtoMember(42)] public int Rotation { get; set; }
+        [ProtoMember(43)] public bool Mirror { get; set; }
+        [ProtoMember(44)] public bool Repeat { get; set; }
+
+        public RegionPaintJobPacket()
+        {
+            Positions = new List<float>();
+            RegionMins = new List<SerializableVector3I>();
+            RegionMaxes = new List<SerializableVector3I>();
+            Colors = new List<SerializableVector3>();
+            OtherColors = new List<SerializableVector3>();
+        }
+    }
+
     /// <summary>The server's answer to a job, to the player who sent it.</summary>
     [ProtoContract]
     [NetworkPayload(5)]

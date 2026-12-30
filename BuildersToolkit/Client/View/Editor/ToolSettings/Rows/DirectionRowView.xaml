@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:BuildersToolkit.Client.Controls"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.ToolSettings"
+             x:Class="BuildersToolkit.Client.View.Editor.ToolSettings.DirectionRowView"
+             x:DataType="viewModel:DirectionRowViewModel"
+             IsVisible="{Binding IsVisible}" IsEnabled="{Binding IsEnabled}">
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+  <Grid ColumnDefinitions="Auto,12,*">
+    <controls:DirectionSphere Grid.Column="0" Azimuth="{Binding Azimuth, Mode=TwoWay}"
+                              Elevation="{Binding Elevation, Mode=TwoWay}" ToolTip.Tip="{Binding Tooltip}"
+                              ToolTip.ShowDelay="333" />
+    <StackPanel Grid.Column="2" Spacing="8" VerticalAlignment="Center">
+      <TextBlock Classes="editor-text" Text="{Binding Label}" />
+      <Grid ColumnDefinitions="Auto,8,*">
+        <NumericUpDown Grid.Column="0" Classes="editor-cell azimuth" Value="{Binding Azimuth, Mode=TwoWay}" />
+        <TextBlock Grid.Column="2" Classes="editor-text" Text="Azimuth" VerticalAlignment="Center" />
+      </Grid>
+      <Grid ColumnDefinitions="Auto,8,*">
+        <NumericUpDown Grid.Column="0" Classes="editor-cell elevation" Value="{Binding Elevation, Mode=TwoWay}" />
+        <TextBlock Grid.Column="2" Classes="editor-text" Text="Elevation" VerticalAlignment="Center" />
+      </Grid>
+    </StackPanel>
+  </Grid>
+</UserControl>

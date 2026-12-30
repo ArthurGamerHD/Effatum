@@ -23,6 +23,15 @@ namespace BuildersToolkit.Server.Editing
     {
         const string LABEL = "Replace";
 
+        /// <summary>What one block becomes; a colour or skin left out stays.</summary>
+        public struct Change
+        {
+            public IMySlimBlock Block;
+            public MyCubeBlockDefinition Definition;
+            public Vector3? Color;
+            public string Skin;
+        }
+
         public static IEnumerable<JobStep> Run(JobContext context, IMyCubeGrid grid, Vector3I cell, ReplaceMode mode,
             MyCubeBlockDefinition replacement, long identity, bool useSymmetry)
         {
@@ -36,6 +45,18 @@ namespace BuildersToolkit.Server.Editing
                 yield break;
             }
 
+            var changes = new List<Change>(targets.Count);
+            foreach (var block in targets)
+                changes.Add(new Change { Block = block, Definition = replacement });
+            foreach (var step in Run(context, grid, LABEL, "Replaced ", changes, identity))
+                yield return step;
+        }
+
+        /// <param name="label">What undo calls the edit.</param>
+        /// <param name="done">The answer's verb, before the number of blocks.</param>
+        public static IEnumerable<JobStep> Run(JobContext context, IMyCubeGrid grid, string label, string done,
+            List<Change> changes, long identity)
+        {
             if (PlacementEdit.CountBlocks(grid) <= 1)
             {
                 context.Outcome = JobOutcome.Failed("Cannot replace the only block of a grid");
@@ -44,18 +65,22 @@ namespace BuildersToolkit.Server.Editing
 
             // Every replacement where its block was; one whose cells are taken by a block staying, or by another
             // replacement, is left out.
-            var freed = new HashSet<IMySlimBlock>(targets);
+            var freed = new HashSet<IMySlimBlock>();
+            foreach (Change change in changes)
+                freed.Add(change.Block);
             var claimed = new HashSet<Vector3I>();
-            var removed = new List<IMySlimBlock>(targets.Count);
-            var builders = new List<MyObjectBuilder_CubeBlock>(targets.Count);
-            var footprints = new List<BoundingBoxI>(targets.Count);
-            var regions = new List<BoundingBoxI>(targets.Count * 2);
+            var removed = new List<IMySlimBlock>(changes.Count);
+            var builders = new List<MyObjectBuilder_CubeBlock>(changes.Count);
+            var footprints = new List<BoundingBoxI>(changes.Count);
+            var regions = new List<BoundingBoxI>(changes.Count);
             int skipped = 0;
-            foreach (var block in targets)
+            bool inPlace = true;
+            foreach (Change change in changes)
             {
-                var builder = Build(block, replacement, identity);
+                IMySlimBlock block = change.Block;
+                var builder = Build(change, identity);
                 BoundingBoxI cells = builder != null
-                    ? Footprint(builder.Min, builder.BlockOrientation, replacement)
+                    ? Footprint(builder.Min, builder.BlockOrientation, change.Definition)
                     : default(BoundingBoxI);
                 if (builder == null || !Fits(grid, cells, freed, claimed))
                 {
@@ -67,7 +92,11 @@ namespace BuildersToolkit.Server.Editing
                 builders.Add(builder);
                 regions.Add(new BoundingBoxI(block.Min, block.Max));
                 footprints.Add(cells);
-                regions.Add(cells);
+                if (cells.Max != block.Max)
+                {
+                    regions.Add(cells);
+                    inPlace = false;
+                }
                 yield return JobStep.Next;
             }
 
@@ -93,7 +122,8 @@ namespace BuildersToolkit.Server.Editing
                 yield break;
             KeepOriginals(grid, support, removed, builders, footprints);
 
-            foreach (var step in context.History.Snapshot(grid, LABEL, regions.ToArray()))
+            foreach (var step in context.History.Snapshot(grid, label,
+                         (inPlace ? CellBoxes.Merge(regions) : regions).ToArray()))
                 yield return step;
             yield return JobStep.InBackground(context.History.OffloadOld);
 
@@ -126,16 +156,18 @@ namespace BuildersToolkit.Server.Editing
             if (failed > 0)
                 context.Outcome = JobOutcome.DoneWithError(failed + " blocks could not be replaced: Ctrl+Z to undo");
             else if (skipped > 0)
-                context.Outcome = JobOutcome.Done("Replaced " + builders.Count + " blocks; " + skipped +
+                context.Outcome = JobOutcome.Done(done + builders.Count + " blocks; " + skipped +
                                                   " did not fit and were left");
             else
-                context.Outcome = JobOutcome.Done("Replaced " + builders.Count + " blocks");
+                context.Outcome = JobOutcome.Done(done + builders.Count + " blocks");
         }
 
         // The same type keeps the block's own builder (its settings), only the subtype changing; another type starts
         // from a new builder, keeping paint, skin and owner (from Block Replacer's ReplaceBlocksInGrid).
-        static MyObjectBuilder_CubeBlock Build(IMySlimBlock block, MyCubeBlockDefinition replacement, long identity)
+        static MyObjectBuilder_CubeBlock Build(Change change, long identity)
         {
+            IMySlimBlock block = change.Block;
+            MyCubeBlockDefinition replacement = change.Definition;
             MyObjectBuilder_CubeBlock old = GridBlocks.Capture(block);
             MyObjectBuilder_CubeBlock builder;
             if (block.BlockDefinition.Id.TypeId == replacement.Id.TypeId)
@@ -156,6 +188,10 @@ namespace BuildersToolkit.Server.Editing
                 CopyShared(old, builder);
             }
 
+            if (change.Color.HasValue)
+                builder.ColorMaskHSV = change.Color.Value;
+            if (change.Skin != null)
+                builder.SkinSubtypeId = change.Skin;
             builder.EntityId = 0;
             builder.Min = old.Min;
             builder.BlockOrientation = old.BlockOrientation;

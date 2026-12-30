@@ -93,6 +93,9 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
         public double Maximum { get; set; }
 
         public double Increment { get; set; }
+
+        /// <summary>Its numbers can have many digits: the box is wider.</summary>
+        public bool IsLong { get; set; }
     }
 
     /// <summary>Three number boxes, X Y Z, on a Vector3I property.</summary>
@@ -116,7 +119,55 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
         }
     }
 
-    /// <summary>A box to type a text of several lines in, on a string property.</summary>
+    // A block picked by its icon, on a MyCubeBlockDefinition property (null: none).
+    [AttributeUsage(AttributeTargets.Property, Inherited = false)]
+    sealed class BlockAttribute : SettingAttribute
+    {
+        public BlockAttribute(string label) : base(label)
+        {
+        }
+
+        // A member giving the blocks offered, an IReadOnlyList of them; a new list when they change.
+        public string BlocksFrom { get; set; }
+    }
+
+    [AttributeUsage(AttributeTargets.Property, Inherited = false)]
+    sealed class ColorAttribute : SettingAttribute
+    {
+        public ColorAttribute(string label) : base(label)
+        {
+        }
+    }
+
+    [AttributeUsage(AttributeTargets.Property, Inherited = false)]
+    sealed class GradientAttribute : SettingAttribute
+    {
+        public GradientAttribute(string label) : base(label)
+        {
+        }
+
+        // The members that say how the bar shows the colours blending.
+        public string MethodFrom { get; set; }
+
+        public string StepsFrom { get; set; }
+    }
+
+    [AttributeUsage(AttributeTargets.Property, Inherited = false)]
+    sealed class DirectionAttribute : SettingAttribute
+    {
+        public DirectionAttribute(string label) : base(label)
+        {
+        }
+    }
+
+    [AttributeUsage(AttributeTargets.Property, Inherited = false)]
+    sealed class PatternAttribute : SettingAttribute
+    {
+        public PatternAttribute() : base(null)
+        {
+        }
+    }
+
     [AttributeUsage(AttributeTargets.Property, Inherited = false)]
     sealed class TextBoxAttribute : SettingAttribute
     {
@@ -126,5 +177,7 @@ namespace BuildersToolkit.Client.Editor.ToolSettings
         }
 
         public int MaxLength { get; set; }
+
+        public bool SingleLine { get; set; }
     }
 }

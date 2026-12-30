@@ -61,6 +61,10 @@ namespace BuildersToolkit.Client.ViewModel.Editor.ToolSettings
 
         [PreviewWith(1.0)] [ObservableProperty]
         double _increment = 1;
+
+        /// <summary>Its numbers can have many digits.</summary>
+        [PreviewWith(false)] [ObservableProperty]
+        bool _isLong;
     }
 
     /// <summary>Three number boxes: a cell, or a size.</summary>
@@ -93,5 +97,39 @@ namespace BuildersToolkit.Client.ViewModel.Editor.ToolSettings
 
         [PreviewWith(128)] [ObservableProperty]
         int _maxLength = 128;
+
+        [PreviewWith(true)] [ObservableProperty]
+        bool _acceptsReturn = true;
+    }
+
+    /// <summary>A colour, picked in a folded picker.</summary>
+    public sealed partial class ColorRowViewModel : SettingRowViewModel
+    {
+        [ObservableProperty]
+        VRageMath.Color _color = VRageMath.Color.White;
+    }
+
+    /// <summary>A direction on a sphere, in degrees (<see cref="Common.Editing.SphereAngles"/>).</summary>
+    public sealed partial class DirectionRowViewModel : SettingRowViewModel
+    {
+        [PreviewWith(40.0)] [ObservableProperty]
+        double _azimuth;
+
+        [PreviewWith(30.0)] [ObservableProperty]
+        double _elevation;
+    }
+
+    /// <summary>A picture of what the settings make.</summary>
+    public sealed partial class PatternRowViewModel : SettingRowViewModel
+    {
+        [ObservableProperty]
+        Common.Editing.PatternImage _image;
+    }
+
+    /// <summary>A name and what it amounts to: a line of a report, not a setting.</summary>
+    public sealed partial class InfoRowViewModel : SettingRowViewModel
+    {
+        [PreviewWith("128 (12.5%)")] [ObservableProperty]
+        string _value;
     }
 }

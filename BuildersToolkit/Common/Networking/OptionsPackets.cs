@@ -38,7 +38,7 @@ namespace BuildersToolkit.Common.Networking
         /// <summary>The skybox pattern's colour, packed with its alpha: 0 is none saved, not black.</summary>
         [ProtoMember(19)] public uint SkyboxPatternColor { get; set; }
 
-        /// <summary>The replaced skybox lights the world with <see cref="AmbientColor"/>.</summary>
+        /// <summary>The skybox, replaced or not, lights the world with <see cref="AmbientColor"/>.</summary>
         [ProtoMember(20)] public bool Ambient { get; set; }
 
         /// <summary>The ambient light's colour, packed with its alpha: 0 is none saved, not black.</summary>

@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.ToolSettings"
+             x:Class="BuildersToolkit.Client.View.Editor.ToolSettings.InfoRowView"
+             x:DataType="viewModel:InfoRowViewModel"
+             IsVisible="{Binding IsVisible}" IsEnabled="{Binding IsEnabled}">
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+  <Grid ColumnDefinitions="*,8,Auto" ToolTip.Tip="{Binding Tooltip}" ToolTip.ShowDelay="333">
+    <TextBlock Grid.Column="0" Classes="editor-text" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+    <TextBlock Grid.Column="2" Classes="editor-text" Text="{Binding Value}" />
+  </Grid>
+</UserControl>

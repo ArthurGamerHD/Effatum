@@ -229,7 +229,7 @@ namespace BuildersToolkit.Client.Dock.Model
                 Raise();
                 return;
             }
-            FloatDockable(tool, x, y, 300, 240);
+            FloatDockable(tool, x, y, 300, tool.OpenHeight);
         }
 
         /// <summary>Folds a tool dock to its title band, or unfolds it.</summary>

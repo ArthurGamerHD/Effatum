@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:addons="using:Acrux.Addons"
+             xmlns:controls="using:BuildersToolkit.Client.Controls"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.ToolSettings"
+             x:Class="BuildersToolkit.Client.View.Editor.ToolSettings.GradientRowView"
+             x:DataType="viewModel:GradientRowViewModel"
+             IsVisible="{Binding IsVisible}" IsEnabled="{Binding IsEnabled}">
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+  <StackPanel Spacing="8">
+    <TextBlock Classes="editor-text" Text="{Binding Label}" />
+    <controls:GradientSlider Ramp="{Binding Ramp, Mode=TwoWay}" SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
+                             Method="{Binding Method}" Steps="{Binding Steps}"
+                             ToolTip.Tip="{Binding Tooltip}" ToolTip.ShowDelay="333" />
+    <controls:ColorExpander Header="Selected color" Color="{Binding SelectedColor}">
+      <addons:ColorView Color="{Binding SelectedColor, Mode=TwoWay}" IsAlphaVisible="False" />
+    </controls:ColorExpander>
+    <Grid ColumnDefinitions="Auto,8,*">
+      <NumericUpDown Grid.Column="0" Classes="editor-cell gradient-position"
+                     Value="{Binding SelectedPosition, Mode=TwoWay}" />
+      <TextBlock Grid.Column="2" Classes="editor-text" Text="Position %" VerticalAlignment="Center" />
+    </Grid>
+    <Grid ColumnDefinitions="*,8,*,8,*">
+      <Button Grid.Column="0" Classes="editor-option" Command="{Binding AddCommand}" IsEnabled="{Binding CanAdd}">
+        <TextBlock Classes="se-button-text" Text="Add" />
+      </Button>
+      <Button Grid.Column="2" Classes="editor-option" Command="{Binding RemoveCommand}" IsEnabled="{Binding CanRemove}">
+        <TextBlock Classes="se-button-text" Text="Remove" />
+      </Button>
+      <Button Grid.Column="4" Classes="editor-option" Command="{Binding ReverseCommand}">
+        <TextBlock Classes="se-button-text" Text="Reverse" />
+      </Button>
+    </Grid>
+  </StackPanel>
+</UserControl>

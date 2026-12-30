@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:addons="using:Acrux.Addons"
+             xmlns:controls="using:BuildersToolkit.Client.Controls"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.ToolSettings"
+             x:Class="BuildersToolkit.Client.View.Editor.ToolSettings.ColorRowView"
+             x:DataType="viewModel:ColorRowViewModel"
+             IsVisible="{Binding IsVisible}" IsEnabled="{Binding IsEnabled}">
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+  <controls:ColorExpander Header="{Binding Label}" Color="{Binding Color}" ToolTip.Tip="{Binding Tooltip}"
+                          ToolTip.ShowDelay="333">
+    <addons:ColorView Color="{Binding Color, Mode=TwoWay}" IsAlphaVisible="False" />
+  </controls:ColorExpander>
+</UserControl>

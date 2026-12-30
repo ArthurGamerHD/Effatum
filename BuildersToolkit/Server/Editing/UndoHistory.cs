@@ -62,7 +62,7 @@ namespace BuildersToolkit.Server.Editing
             public bool MotionForward;
             // Pistons the edit moved, as they were.
             public readonly List<PistonDrive.State> Pistons = new List<PistonDrive.State>();
-            // Set for a paint: the blocks' colours before it, and nothing else changed.
+            // Blocks the edit only painted, and their colours before it; with no regions, nothing else changed.
             public List<Painted> Colors;
         }
 
@@ -190,7 +190,7 @@ namespace BuildersToolkit.Server.Editing
 
         bool Offload(Entry entry)
         {
-            if (entry.File != null || entry.Colors != null)
+            if (entry.File != null || entry.Colors != null && entry.Regions.Length == 0)
                 return true;
             var data = new OffloadedSnapshot();
             foreach (var saved in entry.Blocks)
@@ -209,6 +209,13 @@ namespace BuildersToolkit.Server.Editing
             entry.Blocks = null;
             entry.Removed = null;
             return true;
+        }
+
+        /// <summary>Blocks the last snapshot's edit is about to paint, beside those it rebuilds.</summary>
+        public void RecordColors(List<IMySlimBlock> blocks)
+        {
+            if (_entries.Count > 0)
+                _entries[_entries.Count - 1].Colors = CaptureColors(blocks);
         }
 
         public void RecordCreated(IMyEntity entity)
@@ -313,7 +320,7 @@ namespace BuildersToolkit.Server.Editing
                 GridId = entry.GridId, Label = entry.Label, Time = DateTime.UtcNow, Regions = entry.Regions,
                 Blocks = new List<Saved>()
             };
-            if (entry.Colors != null)
+            if (entry.Colors != null && entry.Regions.Length == 0)
             {
                 foreach (var step in Repaint(context, entry, inverse, to, verb, done))
                     yield return step;
@@ -354,6 +361,8 @@ namespace BuildersToolkit.Server.Editing
             GridBlocks.GetIntersecting(grid, entry.Regions, blocks);
             foreach (var block in blocks)
                 inverse.Blocks.Add(new Saved { Builder = GridBlocks.Capture(block), Min = block.Min, Max = block.Max });
+            if (entry.Colors != null)
+                inverse.Colors = CurrentColors(grid, entry.Colors);
             SaveEntities(entry, inverse);
             Push(to, inverse);
 
@@ -366,6 +375,9 @@ namespace BuildersToolkit.Server.Editing
             yield return JobStep.Next;
             foreach (var step in Restore(grid, entry))
                 yield return step;
+            if (entry.Colors != null)
+                foreach (var step in PaintBack(grid, entry.Colors))
+                    yield return step;
             context.Outcome = JobOutcome.Done(done + entry.Label);
         }
 
@@ -380,25 +392,36 @@ namespace BuildersToolkit.Server.Editing
                 yield break;
             }
 
-            var blocks = new List<IMySlimBlock>(entry.Colors.Count);
-            foreach (var painted in entry.Colors)
+            inverse.Colors = CurrentColors(grid, entry.Colors);
+            Push(to, inverse);
+
+            foreach (var step in PaintBack(grid, entry.Colors))
+                yield return step;
+            context.Outcome = JobOutcome.Done(done + entry.Label);
+        }
+
+        static List<Painted> CurrentColors(IMyCubeGrid grid, List<Painted> painted)
+        {
+            var blocks = new List<IMySlimBlock>(painted.Count);
+            foreach (var one in painted)
             {
-                IMySlimBlock block = grid.GetCubeBlock(painted.Min);
+                IMySlimBlock block = grid.GetCubeBlock(one.Min);
                 if (block != null)
                     blocks.Add(block);
             }
-            inverse.Colors = CaptureColors(blocks);
-            Push(to, inverse);
+            return CaptureColors(blocks);
+        }
 
-            for (int i = 0; i < entry.Colors.Count; i++)
+        static IEnumerable<JobStep> PaintBack(IMyCubeGrid grid, List<Painted> colors)
+        {
+            for (int i = 0; i < colors.Count; i++)
             {
                 if (grid.Closed)
                     break;
-                grid.ColorBlocks(entry.Colors[i].Min, entry.Colors[i].Min, entry.Colors[i].Color);
+                grid.ColorBlocks(colors[i].Min, colors[i].Min, colors[i].Color);
                 if (i % PAINT_BATCH == PAINT_BATCH - 1)
                     yield return JobStep.Next;
             }
-            context.Outcome = JobOutcome.Done(done + entry.Label);
         }
 
         static List<Painted> CaptureColors(List<IMySlimBlock> blocks)

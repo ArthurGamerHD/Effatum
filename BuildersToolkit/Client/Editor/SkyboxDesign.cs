@@ -93,6 +93,9 @@ namespace BuildersToolkit.Client.Editor
         public string Name => Hex(Background) + "-" + Hex(PatternColor) + "-" + (int)Pattern + (int)Axis +
                               (HasAmbient ? "-" + Hex(AmbientColor) : "");
 
+        /// <summary>Names the world's own sky lit with <see cref="AmbientColor"/>.</summary>
+        public string AmbientName => "original-" + Hex(AmbientColor);
+
         static string Hex(Color color)
         {
             return color.R.ToString("x2") + color.G.ToString("x2") + color.B.ToString("x2");

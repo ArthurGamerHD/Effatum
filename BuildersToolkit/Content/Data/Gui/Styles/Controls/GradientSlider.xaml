@@ -1,0 +1,20 @@
+<Styles xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+        xmlns:controls="using:BuildersToolkit.Client.Controls">
+  <!-- A gradient's colours as the heads of a slider (Client/Controls/GradientSlider.cs), which draws the track. -->
+  <Style Selector="controls|GradientSlider">
+    <Setter Property="Height" Value="32" />
+    <Setter Property="HeadWidth" Value="14" />
+    <Setter Property="TrackHeight" Value="16" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Border.gradient-head">
+    <Setter Property="BorderBrush" Value="#FF8EBCCE" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="Margin" Value="0 3 0 3" />
+  </Style>
+  <Style Selector="Border.gradient-head.selected">
+    <Setter Property="BorderBrush" Value="White" />
+    <Setter Property="BorderThickness" Value="3" />
+    <Setter Property="Margin" Value="0" />
+  </Style>
+</Styles>

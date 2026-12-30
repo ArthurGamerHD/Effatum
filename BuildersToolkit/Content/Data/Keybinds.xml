@@ -35,6 +35,8 @@
     <Bind Action="ConfirmSelection" Keys="Enter" />
     <Bind Action="Cut" Keys="Ctrl+X" />
     <Bind Action="Duplicate" Keys="Ctrl+J" />
+    <Bind Action="Fill" Keys="Ctrl+F" />
+    <Bind Action="Replace" Keys="Ctrl+R" />
     <Bind Action="CancelPlacement" Keys="Escape" />
   </Context>
 

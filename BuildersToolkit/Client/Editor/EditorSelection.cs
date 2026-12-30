@@ -23,6 +23,8 @@ namespace BuildersToolkit.Client.Editor
         // As the in-game selection's frame (SelectionContext).
         const double INFLATE = 0.02;
 
+        static readonly TimeSpan PaintShownFor = TimeSpan.FromSeconds(4);
+
         static readonly Color ConfirmedColor = new Color(255, 210, 40);
 
         readonly IMyCubeGrid _grid;
@@ -38,6 +40,7 @@ namespace BuildersToolkit.Client.Editor
         Vector3I _dragSecond;
         bool _canUnconfirm;
         bool _dirty;
+        DateTime _hiddenUntil;
         int _describedVersion = -1;
         string _status;
         bool _disposed;
@@ -354,10 +357,19 @@ namespace BuildersToolkit.Client.Editor
                 return;
             if (_dirty)
                 Recount();
+            bool isHidden = DateTime.UtcNow < _hiddenUntil;
+            _boxHighlight.IsHidden = isHidden;
+            _confirmedHighlight.IsHidden = isHidden;
             _boxHighlight.Update();
             _confirmedHighlight.Update();
             if (HasBox)
                 SelectionContext.DrawRegion(_grid, Min, Max, Color.White, 0f, INFLATE);
+        }
+
+        /// <summary>Hides the highlight for a few seconds, or until the selection changes: its blocks were painted.</summary>
+        public void ShowPaint()
+        {
+            _hiddenUntil = DateTime.UtcNow + PaintShownFor;
         }
 
         // A block in both keeps the box's highlight alone: two highlights on one block blend.
@@ -389,6 +401,7 @@ namespace BuildersToolkit.Client.Editor
 
         void Changed()
         {
+            _hiddenUntil = DateTime.MinValue;
             _dirty = true;
             Version++;
         }
@@ -396,8 +409,10 @@ namespace BuildersToolkit.Client.Editor
         // An edit or an undo on the grid changes what the selection holds.
         void OnBlocksChanged(IMySlimBlock block)
         {
-            if (!IsEmpty)
-                Changed();
+            if (IsEmpty)
+                return;
+            _dirty = true;
+            Version++;
         }
 
         public void Dispose()

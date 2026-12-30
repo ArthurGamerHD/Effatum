@@ -7,6 +7,7 @@ using BuildersToolkit.Client.View.Editor.Clipboard;
 using BuildersToolkit.Client.View.Editor.ContextGrid;
 using BuildersToolkit.Client.View.Editor.Environment;
 using BuildersToolkit.Client.View.Editor.Fill;
+using BuildersToolkit.Client.View.Editor.Operations;
 using BuildersToolkit.Client.View.Editor.PlacementOptions;
 using BuildersToolkit.Client.View.Editor.SelectionOptions;
 using BuildersToolkit.Client.View.Editor.Tools;
@@ -16,10 +17,12 @@ using BuildersToolkit.Client.ViewModel.Editor.Clipboard;
 using BuildersToolkit.Client.ViewModel.Editor.ContextGrid;
 using BuildersToolkit.Client.ViewModel.Editor.Environment;
 using BuildersToolkit.Client.ViewModel.Editor.Fill;
+using BuildersToolkit.Client.ViewModel.Editor.Operations;
 using BuildersToolkit.Client.ViewModel.Editor.PlacementOptions;
 using BuildersToolkit.Client.ViewModel.Editor.SelectionOptions;
 using BuildersToolkit.Client.ViewModel.Editor.Tools;
 using BuildersToolkit.Client.ViewModel.Editor.ToolSettings;
+using BuildersToolkit.Common.Editing;
 
 namespace BuildersToolkit.Client.View.Editor
 {
@@ -44,7 +47,8 @@ namespace BuildersToolkit.Client.View.Editor
                     Window(ContextGridViewModelPreview.GridName, () => new ContextGridView(),
                         ContextGridViewModelPreview.Default),
                     Window("FILL", () => new FillView(), FillViewModelPreview.Default),
-                    Window("ENVIRONMENT", () => new EnvironmentView(), EnvironmentViewModelPreview.Default));
+                    Window("ENVIRONMENT", () => new EnvironmentView(), EnvironmentViewModelPreview.Default),
+                    Window("GRADIENT", () => new OperationView(), GradientOptions()));
                 model.Dock = factory;
                 return model;
             }
@@ -68,6 +72,34 @@ namespace BuildersToolkit.Client.View.Editor
                 new SectionRowViewModel { Label = "Actions" },
                 new ButtonRowViewModel { Label = "Confirm" },
                 new ButtonRowViewModel { Label = "Clear Selection" }
+            };
+            return model;
+        }
+
+        static OperationViewModel GradientOptions()
+        {
+            var model = new OperationViewModel(() => { })
+            {
+                OperationName = "GRADIENT", ApplyText = "Paint Gradient", HasApply = true
+            };
+            model.Rows = new SettingRowViewModel[]
+            {
+                new ChoiceRowViewModel { Label = "Blend Mode", Items = new[] { "Normal" } },
+                new NumberRowViewModel { Label = "Opacity %", Value = 100 },
+                new GradientRowViewModel
+                {
+                    Label = "Gradient",
+                    Ramp = new ColorRamp(new ColorStop(0f, new VRageMath.Color(98, 182, 224)),
+                        new ColorStop(0.4f, new VRageMath.Color(246, 98, 110)), new ColorStop(1f, VRageMath.Color.White)),
+                    SelectedIndex = 1
+                },
+                new ChoiceRowViewModel { Label = "Method", Items = new[] { "Perceptual" } },
+                new ChoiceRowViewModel { Label = "Style", Items = new[] { "Linear" } },
+                new DirectionRowViewModel { Label = "Angle", Azimuth = 40, Elevation = 30 },
+                new NumberRowViewModel { Label = "Scale %", Value = 100 },
+                new CellsRowViewModel { Label = "Offset %" },
+                new NumberRowViewModel { Label = "Dither %", Value = 0 },
+                new ToggleRowViewModel { Label = "Armor only" }
             };
             return model;
         }

@@ -6,6 +6,7 @@ using BuildersToolkit.Client.ViewModel.Editor.Clipboard;
 using BuildersToolkit.Client.ViewModel.Editor.ContextGrid;
 using BuildersToolkit.Client.ViewModel.Editor.Fill;
 using BuildersToolkit.Client.ViewModel.Editor.Footer;
+using BuildersToolkit.Client.ViewModel.Editor.Operations;
 using BuildersToolkit.Client.ViewModel.Editor.PlacementOptions;
 using BuildersToolkit.Client.ViewModel.Editor.SelectionOptions;
 using BuildersToolkit.Client.ViewModel.Editor.Tools;
@@ -30,6 +31,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor
             ContextGrid = windows.ContextGrid;
             Fill = windows.Fill;
             Environment = windows.Environment;
+            Operation = windows.Operation;
             Footer = windows.Footer;
             Failure = windows.Failure;
             CloseCommand = new DelegateCommand(_ => commands.Close());
@@ -42,6 +44,12 @@ namespace BuildersToolkit.Client.ViewModel.Editor
             ClearSelectionCommand = new DelegateCommand(_ => commands.ClearSelection());
             SymmetryCommand = new DelegateCommand(_ => commands.ToggleSymmetry());
             KeybindsCommand = new DelegateCommand(_ => commands.Keybinds());
+            OperationCommand = new DelegateCommand(name =>
+            {
+                EditorOperation operation;
+                if (Enum.TryParse(name as string, out operation))
+                    commands.Operate(operation);
+            });
             ResetLayoutCommand = new DelegateCommand(_ => commands.ResetLayout());
             ForwardCanOpen(Tools, nameof(CanOpenTools));
             ForwardCanOpen(ToolSettings, nameof(CanOpenToolSettings));
@@ -51,6 +59,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor
             ForwardCanOpen(ContextGrid, nameof(CanOpenContextGrid));
             ForwardCanOpen(Fill, nameof(CanOpenFill));
             ForwardCanOpen(Environment, nameof(CanOpenEnvironment));
+            ForwardCanOpen(Operation, nameof(CanOpenOperation));
         }
 
         public ToolsViewModel Tools { get; }
@@ -61,6 +70,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor
         public ContextGridViewModel ContextGrid { get; }
         public FillViewModel Fill { get; }
         public EnvironmentViewModel Environment { get; }
+        public OperationViewModel Operation { get; }
         public FooterViewModel Footer { get; }
         public FailureToastViewModel Failure { get; }
 
@@ -78,6 +88,9 @@ namespace BuildersToolkit.Client.ViewModel.Editor
         public ICommand SymmetryCommand { get; }
         public ICommand KeybindsCommand { get; }
         public ICommand ResetLayoutCommand { get; }
+
+        /// <summary>Its parameter is an <see cref="EditorOperation"/>'s name.</summary>
+        public ICommand OperationCommand { get; }
 
         // The Window menu's entries, one per window: Acrux bindings take one-segment paths only, so the windows'
         // own CanOpen and OpenCommand are given again here.
@@ -97,6 +110,8 @@ namespace BuildersToolkit.Client.ViewModel.Editor
         public ICommand OpenFillCommand => Fill.OpenCommand;
         public bool CanOpenEnvironment => Environment.CanOpen;
         public ICommand OpenEnvironmentCommand => Environment.OpenCommand;
+        public bool CanOpenOperation => Operation.CanOpen;
+        public ICommand OpenOperationCommand => Operation.OpenCommand;
 
         void ForwardCanOpen(EditorWindowViewModel window, string propertyName)
         {
@@ -119,12 +134,16 @@ namespace BuildersToolkit.Client.ViewModel.Editor
         [PreviewWith(true)] [ObservableProperty]
         bool _canCopy;
 
+        [PreviewWith(true)] [ObservableProperty]
+        bool _canOperate;
+
         /// <summary>The clipboard holds blocks of the grid's size, and no placement is under way.</summary>
         [PreviewWith(false)] [ObservableProperty]
         bool _canPaste;
 
         [PreviewWith(true)] [ObservableProperty]
-        bool _hasSelection;    }
+        bool _hasSelection;
+    }
 
     /// <summary>The editor's windows' models, for <see cref="EditorViewModel"/> to hold.</summary>
     public sealed class EditorWindows
@@ -137,6 +156,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor
         public ContextGridViewModel ContextGrid;
         public FillViewModel Fill;
         public EnvironmentViewModel Environment;
+        public OperationViewModel Operation;
         public FooterViewModel Footer;
         public FailureToastViewModel Failure;
     }
@@ -155,5 +175,6 @@ namespace BuildersToolkit.Client.ViewModel.Editor
         public Action ToggleSymmetry = () => { };
         public Action Keybinds = () => { };
         public Action ResetLayout = () => { };
+        public Action<EditorOperation> Operate = _ => { };
     }
 }

@@ -28,7 +28,7 @@
 
     <!-- Acrux UI: ClientApi source + the two generators, from packages/ (update with update-acrux.sh / .bat). -->
     <ItemGroup>
-        <PackageReference Include="Acrux.Sdk" Version="0.1.0-dev.20261228204654" PrivateAssets="all"/>
+        <PackageReference Include="Acrux.Sdk" Version="0.1.1" PrivateAssets="all"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -128,7 +128,15 @@
         <Compile Include="..\Adk\Adk.Utils\SessionHelper.cs" Link="Adk\SessionHelper.cs" />
         <Compile Include="..\Adk\Adk.Image\Dds\DdsEncoder.cs" Link="Adk\DdsEncoder.cs" />
         <Compile Include="..\Adk\Adk.Image\Dds\Bc7Encoder.cs" Link="Adk\Bc7Encoder.cs" />
+        <Compile Include="..\Adk\Adk.Image\Imaging\ContentTexturePath.cs" Link="Adk\ContentTexturePath.cs" />
         <Compile Include="..\Adk\Adk.Image\Imaging\RawRgbaBitmap.cs" Link="Adk\RawRgbaBitmap.cs" />
         <Compile Include="..\Adk\Adk.Compression\Exceptions\ArgumentOutOfRangeException.cs" Link="Adk\ArgumentOutOfRangeException.cs" />
+        <Compile Include="..\Adk\Adk.Compression\Exceptions\EndOfStreamException.cs" Link="Adk\EndOfStreamException.cs" />
+        <Compile Include="..\Adk\Adk.Compression\Exceptions\InvalidDataException.cs" Link="Adk\InvalidDataException.cs" />
+        <Compile Include="..\Adk\Adk.Compression\Compression\HuffmanTree.cs" Link="Adk\HuffmanTree.cs" />
+        <Compile Include="..\Adk\Adk.Compression\Zip\Crc32.cs" Link="Adk\Crc32.cs" />
+        <Compile Include="..\Adk\Adk.Compression\Zip\Zlib.cs" Link="Adk\Zlib.cs" />
+        <Compile Include="..\Adk\Adk.Image\Png\RawPngBitmap.cs" Link="Adk\RawPngBitmap.cs" />
+        <Compile Include="..\Adk\Adk.Image\Dds\DdsDecoder.cs" Link="Adk\DdsDecoder.cs" />
     </ItemGroup>
 </Project>

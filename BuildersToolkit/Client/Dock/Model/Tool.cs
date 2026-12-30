@@ -29,6 +29,9 @@ namespace BuildersToolkit.Client.Dock.Model
         /// <summary>Its view, in place of one built from the dock's data templates.</summary>
         public object Content { get; set; }
 
+        /// <summary>How tall its own window is when it opens with no dock to go back to.</summary>
+        public float OpenHeight { get; set; } = 240;
+
         internal DockBase LastOwner;
     }
 }

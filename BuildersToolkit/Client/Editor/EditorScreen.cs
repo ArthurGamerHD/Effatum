@@ -8,6 +8,7 @@ using Acrux.Extensions.SpaceEngineers;
 using Acrux.ScreenSpace;
 using BuildersToolkit.Client.Building;
 using BuildersToolkit.Client.Editing;
+using BuildersToolkit.Client.Editor.Operations;
 using BuildersToolkit.Client.Editor.ToolSettings;
 using BuildersToolkit.Client.Helpers;
 using BuildersToolkit.Client.Hud;
@@ -20,6 +21,7 @@ using BuildersToolkit.Client.ViewModel.Editor.ContextGrid;
 using BuildersToolkit.Client.ViewModel.Editor.Environment;
 using BuildersToolkit.Client.ViewModel.Editor.Fill;
 using BuildersToolkit.Client.ViewModel.Editor.Footer;
+using BuildersToolkit.Client.ViewModel.Editor.Operations;
 using BuildersToolkit.Client.ViewModel.Editor.PlacementOptions;
 using BuildersToolkit.Client.ViewModel.Editor.SelectionOptions;
 using BuildersToolkit.Client.ViewModel.Editor.ToolSettings;
@@ -89,6 +91,7 @@ namespace BuildersToolkit.Client.Editor
         EditorClipboard _clipboard;
         EditorEnvironment _environment;
         EditorFill _fill;
+        EditorOperations _operations;
         EditorSelection _selection;
         EditorPlacement _placement;
         ShapePlacement _shapePlacement;
@@ -115,6 +118,7 @@ namespace BuildersToolkit.Client.Editor
         List<string> _weatherIds;
         int _cameraHolds;
         bool _wasFirstPerson;
+        bool _menuHasKeys;
         bool _restoreCamera;
 
         EditorScreen()
@@ -219,6 +223,7 @@ namespace BuildersToolkit.Client.Editor
                 _textPlacement = new TextPlacement(grid, () => _fill);
             }
             CreateTools();
+            _operations?.UseContext(grid, _selection);
         }
 
         // The context grid changes (null: none), the current tool staying the current one.
@@ -386,6 +391,7 @@ namespace BuildersToolkit.Client.Editor
                     ClearWeather = () => _environment?.ClearWeather(),
                     ToggleWeatherFrozen = () => _environment?.ToggleWeatherFrozen()
                 }),
+                Operation = new OperationViewModel(() => _operations?.Apply()),
                 Footer = new FooterViewModel(_hints),
                 Failure = FailureToast.Model
             };
@@ -400,6 +406,7 @@ namespace BuildersToolkit.Client.Editor
                 Duplicate = () => Lift(false),
                 ClearSelection = ClearSelection,
                 ToggleSymmetry = ToggleSymmetry,
+                Operate = StartOperation,
                 Keybinds = ConfigScreen.Show
             };
             _layout = new EditorLayout(windows);
@@ -432,6 +439,8 @@ namespace BuildersToolkit.Client.Editor
             _environment = new EditorEnvironment(_model.Environment, EnvironmentPlace, _weatherIds);
             _fill = new EditorFill(_model.Fill, skinIds);
             _fill.UseGridSize(_grid?.GridSizeEnum);
+            _operations = new EditorOperations(_model.Operation, _fill, skinIds, skinNames.ConvertAll(EditorFill.SkinName));
+            _operations.UseContext(_grid, _selection);
             _tree = _gui.CreateVisualTree(_view);
             _view.Show();
             _shownSpeedPosition = -1f;
@@ -533,6 +542,12 @@ namespace BuildersToolkit.Client.Editor
                 placement.Begin(content, origin, !cut);
             }, !cut);
             AudioHelper.Play(AudioHelper.HudClick);
+        }
+
+        void StartOperation(EditorOperation operation)
+        {
+            if (_selection != null && _selection.HasConfirmed && Placing == null)
+                _operations?.Start(operation);
         }
 
         void PasteClipboard()
@@ -696,6 +711,7 @@ namespace BuildersToolkit.Client.Editor
             _placementOptionsOpened = placing;
             _model.PlacementOptions.IsAvailable = placing;
             _model.CanCopy = !placing && confirmed;
+            _model.CanOperate = !placing && confirmed;
             ClipboardContent content = AcruxAppSession.Tools?.Clipboard?.Content;
             _model.CanPaste = !placing && content != null && _grid != null && content.GridSize == _grid.GridSizeEnum;
             if (confirmed && _optionsOpenedFor != _selection.ConfirmCount)
@@ -712,6 +728,7 @@ namespace BuildersToolkit.Client.Editor
             _environment.Refresh();
             _fill.UseGridSize(_grid?.GridSizeEnum);
             _fill.Refresh();
+            _operations.Refresh(!placing && confirmed);
             _model.CanUndo = JobClient.UndoCount > 0;
             _model.CanRedo = JobClient.RedoCount > 0;
 
@@ -849,7 +866,10 @@ namespace BuildersToolkit.Client.Editor
                 _tree?.HandleInput(_input);
             // While a text field (a number box's too) takes the keys, they type into it: no shortcut, camera flight or
             // tool key acts on them. Any other focused control, such as a toolbar button just clicked, leaves them be.
-            bool typing = _tree != null && _tree.HasKeyboardFocus && _tree.FocusedElement is TextBox;
+            // The menus' access keys (Alt+S, then a letter) are flight and tool keys too: they stay the menu's until the
+            // last one is let go.
+            _menuHasKeys = _view != null && _view.IsMenuOpen || _menuHasKeys && MyAPIGateway.Input.IsAnyKeyPress();
+            bool typing = _menuHasKeys || _tree != null && _tree.HasKeyboardFocus && _tree.FocusedElement is TextBox;
             // The HUD's Undo skips screens with a cursor (HudOverlay.HandleUndo): the editor takes the same keys itself.
             if (!typing && Keybinds.Global.Redo.IsNewPressed())
             {
@@ -919,6 +939,16 @@ namespace BuildersToolkit.Client.Editor
                 Lift(false);
                 return;
             }
+            if (free && Keybinds.Editor.Fill.IsNewPressed())
+            {
+                StartOperation(EditorOperation.Fill);
+                return;
+            }
+            if (free && Keybinds.Editor.Replace.IsNewPressed())
+            {
+                StartOperation(EditorOperation.Replace);
+                return;
+            }
             if (free && Keybinds.Clipboard.Paste.IsNewPressed())
             {
                 PasteClipboard();
@@ -972,6 +1002,8 @@ namespace BuildersToolkit.Client.Editor
             _clipboard?.Dispose();
             _clipboard = null;
             _environment = null;
+            _operations?.Dispose();
+            _operations = null;
             _fill = null;
             _layout?.Save();
             _layout = null;

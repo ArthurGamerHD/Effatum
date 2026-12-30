@@ -43,7 +43,12 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
         public string EnabledWhen;
         public string LabelFrom;
         public string YEnabledWhen;
+        public string MethodFrom;
+        public string StepsFrom;
+        public string BlocksFrom;
         public bool IsDanger;
+        public bool SingleLine;
+        public bool IsLong;
         public string[] Items;
         public string ItemsFrom;
         public string[] EnumValues;
@@ -83,7 +88,8 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
                     continue;
                 string kind = name.Substring(NS.Length, name.Length - NS.Length - "Attribute".Length);
                 if (kind != "Toggle" && kind != "Choice" && kind != "Number" && kind != "Cells" && kind != "Button" &&
-                    kind != "TextBox")
+                    kind != "TextBox" && kind != "Color" && kind != "Gradient" &&
+                    kind != "Pattern" && kind != "Direction" && kind != "Block")
                     continue;
                 var row = new Row
                 {
@@ -95,7 +101,12 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
                     EnabledWhen = Named(attribute, "EnabledWhen"),
                     LabelFrom = Named(attribute, "LabelFrom"),
                     YEnabledWhen = Named(attribute, "YEnabledWhen"),
+                    MethodFrom = Named(attribute, "MethodFrom"),
+                    StepsFrom = Named(attribute, "StepsFrom"),
+                    BlocksFrom = Named(attribute, "BlocksFrom"),
                     IsDanger = attribute.NamedArguments.Any(a => a.Key == "IsDanger" && a.Value.Value is true),
+                    SingleLine = attribute.NamedArguments.Any(a => a.Key == "SingleLine" && a.Value.Value is true),
+                    IsLong = attribute.NamedArguments.Any(a => a.Key == "IsLong" && a.Value.Value is true),
                     ItemsFrom = Named(attribute, "ItemsFrom"),
                     Items = NamedArray(attribute, "Items"),
                     Minimum = NamedDouble(attribute, "Minimum"),
@@ -150,6 +161,18 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
                     : "[Number] " + where + " must be an int, float or double property with a setter";
             case "Cells":
                 return writable && type.ToDisplayString() == "VRageMath.Vector3I" ? null : "[Cells] " + where + " must be a Vector3I property with a setter";
+            case "Block":
+                return writable && row.BlocksFrom != null && type.ToDisplayString() == "Sandbox.Definitions.MyCubeBlockDefinition"
+                    ? null
+                    : "[Block] " + where + " must be a MyCubeBlockDefinition property with a setter, and needs BlocksFrom";
+            case "Color":
+                return writable && type.ToDisplayString() == "VRageMath.Color" ? null : "[Color] " + where + " must be a Color property with a setter";
+            case "Pattern":
+                return type.ToDisplayString() == "BuildersToolkit.Common.Editing.PatternImage" ? null : "[Pattern] " + where + " must be a PatternImage property";
+            case "Direction":
+                return writable && type.ToDisplayString() == "BuildersToolkit.Common.Editing.SphereAngles" ? null : "[Direction] " + where + " must be a SphereAngles property with a setter";
+            case "Gradient":
+                return writable && type.ToDisplayString() == "BuildersToolkit.Common.Editing.ColorRamp" ? null : "[Gradient] " + where + " must be a ColorRamp property with a setter";
             case "Choice":
                 if (!writable)
                     return "[Choice] " + where + " must have a setter";
@@ -208,6 +231,10 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
                 b.AppendLine("                " + row.Field + ".Items = new string[] { " + string.Join(", ", row.Items.Select(Literal)) + " };");
             if (row.Kind == "TextBox" && row.MaxLength.HasValue)
                 b.AppendLine("                " + row.Field + ".MaxLength = " + Number(row.MaxLength.Value) + ";");
+            if (row.IsLong)
+                b.AppendLine("                " + row.Field + ".IsLong = true;");
+            if (row.SingleLine)
+                b.AppendLine("                " + row.Field + ".AcceptsReturn = false;");
             if (row.Kind == "Number")
             {
                 if (row.Minimum.HasValue)
@@ -254,6 +281,10 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
             case "Number": return "double";
             case "Cells": return "global::VRageMath.Vector3I";
             case "TextBox": return "string";
+            case "Color": return "global::VRageMath.Color";
+            case "Block": return "global::Sandbox.Definitions.MyCubeBlockDefinition";
+            case "Direction": return "global::BuildersToolkit.Common.Editing.SphereAngles";
+            case "Gradient": return "global::BuildersToolkit.Common.Editing.ColorRamp";
             default: return null;
         }
     }
@@ -265,6 +296,19 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
         const string I = "                ";
         switch (row.Kind)
         {
+            case "Block":
+                b.AppendLine(I + "if (" + f + ".Block != " + v + ") " + m + " = " + f + ".Block;");
+                break;
+            case "Color":
+                b.AppendLine(I + "if (" + f + ".Color != " + v + ") " + m + " = " + f + ".Color;");
+                break;
+            case "Direction":
+                b.AppendLine(I + "if ((" + f + ".Azimuth != " + v + ".Azimuth || " + f + ".Elevation != " + v + ".Elevation) && !double.IsNaN(" + f + ".Azimuth + " + f + ".Elevation))");
+                b.AppendLine(I + "    " + m + " = new global::BuildersToolkit.Common.Editing.SphereAngles((int)global::System.Math.Round(" + f + ".Azimuth), (int)global::System.Math.Round(" + f + ".Elevation));");
+                break;
+            case "Gradient":
+                b.AppendLine(I + "if (" + f + ".Ramp != " + v + ") " + m + " = " + f + ".Ramp;");
+                break;
             case "Toggle":
                 b.AppendLine(I + "if (" + f + ".IsChecked != " + v + ") " + m + " = " + f + ".IsChecked;");
                 break;
@@ -311,12 +355,32 @@ public sealed class ToolSettingsGenerator : IIncrementalGenerator
                 b.AppendLine(I + "if (!__shown || " + m + " != " + v + ") { " + v + " = " + m + "; " + f + ".X = " + v + ".X; " + f + ".Y = " + v + ".Y; " +
                              f + ".Z = " + v + ".Z; }");
                 break;
+            case "Block":
+                b.AppendLine(I + "if (!object.ReferenceEquals(" + f + ".Blocks, " + row.BlocksFrom + ")) " + f + ".Blocks = " + row.BlocksFrom + ";");
+                b.AppendLine(I + "if (!__shown || " + m + " != " + v + ") { " + v + " = " + m + "; " + f + ".Block = " + v + "; }");
+                break;
+            case "Color":
+                b.AppendLine(I + "if (!__shown || " + m + " != " + v + ") { " + v + " = " + m + "; " + f + ".Color = " + v + "; }");
+                break;
+            case "Pattern":
+                b.AppendLine(I + f + ".Image = " + m + ";");
+                break;
+            case "Direction":
+                b.AppendLine(I + "if (!__shown || !" + m + ".Equals(" + v + ")) { " + v + " = " + m + "; " + f + ".Azimuth = " + v + ".Azimuth; " + f + ".Elevation = " + v + ".Elevation; }");
+                break;
+            case "Gradient":
+                b.AppendLine(I + "if (!__shown || " + m + " != " + v + ") { " + v + " = " + m + "; " + f + ".Ramp = " + v + "; }");
+                if (row.MethodFrom != null)
+                    b.AppendLine(I + f + ".Method = " + row.MethodFrom + ";");
+                if (row.StepsFrom != null)
+                    b.AppendLine(I + f + ".Steps = " + row.StepsFrom + ";");
+                break;
             case "TextBox":
                 b.AppendLine(I + "if (!__shown || " + m + " != " + v + ") { " + v + " = " + m + "; " + f + ".Text = " + v + "; }");
                 break;
             case "Choice":
                 if (row.ItemsFrom != null)
-                    b.AppendLine(I + "if (!object.ReferenceEquals(" + f + ".Items, " + row.ItemsFrom + ")) " + f + ".Items = " + row.ItemsFrom + ";");
+                    b.AppendLine(I + "if (!object.ReferenceEquals(" + f + ".Items, " + row.ItemsFrom + ")) { " + f + ".Items = " + row.ItemsFrom + "; " + f + ".SelectedIndex = " + (row.EnumValues != null ? v : m) + "; }");
                 if (row.EnumValues != null)
                 {
                     b.AppendLine(I + "{");

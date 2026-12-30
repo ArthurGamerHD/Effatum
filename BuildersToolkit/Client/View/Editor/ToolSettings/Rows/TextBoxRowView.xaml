@@ -9,7 +9,7 @@
   </Design.Styles>
   <StackPanel Spacing="4" ToolTip.Tip="{Binding Tooltip}" ToolTip.ShowDelay="333">
     <TextBlock Classes="editor-text" Text="{Binding Label}" />
-    <TextBox Classes="editor-textbox" AcceptsReturn="True" MaxLength="{Binding MaxLength}"
+    <TextBox Classes="editor-textbox" AcceptsReturn="{Binding AcceptsReturn}" MaxLength="{Binding MaxLength}"
              Text="{Binding Text, Mode=TwoWay}" />
   </StackPanel>
 </UserControl>

@@ -45,13 +45,14 @@ namespace BuildersToolkit.Client.Editor
         public void Reset()
         {
             Default(Factory, _viewport, _windows.Tools, _windows.ToolSettings, _windows.SelectionOptions,
-                _windows.PlacementOptions, _windows.Clipboard, _windows.ContextGrid, _windows.Fill, _windows.Environment);
+                _windows.PlacementOptions, _windows.Clipboard, _windows.ContextGrid, _windows.Fill, _windows.Environment,
+                _windows.Operation);
         }
 
         /// <summary>Lays the windows out as the default layout has them (also the IDE preview's layout).</summary>
         public static void Default(DockFactory f, ViewportDock viewport, Tool toolsWindow, Tool toolSettings,
             Tool selectionOptions, Tool placementOptions, Tool clipboardWindow, Tool contextGrid, Tool fillWindow,
-            Tool environmentWindow)
+            Tool environmentWindow, Tool operationWindow)
         {
             ToolDock tools = f.CreateToolDock(toolsWindow);
             tools.Proportion = 0.4f;
@@ -80,6 +81,11 @@ namespace BuildersToolkit.Client.Editor
             {
                 X = 1290, Y = 8, Width = 300, Height = 250
             });
+            // Hidden until an operation is picked in the Operations menu.
+            f.AddWindow(new DockWindow(f.CreateToolDock(operationWindow))
+            {
+                X = 340, Y = 60, Width = 300, Height = 420
+            });
         }
 
         /// <summary>Saves the layout if it changed since it was last saved.</summary>
@@ -104,7 +110,7 @@ namespace BuildersToolkit.Client.Editor
             return new List<Tool>
             {
                 _windows.Tools, _windows.ToolSettings, _windows.SelectionOptions, _windows.PlacementOptions,
-                _windows.Clipboard, _windows.ContextGrid, _windows.Fill, _windows.Environment
+                _windows.Clipboard, _windows.ContextGrid, _windows.Fill, _windows.Environment, _windows.Operation
             };
         }
 

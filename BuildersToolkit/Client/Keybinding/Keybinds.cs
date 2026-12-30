@@ -506,6 +506,10 @@ namespace BuildersToolkit.Client.Keybinding
             public static readonly Keybind Cut = new Keybind(NAME, "Cut");
             /// <summary>Floats a copy of the selected blocks where they are, to be placed (Axiom's Duplicate).</summary>
             public static readonly Keybind Duplicate = new Keybind(NAME, "Duplicate");
+            /// <summary>Opens the Fill operation for the selected cells (Axiom's Fill).</summary>
+            public static readonly Keybind Fill = new Keybind(NAME, "Fill");
+            /// <summary>Opens the Replace operation for the selected blocks (Axiom's Replace).</summary>
+            public static readonly Keybind Replace = new Keybind(NAME, "Replace");
             /// <summary>Drops the floating blocks without placing them.</summary>
             public static readonly Keybind CancelPlacement = new Keybind(NAME, "CancelPlacement");
         }

@@ -90,6 +90,15 @@
     <Setter Property="Background" Value="#00000000" />
   </Style>
 
+  <!-- A floating window's outline, over its content: seen only while an edge is hovered or dragged. -->
+  <Style Selector="Border.dock-window-frame">
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="#00000000" />
+  </Style>
+  <Style Selector="Border.dock-window-frame.active">
+    <Setter Property="BorderBrush" Value="#FFDCF4FC" />
+  </Style>
+
   <Style Selector="Border.dock-indicator">
     <Setter Property="Background" Value="#B327343B" />
     <Setter Property="BorderBrush" Value="#FFDCF4FC" />

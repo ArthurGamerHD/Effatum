@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Adk.Utils;
 using BuildersToolkit.Client.Networking;
 using BuildersToolkit.Common;
+using BuildersToolkit.Common.Editing;
+using BuildersToolkit.Client.View.Converters;
 using BuildersToolkit.Client.ViewModel.Editor.Fill;
 using Sandbox.Definitions;
 using Sandbox.ModAPI;
@@ -40,7 +42,7 @@ namespace BuildersToolkit.Client.Editor
             _model.SelectedSlot = player != null ? player.SelectedBuildColorSlot : 0;
             _model.ResetSlot = ResetSlot;
             ShowPalette(player);
-            _shownColor = ToColor(ColorMaskHsv);
+            _shownColor = PaintColors.ToColor(ColorMaskHsv);
             _model.Color = _shownColor;
         }
 
@@ -72,7 +74,7 @@ namespace BuildersToolkit.Client.Editor
                 return;
             var palette = new List<Color>();
             foreach (Vector3 slot in player.BuildColorSlots)
-                palette.Add(ToColor(slot));
+                palette.Add(PaintColors.ToColor(slot));
             _model.PaletteColors = palette;
         }
 
@@ -98,6 +100,12 @@ namespace BuildersToolkit.Client.Editor
                 ids.Add(definition.Id.SubtypeId);
                 names.Add(definition.Id.SubtypeName);
             }
+        }
+
+        /// <summary>The mod's text for a skin, by its subtype (empty for none).</summary>
+        public static string SkinName(string subtype)
+        {
+            return (string)new LocKeyConverter().Convert(subtype, typeof(string), "Effatum_Skin_", null);
         }
 
         /// <summary>
@@ -160,14 +168,14 @@ namespace BuildersToolkit.Client.Editor
             {
                 player.SelectedBuildColorSlot = _model.SelectedSlot;
                 ColorMaskHsv = player.SelectedBuildColor;
-                _shownColor = ToColor(ColorMaskHsv);
+                _shownColor = PaintColors.ToColor(ColorMaskHsv);
                 _model.Color = _shownColor;
                 return;
             }
             if (_model.Color == _shownColor)
                 return;
             _shownColor = _model.Color;
-            ColorMaskHsv = MyColorPickerConstants.HSVToHSVOffset(_shownColor.ColorToHSV());
+            ColorMaskHsv = PaintColors.ToMask(_shownColor);
             if (player == null)
                 return;
             player.SelectedBuildColor = ColorMaskHsv;
@@ -188,7 +196,7 @@ namespace BuildersToolkit.Client.Editor
             {
                 player.SelectedBuildColor = color;
                 ColorMaskHsv = color;
-                _shownColor = ToColor(color);
+                _shownColor = PaintColors.ToColor(color);
                 _model.Color = _shownColor;
             }
             else
@@ -198,11 +206,6 @@ namespace BuildersToolkit.Client.Editor
                 player.BuildColorSlots = slots;
             }
             ShowPalette(player);
-        }
-
-        static Color ToColor(Vector3 colorMaskHsv)
-        {
-            return MyColorPickerConstants.HSVOffsetToHSV(colorMaskHsv).HSVtoColor();
         }
 
         // Light armor first, then by name.

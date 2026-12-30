@@ -23,46 +23,92 @@
 
   <Grid RowDefinitions="Auto,*,Auto">
     <Menu x:Name="MenuBar" Grid.Row="0">
-      <MenuItem Header="File">
-        <MenuItem Header="Close Editor" Command="{Binding CloseCommand}" />
+      <MenuItem Header="_File">
+        <MenuItem Header="_Close Editor" Command="{Binding CloseCommand}" />
       </MenuItem>
-      <MenuItem Header="Edit">
-        <MenuItem Header="Undo" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" />
-        <MenuItem Header="Redo" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" />
-        <MenuItem Header="Cut" Command="{Binding CutCommand}" IsEnabled="{Binding CanCopy}" />
-        <MenuItem Header="Copy" Command="{Binding CopyCommand}" IsEnabled="{Binding CanCopy}" />
-        <MenuItem Header="Paste" Command="{Binding PasteCommand}" IsEnabled="{Binding CanPaste}" />
-        <MenuItem Header="Duplicate" Command="{Binding DuplicateCommand}" IsEnabled="{Binding CanCopy}" />
+      <MenuItem Header="_Edit">
+        <MenuItem Header="_Undo" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" />
+        <MenuItem Header="_Redo" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" />
+        <MenuItem Header="Cu_t" Command="{Binding CutCommand}" IsEnabled="{Binding CanCopy}" />
+        <MenuItem Header="_Copy" Command="{Binding CopyCommand}" IsEnabled="{Binding CanCopy}" />
+        <MenuItem Header="_Paste" Command="{Binding PasteCommand}" IsEnabled="{Binding CanPaste}" />
+        <MenuItem Header="_Duplicate" Command="{Binding DuplicateCommand}" IsEnabled="{Binding CanCopy}" />
       </MenuItem>
-      <MenuItem Header="Select">
-        <MenuItem Header="Clear Selection" Command="{Binding ClearSelectionCommand}" IsEnabled="{Binding HasSelection}" />
+      <MenuItem Header="_Select">
+        <MenuItem Header="_Clear Selection" Command="{Binding ClearSelectionCommand}" IsEnabled="{Binding HasSelection}" />
       </MenuItem>
-      <MenuItem Header="View">
-        <MenuItem Header="Toggle Symmetry" Command="{Binding SymmetryCommand}" />
+      <MenuItem Header="_Operations">
+        <!-- On the confirmed selection; those named with ... ask for their options in the Operation window. -->
+        <MenuItem Header="_Fill" IsEnabled="{Binding CanOperate}">
+          <MenuItem Header="_Fill..." Command="{Binding OperationCommand}" CommandParameter="Fill"
+                    IsEnabled="{Binding CanOperate}" />
+          <MenuItem Header="Fill _Outline..." Command="{Binding OperationCommand}" CommandParameter="FillOutline"
+                    IsEnabled="{Binding CanOperate}" />
+          <MenuItem Header="Fill _Walls..." Command="{Binding OperationCommand}" CommandParameter="FillWalls"
+                    IsEnabled="{Binding CanOperate}" />
+          <MenuItem Header="Fill _Top..." Command="{Binding OperationCommand}" CommandParameter="FillTop"
+                    IsEnabled="{Binding CanOperate}" />
+          <MenuItem Header="Fill _Bottom..." Command="{Binding OperationCommand}" CommandParameter="FillBottom"
+                    IsEnabled="{Binding CanOperate}" />
+        </MenuItem>
+        <MenuItem Header="Fill _Nearest" Command="{Binding OperationCommand}" CommandParameter="FillNearest"
+                  IsEnabled="{Binding CanOperate}" />
+        <MenuItem Header="Fill _Gaps..." Command="{Binding OperationCommand}" CommandParameter="FillGaps"
+                  IsEnabled="{Binding CanOperate}" />
+        <MenuItem Header="Fill _Unreachable" Command="{Binding OperationCommand}" CommandParameter="FillUnreachable"
+                  IsEnabled="{Binding CanOperate}" />
+        <Separator />
+        <MenuItem Header="_Replace..." Command="{Binding OperationCommand}" CommandParameter="Replace"
+                  IsEnabled="{Binding CanOperate}" />
+        <MenuItem Header="Convert _Armor..." Command="{Binding OperationCommand}" CommandParameter="ConvertArmor"
+                  IsEnabled="{Binding CanOperate}" />
+        <MenuItem Header="_Hollow..." Command="{Binding OperationCommand}" CommandParameter="Hollow"
+                  IsEnabled="{Binding CanOperate}" />
+        <Separator />
+        <MenuItem Header="_Paint..." Command="{Binding OperationCommand}" CommandParameter="Paint"
+                  IsEnabled="{Binding CanOperate}" />
+        <MenuItem Header="Gra_dient..." Command="{Binding OperationCommand}" CommandParameter="Gradient"
+                  IsEnabled="{Binding CanOperate}" />
+        <MenuItem Header="_Image..." Command="{Binding OperationCommand}" CommandParameter="Image"
+                  IsEnabled="{Binding CanOperate}" />
+        <MenuItem Header="N_oise..." Command="{Binding OperationCommand}" CommandParameter="Noise"
+                  IsEnabled="{Binding CanOperate}" />
+        <MenuItem Header="Auto_shade..." Command="{Binding OperationCommand}" CommandParameter="Autoshade"
+                  IsEnabled="{Binding CanOperate}" />
+        <MenuItem Header="Pa_lette Replace..." Command="{Binding OperationCommand}" CommandParameter="PaletteReplace"
+                  IsEnabled="{Binding CanOperate}" />
+        <Separator />
+        <MenuItem Header="Anal_yze..." Command="{Binding OperationCommand}" CommandParameter="Analyze"
+                  IsEnabled="{Binding CanOperate}" />
       </MenuItem>
-      <MenuItem Header="Window">
+      <MenuItem Header="_View">
+        <MenuItem Header="Toggle _Symmetry" Command="{Binding SymmetryCommand}" />
+      </MenuItem>
+      <MenuItem Header="_Window">
         <!-- Opens a closed window again; a window with nothing to show (no confirmed selection, no placement) stays
              disabled. -->
-        <MenuItem Header="Tools" Command="{Binding OpenToolsCommand}"
+        <MenuItem Header="_Tools" Command="{Binding OpenToolsCommand}"
                   IsEnabled="{Binding CanOpenTools}" />
-        <MenuItem Header="Tool Settings" Command="{Binding OpenToolSettingsCommand}"
+        <MenuItem Header="Tool _Settings" Command="{Binding OpenToolSettingsCommand}"
                   IsEnabled="{Binding CanOpenToolSettings}" />
-        <MenuItem Header="Selection Options" Command="{Binding OpenSelectionOptionsCommand}"
+        <MenuItem Header="S_election Options" Command="{Binding OpenSelectionOptionsCommand}"
                   IsEnabled="{Binding CanOpenSelectionOptions}" />
-        <MenuItem Header="Placement Options" Command="{Binding OpenPlacementOptionsCommand}"
+        <MenuItem Header="_Placement Options" Command="{Binding OpenPlacementOptionsCommand}"
                   IsEnabled="{Binding CanOpenPlacementOptions}" />
-        <MenuItem Header="Clipboard" Command="{Binding OpenClipboardCommand}"
+        <MenuItem Header="_Clipboard" Command="{Binding OpenClipboardCommand}"
                   IsEnabled="{Binding CanOpenClipboard}" />
-        <MenuItem Header="Context Grid" Command="{Binding OpenContextGridCommand}"
+        <MenuItem Header="Context _Grid" Command="{Binding OpenContextGridCommand}"
                   IsEnabled="{Binding CanOpenContextGrid}" />
-        <MenuItem Header="Fill" Command="{Binding OpenFillCommand}"
+        <MenuItem Header="_Fill" Command="{Binding OpenFillCommand}"
                   IsEnabled="{Binding CanOpenFill}" />
-        <MenuItem Header="Environment" Command="{Binding OpenEnvironmentCommand}"
+        <MenuItem Header="_Operation" Command="{Binding OpenOperationCommand}"
+                  IsEnabled="{Binding CanOpenOperation}" />
+        <MenuItem Header="E_nvironment" Command="{Binding OpenEnvironmentCommand}"
                   IsEnabled="{Binding CanOpenEnvironment}" />
-        <MenuItem Header="Reset Layout" Command="{Binding ResetLayoutCommand}" />
+        <MenuItem Header="_Reset Layout" Command="{Binding ResetLayoutCommand}" />
       </MenuItem>
-      <MenuItem Header="Help">
-        <MenuItem Header="Keybinds" Command="{Binding KeybindsCommand}" />
+      <MenuItem Header="_Help">
+        <MenuItem Header="_Keybinds" Command="{Binding KeybindsCommand}" />
       </MenuItem>
     </Menu>
 

@@ -85,7 +85,7 @@ namespace BuildersToolkit.Client.ViewModel.Editor.Environment
         [PreviewWith(0)] [ObservableProperty]
         int _skyboxAxisIndex;
 
-        /// <summary>The replaced skybox lights the world with <see cref="AmbientColor"/>, not with its own colors.</summary>
+        /// <summary>The skybox, replaced or not, lights the world with <see cref="AmbientColor"/>, not its own colors.</summary>
         [PreviewWith(false)] [ObservableProperty]
         bool _hasAmbient;
 

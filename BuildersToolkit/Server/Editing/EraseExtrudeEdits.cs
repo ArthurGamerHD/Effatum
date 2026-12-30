@@ -18,7 +18,6 @@ namespace BuildersToolkit.Server.Editing
         public static IEnumerable<JobStep> Erase(JobContext context, IMyCubeGrid grid, bool connected,
             BoundingBoxI box, bool useSymmetry, bool splitCheck = false)
         {
-            UndoHistory history = context.History;
             var mirrors = new List<CellTransform>();
             GridSymmetry.GetMirrors(grid, useSymmetry, mirrors);
             HashSet<IMySlimBlock> blocks = connected
@@ -29,6 +28,15 @@ namespace BuildersToolkit.Server.Editing
                 context.Outcome = JobOutcome.Nothing("Nothing to erase");
                 yield break;
             }
+            foreach (var step in Remove(context, grid, ERASE_LABEL, blocks, splitCheck))
+                yield return step;
+        }
+
+        /// <summary>Removes the blocks with one undo snapshot; the grid too when they are all it has.</summary>
+        public static IEnumerable<JobStep> Remove(JobContext context, IMyCubeGrid grid, string label,
+            HashSet<IMySlimBlock> blocks, bool splitCheck = false)
+        {
+            UndoHistory history = context.History;
             if (blocks.Count >= PlacementEdit.CountBlocks(grid))
             {
                 // The grid itself goes, saved whole where it was: undo makes it again, with its own ids.
@@ -38,7 +46,7 @@ namespace BuildersToolkit.Server.Editing
                     context.Outcome = JobOutcome.Failed("The grid could not be saved for undo");
                     yield break;
                 }
-                history.SnapshotEntities(grid, ERASE_LABEL);
+                history.SnapshotEntities(grid, label);
                 history.RecordRemoved(whole);
                 grid.Close();
                 yield return JobStep.InBackground(history.OffloadOld);
@@ -50,7 +58,7 @@ namespace BuildersToolkit.Server.Editing
             var regions = new List<BoundingBoxI>(blocks.Count);
             foreach (var block in blocks)
                 regions.Add(new BoundingBoxI(block.Min, block.Max));
-            foreach (var step in history.Snapshot(grid, ERASE_LABEL, regions.ToArray()))
+            foreach (var step in history.Snapshot(grid, label, regions.ToArray()))
                 yield return step;
             yield return JobStep.InBackground(history.OffloadOld);
 

@@ -8,7 +8,8 @@ using VRageMath;
 
 namespace BuildersToolkit.Client.Dock.Controls
 {
-    /// <summary>A floating <see cref="DockWindow"/>. Styled by class: dock-window.</summary>
+    /// <summary>A floating <see cref="DockWindow"/>. Styled by class: dock-window, and
+    /// Border.dock-window-frame for its outline, active while an edge is hovered or dragged.</summary>
     public sealed class DockWindowControl : Panel
     {
         public const float MIN_WIDTH = 160;
@@ -17,6 +18,7 @@ namespace BuildersToolkit.Client.Dock.Controls
 
         readonly DockControl _host;
         readonly DockResizeGrip[] _grips;
+        readonly Border _frame = new Border { IsHitTestVisible = false };
         VisualElement _layout;
 
         internal DockWindowControl(DockControl host, DockWindow window)
@@ -33,6 +35,8 @@ namespace BuildersToolkit.Client.Dock.Controls
             };
             foreach (DockResizeGrip grip in _grips)
                 AddChild(grip);
+            _frame.Classes.Add("dock-window-frame");
+            AddChild(_frame);
             Place();
         }
 
@@ -66,6 +70,14 @@ namespace BuildersToolkit.Client.Dock.Controls
             Height = dock != null && dock.IsCollapsed ? ToolDockControl.HEADER : Window.Height;
             foreach (DockResizeGrip grip in _grips)
                 grip.IsVisible = dock == null || !dock.IsCollapsed || grip.Dy == 0;
+        }
+
+        internal void UpdateFrame()
+        {
+            bool active = false;
+            foreach (DockResizeGrip grip in _grips)
+                active |= grip.IsPointerOver || grip.IsDragging;
+            _frame.Classes.Set("active", active);
         }
 
         // Returns how far the edges moved, which the least size limits.
@@ -110,6 +122,7 @@ namespace BuildersToolkit.Client.Dock.Controls
                 float height = grip.Dy == 0 ? Math.Max(0, finalSize.Y - 2 * GRIP) : GRIP;
                 grip.Arrange(new RectangleF(x, y, width, height));
             }
+            _frame.Arrange(new RectangleF(0, 0, finalSize.X, finalSize.Y));
             return finalSize;
         }
     }
@@ -130,10 +143,13 @@ namespace BuildersToolkit.Client.Dock.Controls
                 : dy == 0 ? PointerCursor.SizeWestEast
                 : dx == dy ? PointerCursor.TopLeftCorner
                 : PointerCursor.TopRightCorner;
+            PointerEntered += (sender, e) => _window.UpdateFrame();
+            PointerExited += (sender, e) => _window.UpdateFrame();
         }
 
         internal int Dx { get; }
         internal int Dy { get; }
+        internal bool IsDragging => _dragging;
 
         // Acrux hit-tests only interactive controls, not a Panel for its background: the whole rectangle is the grip.
         protected override bool HitTestSelf(Vector2 point)
@@ -168,6 +184,7 @@ namespace BuildersToolkit.Client.Dock.Controls
             if (!_dragging)
                 return;
             _dragging = false;
+            _window.UpdateFrame();
             _window.Host.Factory.NotifyLayoutChanged();
             e.Handled = true;
         }
@@ -178,6 +195,7 @@ namespace BuildersToolkit.Client.Dock.Controls
             if (!_dragging)
                 return;
             _dragging = false;
+            _window.UpdateFrame();
             _window.Host.Factory.NotifyLayoutChanged();
         }
     }

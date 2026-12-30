@@ -1,0 +1,15 @@
+<Styles xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+        xmlns:controls="using:BuildersToolkit.Client.Controls">
+  <!-- A direction picked by turning a ball (Client/Controls/DirectionSphere.cs), which draws the ball. -->
+  <Style Selector="controls|DirectionSphere">
+    <Setter Property="Width" Value="116" />
+    <Setter Property="Height" Value="116" />
+    <Setter Property="KnobSize" Value="12" />
+  </Style>
+  <Style Selector="Border.sphere-knob">
+    <Setter Property="Background" Value="#FFFFD24A" />
+    <Setter Property="BorderBrush" Value="#FF1B2429" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+</Styles>

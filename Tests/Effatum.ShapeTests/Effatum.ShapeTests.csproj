@@ -20,6 +20,19 @@
     <Compile Include="../../BuildersToolkit/Common/Editing/SmoothRules.cs" Link="Solver/SmoothRules.cs" />
     <Compile Include="../../BuildersToolkit/Common/Editing/ArmorShapes.cs" Link="Solver/ArmorShapes.cs" />
     <Compile Include="../../BuildersToolkit/Common/Editing/ShapeCancel.cs" Link="Solver/ShapeCancel.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Editing/RegionCells.cs" Link="Solver/RegionCells.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Editing/RegionPaint.cs" Link="Solver/RegionPaint.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Editing/GradientSpace.cs" Link="Solver/GradientSpace.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Editing/ImageMap.cs" Link="Solver/ImageMap.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Editing/ImageSpace.cs" Link="Solver/ImageSpace.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Editing/ColorBlending.cs" Link="Solver/ColorBlending.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Editing/ColorRamp.cs" Link="Solver/ColorRamp.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Editing/PatternImage.cs" Link="Solver/PatternImage.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Editing/RegionShade.cs" Link="Solver/RegionShade.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Grids/ShapedCells.cs" Link="Solver/ShapedCells.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Grids/CellBoxes.cs" Link="Solver/CellBoxes.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Grids/CellTransform.cs" Link="Solver/CellTransform.cs" />
+    <Compile Include="../../BuildersToolkit/Common/Grids/GridCells.cs" Link="Solver/GridCells.cs" />
     <Compile Include="../../BuildersToolkit/Server/Editing/LoopSolver.cs" Link="Solver/LoopSolver.cs" />
   </ItemGroup>
 

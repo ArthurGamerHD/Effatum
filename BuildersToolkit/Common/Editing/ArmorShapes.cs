@@ -4,12 +4,26 @@ using VRageMath;
 
 namespace BuildersToolkit.Common.Editing
 {
+    /// <summary>A flat face of an armor shape, on the grid's axes.</summary>
+    public struct ArmorFace
+    {
+        public Vector3 Normal;
+
+        /// <summary>In sides of a cell.</summary>
+        public float Area;
+
+        /// <summary>In cells from the cell's middle.</summary>
+        public Vector3 Centre;
+    }
+
     /// <summary>
     /// One armor shape turned one way, and the part of its cell it fills: <see cref="ArmorShapes.FINE"/> samples a side,
     /// indexed x + 8 (y + 8 z) along the grid's axes. A sample on the shape's surface is not filled.
     /// </summary>
     public sealed class ArmorPiece
     {
+        const int SIDE = ArmorShapes.FINE;
+
         public readonly MyCubeTopology Topology;
         public readonly MyBlockOrientation Orientation;
         public readonly ulong[] Fine;
@@ -21,12 +35,52 @@ namespace BuildersToolkit.Common.Editing
         /// </summary>
         public readonly uint Points;
 
-        public ArmorPiece(MyCubeTopology topology, MyBlockOrientation orientation, ulong[] fine, uint points)
+        /// <summary>
+        /// The 64 samples along each side of the cell, by <see cref="Base6Directions.IntDirections"/>, numbered alike
+        /// on opposite sides, so a piece and its neighbour can be compared.
+        /// </summary>
+        public readonly ulong[] Sides = new ulong[6];
+
+        /// <summary>The faces inside the cell, on none of its sides: a slope's slanted one. None for a full block.</summary>
+        public readonly ArmorFace[] Faces;
+
+        public ArmorPiece(MyCubeTopology topology, MyBlockOrientation orientation, ulong[] fine, uint points,
+            ArmorFace[] faces)
         {
             Topology = topology;
             Orientation = orientation;
             Fine = fine;
             Points = points;
+            Faces = faces;
+            for (int i = 0; i < SIDE * SIDE; i++)
+            for (int j = 0; j < 6; j++)
+            {
+                Vector3 at = (OnSide(j, Middle(i % SIDE), Middle(i / SIDE)) + 0.5f) * SIDE;
+                Vector3I sample = Vector3I.Clamp(Vector3I.Floor(at), Vector3I.Zero, new Vector3I(SIDE - 1));
+                int index = sample.X + SIDE * (sample.Y + SIDE * sample.Z);
+                if ((fine[index >> 6] & (1UL << (index & 63))) != 0)
+                    Sides[j] |= 1UL << i;
+            }
+        }
+
+        static float Middle(int sample)
+        {
+            return (sample + 0.5f) / SIDE - 0.5f;
+        }
+
+        /// <summary>A place on one of the cell's sides, across and along it as <see cref="Sides"/> counts.</summary>
+        public static Vector3 OnSide(int direction, float u, float v)
+        {
+            Vector3 middle = (Vector3)Base6Directions.IntDirections[direction] * 0.5f;
+            switch (Base6Directions.GetAxis((Base6Directions.Direction)direction))
+            {
+                case Base6Directions.Axis.LeftRight:
+                    return middle + new Vector3(0f, u, v);
+                case Base6Directions.Axis.UpDown:
+                    return middle + new Vector3(u, 0f, v);
+                default:
+                    return middle + new Vector3(u, v, 0f);
+            }
         }
     }
 
@@ -267,6 +321,86 @@ namespace BuildersToolkit.Common.Editing
             { MyCubeTopology.SquareSlopedCornerTipInv, Bits(0x1FFC000FFE007FFF, 0x00004FF00027F800) },
         };
 
+        // The faces of each shape inside its cell, from the same tile models: which way, how large, and the middle in
+        // 36ths of a cell. A full block has none.
+        static readonly Dictionary<MyCubeTopology, ArmorFace[]> Faces = new Dictionary<MyCubeTopology, ArmorFace[]>
+        {
+            { MyCubeTopology.Slope, new[] { Face(0, 1, 1, 1.4142f, 0, 0, 0) } },
+            { MyCubeTopology.Corner, new[] { Face(-1, 1, 1, 0.8660f, 6, -6, -6) } },
+            { MyCubeTopology.InvCorner, new[] { Face(1, -1, -1, 0.8660f, 6, -6, -6) } },
+            { MyCubeTopology.Slope2Base, new[] { Face(0, 2, 1, 1.1180f, 0, 9, 0) } },
+            { MyCubeTopology.Slope2Tip, new[] { Face(0, 2, 1, 1.1180f, 0, -9, 0) } },
+            { MyCubeTopology.Corner2Base, new[] { Face(1, 2, 2, 1.1250f, -2, -4, -4) } },
+            { MyCubeTopology.Corner2Tip, new[] { Face(-2, 2, 1, 0.3750f, 12, -12, -6) } },
+            { MyCubeTopology.InvCorner2Base, new[] { Face(2, -2, -1, 0.3750f, 12, -12, -6) } },
+            { MyCubeTopology.InvCorner2Tip, new[] { Face(2, -2, -1, 1.1250f, 4, -4, -2) } },
+            { MyCubeTopology.HalfBox, new[] { Face(0, 0, 1, 1f, 0, 0, 0) } },
+            { MyCubeTopology.HalfSlopeBox, new[] { Face(0, 1, 1, 0.7071f, 0, -9, -9) } },
+            { MyCubeTopology.HalfSlopeInverted, new[] { Face(1, 1, 0, 0.7071f, 9, 9, 0) } },
+            { MyCubeTopology.HalfSlopeCorner, new[] { Face(-1, 1, -1, 0.2165f, 12, -12, 12) } },
+            { MyCubeTopology.HalfSlopeCornerInverted, new[] { Face(-1, 1, -1, 0.2165f, -12, 12, -12) } },
+            { MyCubeTopology.SlopedCornerTip, new[] { Face(1, 2, -1, 0.6124f, -6, -12, 6) } },
+            { MyCubeTopology.SlopedCornerBase, new[] { Face(-1, 2, 1, 0.6124f, -6, 12, 6) } },
+            { MyCubeTopology.SlopedCorner, new[] { Face(1, 2, 1, 1.2247f, 0, 0, 0) } },
+            {
+                MyCubeTopology.HalfSlopedCornerBase,
+                new[] { Face(0, 1, 0, 0.5f, -6, 0, -6), Face(1, 2, 1, 0.6124f, 6, -6, 6) }
+            },
+            { MyCubeTopology.HalfCorner, new[] { Face(1, 0, 1, 0.7071f, 0, -9, 0), Face(0, 1, 0, 0.5f, -6, 0, -6) } },
+            {
+                MyCubeTopology.CornerSquare,
+                new[] { Face(0, 1, 1, 0.7071f, -6, -6, 6), Face(1, 1, 0, 0.7071f, 6, -6, -6) }
+            },
+            {
+                MyCubeTopology.CornerSquareInverted,
+                new[] { Face(1, 1, 0, 0.7071f, -6, 6, 6), Face(0, 1, 1, 0.7071f, 6, 6, -6) }
+            },
+            {
+                MyCubeTopology.HalfSlopedCorner,
+                new[] { Face(1, 0, 1, 0.7071f, 0, -9, 0), Face(1, 2, 1, 0.6124f, -6, 6, -6) }
+            },
+            {
+                MyCubeTopology.RaisedSlopedCorner,
+                new[] { Face(0, 1, 0, 0.5f, 6, 0, 6), Face(1, 2, 1, 0.6124f, -6, 6, -6) }
+            },
+            {
+                MyCubeTopology.SlopeTransition,
+                new[] { Face(0, 1, 1, 0.7071f, -6, -6, 6), Face(1, 2, 1, 0.6124f, 6, 0, -6) }
+            },
+            {
+                MyCubeTopology.SlopeTransitionBase,
+                new[] { Face(1, 2, 2, 0.75f, 6, 0, 6), Face(0, 2, 1, 0.5590f, -6, 12, -6) }
+            },
+            {
+                MyCubeTopology.SlopeTransitionBaseMirrored,
+                new[] { Face(1, 2, -2, 0.75f, 6, 0, -6), Face(0, 2, -1, 0.5590f, -6, 12, 6) }
+            },
+            {
+                MyCubeTopology.SlopeTransitionMirrored,
+                new[] { Face(0, 1, -1, 0.7071f, -6, -6, -6), Face(1, 2, -1, 0.6124f, 6, 0, 6) }
+            },
+            {
+                MyCubeTopology.SlopeTransitionTip,
+                new[] { Face(1, 2, 2, 0.375f, 6, -12, 0), Face(0, 2, 1, 0.5590f, -6, -6, -6) }
+            },
+            {
+                MyCubeTopology.SlopeTransitionTipMirrored,
+                new[] { Face(1, 2, -2, 0.375f, 6, -12, 0), Face(0, 2, -1, 0.5590f, -6, -6, 6) }
+            },
+            {
+                MyCubeTopology.SquareSlopedCornerBase,
+                new[] { Face(1, 2, 0, 0.5590f, 6, 6, -6), Face(0, 2, 1, 0.5590f, -6, 6, 6) }
+            },
+            {
+                MyCubeTopology.SquareSlopedCornerTip,
+                new[] { Face(1, 2, 0, 0.5590f, 6, -12, -6), Face(0, 2, 1, 0.5590f, -6, -12, 6) }
+            },
+            {
+                MyCubeTopology.SquareSlopedCornerTipInv,
+                new[] { Face(0, 2, 1, 0.5590f, 6, -6, -6), Face(1, 2, 0, 0.5590f, -6, -6, 6) }
+            },
+        };
+
         static readonly Dictionary<MyCubeTopology, List<ArmorPiece>> Turned =
             new Dictionary<MyCubeTopology, List<ArmorPiece>>();
 
@@ -275,6 +409,17 @@ namespace BuildersToolkit.Common.Editing
         public static bool IsSupported(MyCubeTopology topology)
         {
             return Shapes.ContainsKey(topology);
+        }
+
+        /// <summary>The piece a block of this shape is, turned its way; null for a shape not here. Main thread only.</summary>
+        public static ArmorPiece Piece(MyCubeTopology topology, MyBlockOrientation orientation)
+        {
+            if (!IsSupported(topology))
+                return null;
+            foreach (ArmorPiece piece in TurnedPieces(topology))
+                if (piece.Orientation == orientation)
+                    return piece;
+            return null;
         }
 
         /// <summary>
@@ -359,7 +504,15 @@ namespace BuildersToolkit.Common.Editing
                 for (int x = 0; x < 3; x++)
                     if (turnedLattice[x * 2 + LATTICE * (y * 2 + LATTICE * z * 2)])
                         points |= 1u << (x + 3 * (y + 3 * z));
-                pieces.Add(new ArmorPiece(topology, orientation, fine, points));
+                ArmorFace[] flat;
+                var faces = new ArmorFace[Faces.TryGetValue(topology, out flat) ? flat.Length : 0];
+                for (int i = 0; i < faces.Length; i++)
+                    faces[i] = new ArmorFace
+                    {
+                        Normal = Vector3.TransformNormal(flat[i].Normal, turn), Area = flat[i].Area,
+                        Centre = Vector3.TransformNormal(flat[i].Centre, turn)
+                    };
+                pieces.Add(new ArmorPiece(topology, orientation, fine, points, faces));
             }
             Turned[topology] = pieces;
             return pieces;
@@ -381,6 +534,15 @@ namespace BuildersToolkit.Common.Editing
                 if (a[i] != b[i])
                     return false;
             return true;
+        }
+
+        static ArmorFace Face(int x, int y, int z, float area, int centreX, int centreY, int centreZ)
+        {
+            return new ArmorFace
+            {
+                Normal = Vector3.Normalize(new Vector3(x, y, z)), Area = area,
+                Centre = new Vector3(centreX, centreY, centreZ) / 36f
+            };
         }
 
         static ulong[] Bits(params ulong[] words)

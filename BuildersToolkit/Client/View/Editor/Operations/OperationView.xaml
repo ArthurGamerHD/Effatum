@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:BuildersToolkit.Client.Controls"
+             xmlns:settings="using:BuildersToolkit.Client.View.Editor.ToolSettings"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.Operations"
+             x:Class="BuildersToolkit.Client.View.Editor.Operations.OperationView"
+             x:DataType="viewModel:OperationViewModel"
+             Design.DataContext="{x:Static viewModel:OperationViewModelPreview.Default}"
+             IsVisible="{Binding IsShown}">
+  <!-- Design only: the editor's styles, which the view takes from EditorView's window at run time. -->
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+
+  <!-- The options of the operation picked in the Operations menu, as rows like the tool settings' (Editor/Operations),
+       and the button that runs it, below them when they scroll. -->
+  <controls:EditorWindow x:Name="Window" CanScroll="False">
+    <Grid RowDefinitions="*,Auto">
+      <ScrollViewer Grid.Row="0" Classes="editor-scroller" HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+        <ItemsControl x:Name="RowHost" Margin="10" ItemsSource="{Binding Rows}">
+          <ItemsControl.DataTemplates>
+            <settings:SettingRowLocator />
+          </ItemsControl.DataTemplates>
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </ScrollViewer>
+      <Button Grid.Row="1" Margin="10" Classes="editor-option" Command="{Binding ApplyCommand}"
+              IsVisible="{Binding HasApply}">
+        <TextBlock Classes="se-button-text" Text="{Binding ApplyText}" />
+      </Button>
+    </Grid>
+  </controls:EditorWindow>
+</UserControl>

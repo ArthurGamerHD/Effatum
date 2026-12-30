@@ -1,0 +1,12 @@
+using Acrux.Controls;
+
+namespace BuildersToolkit.Client.View.Editor.ToolSettings
+{
+    public sealed partial class ColorRowView : UserControl
+    {
+        public ColorRowView()
+        {
+            InitializeComponent();
+        }
+    }
+}

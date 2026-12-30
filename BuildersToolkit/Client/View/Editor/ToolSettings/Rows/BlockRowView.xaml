@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/ArthurGamerHD/AcruxUI"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:extensions="using:Acrux.Extensions"
+             xmlns:viewModel="using:BuildersToolkit.Client.ViewModel.Editor.ToolSettings"
+             x:Class="BuildersToolkit.Client.View.Editor.ToolSettings.BlockRowView"
+             x:DataType="viewModel:BlockRowViewModel"
+             IsVisible="{Binding IsVisible}" IsEnabled="{Binding IsEnabled}">
+  <Design.Styles>
+    <StyleInclude Source="/Data/Gui/Styles/BuildersToolkit/Editor.xaml" />
+  </Design.Styles>
+  <!-- The block's icon and name; a click opens the blocks as the game's block menu shows them: a search box over a
+       grid of icons, each named by its tooltip. -->
+  <Grid ColumnDefinitions="*,8,Auto">
+    <Button x:Name="Picker" Grid.Column="0" Classes="editor-option block-picker" ToolTip.Tip="{Binding Tooltip}"
+            ToolTip.ShowDelay="333">
+      <Button.Flyout>
+        <Flyout Placement="BottomEdgeAlignedLeft">
+          <Grid Classes="block-menu" RowDefinitions="Auto,8,*">
+            <TextBox Grid.Row="0" Classes="editor-textbox" PlaceholderText="Search" MaxLength="40"
+                     Text="{Binding Search, Mode=TwoWay}" />
+            <ScrollViewer Grid.Row="2" Classes="editor-scroller" HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Visible">
+              <ItemsControl ItemsSource="{Binding Found}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <extensions:VirtualizingUniformGrid Columns="8" VerticalAlignment="Top" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="viewModel:BlockOptionViewModel">
+                    <Button Classes="block-cell" Command="{Binding PickCommand}" ToolTip.Tip="{Binding Name}">
+                      <Grid>
+                        <Image Classes="block-cell-frame" />
+                        <Image Classes="block-cell-icon" Source="{Binding Icon}" />
+                        <Border Classes="block-cell-mark" Classes.selected="{Binding IsSelected}" />
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Grid>
+        </Flyout>
+      </Button.Flyout>
+      <Grid ColumnDefinitions="Auto,8,*" Margin="8 0 8 0">
+        <Image Grid.Column="0" Classes="block-picker-icon" Source="{Binding Icon}" />
+        <TextBlock Grid.Column="2" Classes="se-button-text" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                   VerticalAlignment="Center" />
+      </Grid>
+    </Button>
+    <TextBlock Grid.Column="2" Classes="editor-text" Text="{Binding Label}" VerticalAlignment="Center" />
+  </Grid>
+</UserControl>
